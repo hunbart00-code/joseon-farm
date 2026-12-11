@@ -274,7 +274,7 @@ body.touch #tbtns{display:block;position:absolute;right:30px;bottom:30px;width:3
     <div id="joy"><div id="joyKnob"></div></div>
     <div id="tbtns"><button id="tbBuild" class="tb">🏠</button><button id="tbCraft" class="tb">🔨</button><button id="tbBag" class="tb">🎒</button><button id="tbAtk" class="tb">⚔️</button><button id="tbAct" class="tb big">✋</button></div>
     <div id="keys" class="box">
-      <span class="kc"><b>WASD</b>이동</span><span class="kc"><b>Shift</b>달리기</span><span class="kc"><b>E</b>상호작용</span><span class="kc"><b>Q·R</b>회전</span><span class="kc"><b>휠</b>줌</span>
+      <span class="kc"><b>WASD</b>이동</span><span class="kc"><b>Shift</b>달리기</span><span class="kc"><b>E</b>상호작용</span><span class="kc"><b>휠</b>줌</span>
       <span class="kc"><b>1~9</b>씨앗</span><span class="kc"><b>B</b>건축</span><span class="kc"><b>X</b>철거</span><span class="kc"><b>C</b>제작</span><span class="kc"><b>I</b>가방</span><span class="kc"><b>Enter</b>채팅</span><span class="kc"><b>Space</b>공격</span>
     </div>
     <div id="chat" class="box"><div id="chatLog"></div><input id="chatIn" maxlength="60" autocomplete="off" spellcheck="false"></div>
@@ -797,7 +797,7 @@ $('#gl').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fd0ef);
 scene.fog = new THREE.Fog(0x9fd0ef, 80, 240);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 520);
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.5, 520);   // 돈스타브와 같은 시야각
 const hemi = new THREE.HemisphereLight(0xe6f2ff, 0x5d6b3a, 2.0); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.2); sun.position.set(60, 100, 40); scene.add(sun); scene.add(sun.target);
 
@@ -1404,7 +1404,7 @@ const G = {
   checkedPatrol: null, ajeon: { active: false }, loadAt: 0, fieldDirty: true, miniDirty: true, craftTab: 'smith'
 };
 const ME = { x: 0, z: 0, heading: 0, avatar: null, moving: false };
-const CAM = { yaw: 0, zoom: 0.22, zoomT: 0.22, drag: false };
+const CAM = { yaw: Math.PI / 4, zoom: 0.43, zoomT: 0.43, drag: false };
 const KEYS = new Set();
 let NODE_T = {};
 
@@ -1928,9 +1928,6 @@ function updatePlayer(dt) {
     if (KEYS.has('KeyS') || KEYS.has('ArrowDown')) mz -= 1;
     if (KEYS.has('KeyD') || KEYS.has('ArrowRight')) mx += 1;
     if (KEYS.has('KeyA') || KEYS.has('ArrowLeft')) mx -= 1;
-    const q = KEYS.has('KeyQ'), r = KEYS.has('KeyR');
-    if (q && !CAM.qOn) CAM.yawT = snapYaw(CAM.yawT + Math.PI / 4); if (r && !CAM.rOn) CAM.yawT = snapYaw(CAM.yawT - Math.PI / 4);
-    CAM.qOn = q; CAM.rOn = r;
     mx += TOUCH.mx; mz += TOUCH.mz;
   }
   const c = CAM.yaw, fx = -Math.sin(c), fz = -Math.cos(c), rx = Math.cos(c), rz = -Math.sin(c);
@@ -1955,14 +1952,16 @@ function camHit(tx, tz, ty, yaw, p, d) {
   }
   return false;
 }
-// 돈스타브식 카메라: 내려다보는 각도 고정, 45도씩 돌기, 휠로 거리만 바꿈
-const CAM_PITCH = 0.86;
+// 돈스타브 카메라 그대로: 시야각 35°, 방향 45°(땅이 마름모로 보임), 거리 15~50(우리 크기에 맞춰 0.85배),
+// 내려다보는 각도는 가까우면 30°·멀면 60°로 거리에 따라 바뀜. 카메라는 돌리지 않음(고정 2.5D)
+const CAM_HEADING = Math.PI / 4, CAM_D0 = 15 * 0.85, CAM_D1 = 50 * 0.85;
+let CAM_PITCH = 0.75;
 function snapYaw(y) { return Math.round(y / (Math.PI / 4)) * (Math.PI / 4); }
 function updateCamera(dt) {
-  if (CAM.yawT === undefined || CAM.yaw !== CAM._yw) CAM.yawT = CAM.drag || CAM.tdrag ? CAM.yaw : snapYaw(CAM.yaw);   // 다른 곳에서 각도를 바꾸면 따라감
-  CAM.yaw += angDiff(CAM.yawT, CAM.yaw) * Math.min(1, dt * 9); CAM._yw = CAM.yaw;
+  CAM.yaw = CAM_HEADING; CAM.yawT = CAM_HEADING; CAM._yw = CAM_HEADING;
   CAM.zoom += (CAM.zoomT - CAM.zoom) * Math.min(1, dt * 6);
-  const d = lerp(11, 36, CAM.zoom), p = CAM_PITCH, tx = ME.x, tz = ME.z, ty = 1.0;
+  const d = lerp(CAM_D0, CAM_D1, CAM.zoom); CAM_PITCH = (30 + 30 * CAM.zoom) * Math.PI / 180;
+  const p = CAM_PITCH, tx = ME.x, tz = ME.z, ty = 1.0;
   camera.position.set(tx + Math.sin(CAM.yaw) * Math.cos(p) * d, ty + Math.sin(p) * d, tz + Math.cos(CAM.yaw) * Math.cos(p) * d);
   camera.lookAt(tx, ty, tz);
 }
@@ -3438,7 +3437,6 @@ function initTouch() {
   CV.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; enableTouch(); TP.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (TP.size === 2) { const [a, b] = [...TP.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), z: CAM.zoomT }; } });
   CV.addEventListener('pointermove', e => {
     const p = TP.get(e.pointerId); if (!p) return;
-    if (TP.size === 1) { CAM.yaw -= (e.clientX - p.x) * 0.008; CAM.tdrag = true; }
     p.x = e.clientX; p.y = e.clientY;
     if (TP.size === 2 && pinch0) { const [a, b] = [...TP.values()]; CAM.zoomT = clamp(pinch0.z - (Math.hypot(a.x - b.x, a.y - b.y) - pinch0.d) * 0.003, 0, 1); }
   });
@@ -3590,17 +3588,22 @@ function wallPanels(w, d, x, z, h = 2.0) {
   return true;
 }
 
-// 담장: 한 칸씩 카메라를 보는 짧은 그림을 겹쳐 세움(돈스타브 담장처럼 어느 각도에서도 어긋나지 않음)
-let WALLCARD_MAT = null;
+// 담장: 두께가 있는 담 토막을 이어 붙임(앞뒷면은 제미나이 담 그림, 윗면은 기와색) — 어느 쪽에서 봐도 계단처럼 어긋나지 않음
+let WALLBOX_MATS = null;
 function wallCards(w, d, x, z, h = 2.1) {
   if (!ARTOK('objs')) return false;
-  if (!WALLCARD_MAT) WALLCARD_MAT = cardMat(cellTexTight(ASSETS.sheets.objs, 2, 1));
-  const len = Math.max(w, d), along = w >= d, n = Math.max(1, Math.round(len / 2.5)), seg = len / n, geo = cardGeo();
-  for (let k = 0; k < n; k++) {
-    const t = (k + 0.5) * seg - len / 2, m = new THREE.Mesh(geo, WALLCARD_MAT);
-    m.scale.set(h * 1.5, h, 1); m.position.set(x + (along ? t : 0), 0, z + (along ? 0 : t)); scene.add(m); BILLS.push(m);
+  if (!WALLBOX_MATS) {
+    const art = new THREE.MeshLambertMaterial({ map: cellTexTight(ASSETS.sheets.objs, 2, 1), alphaTest: 0.35, side: THREE.DoubleSide });
+    const top = new THREE.MeshLambertMaterial({ color: 0x4b4d54 }), end = new THREE.MeshLambertMaterial({ color: 0x8c8478 });
+    WALLBOX_MATS = [end, end, top, top, art, art];
   }
-  CARD_YAW = 1e9; return true;
+  const len = Math.max(w, d), along = w >= d, n = Math.max(1, Math.round(len / (h * 1.5))), seg = len / n, th = 0.5, bh = h * 0.9;
+  const geo = new THREE.BoxGeometry(seg + 0.02, bh, th); geo.translate(0, bh / 2, 0);
+  for (let k = 0; k < n; k++) {
+    const t = (k + 0.5) * seg - len / 2, m = new THREE.Mesh(geo, WALLBOX_MATS);
+    m.position.set(x + (along ? t : 0), 0, z + (along ? 0 : t)); m.rotation.y = along ? 0 : Math.PI / 2; scene.add(m);
+  }
+  return true;
 }
 // 바닥 조각 가장자리를 들쭉날쭉하게 흐리는 투명도 그림(원·고리·띠·네모). 들쭉날쭉한 정도는 실제 거리(칸) 기준
 const RAG_TEX = {};
@@ -3728,6 +3731,8 @@ function drawMiniBG() {
 function drawMini() {
   const g = $('#miniCv').getContext('2d');
   if (G.miniDirty || !MINI.bg) { drawMiniBG(); G.miniDirty = false; }
+  g.save(); g.fillStyle = '#4a6e38'; g.fillRect(0, 0, 352, 352);
+  g.translate(176, 176); g.rotate(CAM.yaw); g.translate(-176, -176);   // 화면 위쪽 = 지도 위쪽(카메라 방향 45°)
   g.drawImage(MINI.bg, 0, 0);
   const dot = (x, z, r, col, ring) => { const [a, b] = mxy(x, z); g.beginPath(); g.arc(a, b, r, 0, TAU); g.fillStyle = col; g.fill(); if (ring) { g.lineWidth = 2; g.strokeStyle = ring; g.stroke(); } };
   for (const [, r] of G.remote) dot(r.x, r.z, 4.5, '#9fd3ff', '#16324a');
@@ -3737,6 +3742,7 @@ function drawMini() {
   const [a, b] = mxy(ME.x, ME.z), hx = Math.sin(ME.heading), hz = Math.cos(ME.heading);
   g.beginPath(); g.moveTo(a + hx * 12, b + hz * 12); g.lineTo(a - hz * 7 - hx * 6, b + hx * 7 - hz * 6); g.lineTo(a + hz * 7 - hx * 6, b - hx * 7 - hz * 6); g.closePath();
   g.fillStyle = '#ffffff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#1b1712'; g.stroke();
+  g.restore();
 }
 
 /* ---------- 땅·밭·건축 그리기 ---------- */
@@ -4346,7 +4352,7 @@ function enterGame() {
   G.phase = 'play'; G.loadAt = DB.serverNow(); G.joinT = G.T;
   setSound(SND.on);
   $('#titleScr').classList.remove('on'); $('#hud').classList.add('on');
-  const p = PLOTS[G.myPlot], f = homeFront(); ME.x = f.x; ME.z = f.z; ME.heading = Math.atan2(p.cx - f.x, p.cz - f.z); CAM.yaw = ME.heading + Math.PI;
+  const p = PLOTS[G.myPlot], f = homeFront(); ME.x = f.x; ME.z = f.z; ME.heading = Math.atan2(p.cx - f.x, p.cz - f.z);
   ME.avatar = new Avatar(G.P.yangban ? 'yangban' : 'farmer', `[${statusName(G.P)}] ${G.nick}`, '#f3d48a');
   ME.avatar.setPos(ME.x, ME.z); if (ME.avatar.label) ME.avatar.label.visible = false;   // 내 이름표는 숨김(다른 이름표를 가리지 않게)
   loadNodes(); NODES.forEach(nodeVisual);
@@ -4418,7 +4424,7 @@ CV.addEventListener('pointerdown', e => {
   if (e.button === 2) { CAM.drag = true; CV.setPointerCapture(e.pointerId); }
   if (e.button === 0) downAt = { x: e.clientX, y: e.clientY, t: performance.now() };
 });
-CV.addEventListener('pointermove', e => { if (CAM.drag) CAM.yaw -= e.movementX * 0.006; });
+CV.addEventListener('pointermove', () => {});
 CV.addEventListener('pointerup', e => {
   if (e.button === 2) { CAM.drag = false; CAM.yawT = snapYaw(CAM.yaw); }
   if (e.button === 0 && downAt && G.phase === 'play' && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8 && performance.now() - downAt.t < 450) { G.target = findTarget(); tryInteract(false); }
