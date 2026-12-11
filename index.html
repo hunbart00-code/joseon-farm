@@ -3620,9 +3620,9 @@ function buildGwanaLife() {
   card('trees', 1, 0, 7.2, -17.2, -36.4, 0.9); card('trees', 1, 1, 5.6, 18.0, -36.0, 0.7);
   card('props', 1, 0, 1.8, -13.6, -51.8); card('props', 1, 0, 1.4, -11.8, -52.4);
   card('props', 0, 0, 1.9, 13.4, -52.2); card('props', 0, 1, 1.7, 18.0, -47.6);
-  card('bld', 1, 1, 3.6, -14.6, -43.4, 1.3); card('objs', 3, 0, 2.6, -6.4, -35.8, 0.7);
+  card('bld', 1, 1, 3.6, -14.6, -43.4, 1.3); card('objs', 3, 0, 2.6, -9.4, -46.8, 0.7);
   card('props', 3, 1, 3.2, -3.8, -46.4, 0.3); card('props', 3, 1, 3.2, 3.8, -46.4, 0.3);
-  card('props', 3, 0, 2.4, -9.6, -37.6); card('decor', 2, 0, 1.3, -8.2, -52.6, 0.2); card('decor', 0, 1, 1.2, 8.6, -52.6, 0.3);
+  card('props', 3, 0, 2.4, 17.4, -39.4); card('decor', 2, 0, 1.3, -8.2, -52.6, 0.2); card('decor', 0, 1, 1.2, 8.6, -52.6, 0.3);
   const still = (kind, label, x, z, hd) => { const av = new Avatar(kind, label, '#f3d48a'); av.setPos(x, z); av.heading = hd; addC(x, z, 0.5); GW_FOLK.push({ av, x, z, still: true }); };
   still('yangban', '사또', -2.6, -47.4, 0); still('ajeon', '포졸', -4.8, -34.6, 0); still('ajeon', '포졸', 4.8, -34.6, 0);
   [['servant', 1.3], ['servant', 1.2], ['ajeon', 1.5], ['farmer', 1.4]].forEach(([k, sp], i) => {
@@ -3633,7 +3633,7 @@ function buildGwanaLife() {
 function pickGwTarget(f) {
   for (let n = 0; n < 12; n++) {
     const x = -16 + Math.random() * 32, z = -46.5 + Math.random() * 10.5;
-    if (COLS.some(c => c.t === 'c' ? (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + 0.6) ** 2 : x > c.x0 - 0.6 && x < c.x1 + 0.6 && z > c.z0 - 0.6 && z < c.z1 + 0.6)) continue;
+    if (COLS.some(c => c.t === 'c' ? (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + 1.6) ** 2 : x > c.x0 - 0.6 && x < c.x1 + 0.6 && z > c.z0 - 0.6 && z < c.z1 + 0.6)) continue;
     f.tx = x; f.tz = z; return;
   }
   f.tx = f.x; f.tz = f.z;
@@ -4905,7 +4905,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1211153328';
+const BUILD_ID = '1211154116';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
