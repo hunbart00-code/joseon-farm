@@ -1195,7 +1195,7 @@ function buildGwana() {
   if (!billCard('objs', 2, 0, 1.8, null, 12.6, -40.6)) cyl(0.45, 0.5, 0.6, 10, wood, 12.6, 0.3, -40.6);
   const bl = makeLabel('부역장', '#f3d48a', 2.4); bl.position.set(14, 2.6, -42); scene.add(bl);
   addC(15.1, -43, 1.4); addC(12.6, -40.6, 0.6);
-  INTER.push({ x: 12.4, z: -38.8, reach: 2.8, label: () => '부역 (장작 패기)', act: () => openLabor() });
+  INTER.push({ x: 12.4, z: -38.8, reach: 2.8, label: () => G.P && G.P.buyeok > 0 ? `부역 (장작 ${G.P.buyeok}번)` : '품팔이 (장작 패기)', act: () => openLabor() });
   AJEON = new Avatar('ajeon', '아전', '#ff9a8a'); AJEON.setPos(4.6, -31.2);
   const cg = new THREE.CircleGeometry(12, 22, -Math.PI / 6, Math.PI / 3); cg.rotateX(-Math.PI / 2); cg.rotateY(-Math.PI / 2);
   AJEON.cone = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }));
@@ -1820,7 +1820,8 @@ function issueBill(k) {
   if (bill.gun) addMinsim(2);
   P.taxK = k; P.bill = bill; if (P.milseo && P.milseo.k <= k) P.milseo = null;
   save(true); sfx('drum');
-  if (!G.modal && !G.minigame) openBillNotice(); else toast(`세금 고지서 ${fmt(billTotal(bill))}냥`, 'bad');
+  if (P.money >= billTotal(bill)) { autoPayTax(); return; }
+  toast(`세금 ${fmt(billTotal(bill))}냥 — 돈이 모이면 자동 납부`, 'bad');
 }
 // 접속하지 않았던 동안(탭이 멈췄던 동안 포함)에는 압류하지 않고, 돌아오면 최소 12시간 유예
 function applyGrace() {
@@ -1831,14 +1832,42 @@ function taxTick() {
   const P = G.P, T = G.T, k = latestCycle(T), now = Date.now();
   if (now - (G.lastTaxTick || 0) > 60000) applyGrace();
   G.lastTaxTick = now;
-  if (P.bill && T > P.bill.deadline) {
-    // 파산(압류) 없음: 못 낸 세금은 그냥 넘어가고 민심만 오름
-    P.bill = null; P.seized = false; P.debt = 0;
-    save(true); syncPlotMeta(); sfx('bad');
-    toast('세금을 못 냈습니다 — 이번엔 넘어갑니다', 'bad');
-    pushFeed(`${G.nick}님 세금 미납`); addMinsim(4);
-  }
+  if (P.bill && P.money >= billTotal(P.bill)) autoPayTax();          // 돈이 모이면 자동 납부
+  else if (P.bill && T > P.bill.deadline) summonBuyeok();            // 기한까지 못 내면 관아로 끌려가 부역
+  if (P.buyeok > 0) buyeokKeep();
   if (k > (P.taxK || 0)) issueBill(k);
+}
+function autoPayTax() {
+  const P = G.P, b = P.bill; if (!b) return;
+  const tot = billTotal(b); if (P.money < tot) return;
+  P.money -= tot; P.bill = null; save(true);
+  toast(`세금 ${fmt(tot)}냥 자동 납부`, 'good'); sfx('coin');
+  pushFeed(`${G.nick}님 세금 ${fmt(tot)}냥 납부`); addMinsim(3);
+  if (G.modal === 'gwana' || G.modal === 'bill') refreshPanel();
+}
+/* ---------- 부역: 세금을 못 내면 관아로 끌려가 장작을 패야 풀려남 ---------- */
+const BUYEOK_SPOT = { x: 12.4, z: -38.4 };
+const inGwanaYard = (x, z) => x > -19.6 && x < 19.6 && z > -54.6 && z < -33.6;
+function summonBuyeok() {
+  const P = G.P, b = P.bill; if (!b) return;
+  const tot = billTotal(b), paid = Math.min(Math.max(0, P.money - 30), tot), rest = tot - paid;   // 씨앗 살 돈 30냥은 남김
+  P.money -= paid; P.bill = null;
+  P.buyeok = Math.max(P.buyeok || 0, Math.min(12, Math.max(3, Math.ceil(rest / 40))));
+  save(true); sfx('drum'); addMinsim(2);
+  pushFeed(`${G.nick}님 세금을 못 내 관아로 끌려감`);
+  if (G.sleep) wakeUp(false);
+  if (G.modal) closePanel(true);
+  G.action = null; G.eHeld = false; KEYS.clear();
+  ME.x = BUYEOK_SPOT.x; ME.z = BUYEOK_SPOT.z; ME.avatar.g.visible = true;
+  toast(paid ? `세금 ${fmt(paid)}냥만 내고 관아로 끌려왔습니다` : '세금을 못 내 관아로 끌려왔습니다', 'bad');
+  setTimeout(() => { if (G.P.buyeok > 0 && !G.modal) openLabor(); }, 900);
+}
+function buyeokKeep() {
+  if (G.dead || G.sleep) return;
+  if (!inGwanaYard(ME.x, ME.z)) {
+    ME.x = BUYEOK_SPOT.x; ME.z = BUYEOK_SPOT.z; G.action = null;
+    const now = Date.now(); if (now - (G.bkMsg || 0) > 4000) { G.bkMsg = now; toast(`부역을 마쳐야 나갈 수 있습니다 (장작 ${G.P.buyeok}번)`, 'bad'); }
+  }
 }
 function payTax(useCotton) {
   const b = G.P.bill; if (!b) return;
@@ -3583,6 +3612,48 @@ function buildFolk() {
     addC(x, z, 0.9);
   });
 }
+/* ---------- 관아 살리기: 사또·포졸·이방·관노, 마당 소품 ---------- */
+const GW_FOLK = [];
+function buildGwanaLife() {
+  const card = (k, c, r, sz, x, z, cr) => { if (billCard(k, c, r, sz, null, x, z)) addC(x, z, cr === undefined ? sz * 0.32 : cr); };
+  card('trees', 0, 0, 7.0, -17.6, -52.4, 0.8); card('trees', 0, 0, 6.4, 17.6, -52.6, 0.8);
+  card('trees', 1, 0, 7.2, -17.2, -36.4, 0.9); card('trees', 1, 1, 5.6, 18.0, -36.0, 0.7);
+  card('props', 1, 0, 1.8, -13.6, -51.8); card('props', 1, 0, 1.4, -11.8, -52.4);
+  card('props', 0, 0, 1.9, 13.4, -52.2); card('props', 0, 1, 1.7, 18.0, -47.6);
+  card('bld', 1, 1, 3.6, -14.6, -43.4, 1.3); card('objs', 3, 0, 2.6, -6.4, -35.8, 0.7);
+  card('props', 3, 1, 3.2, -3.8, -46.4, 0.3); card('props', 3, 1, 3.2, 3.8, -46.4, 0.3);
+  card('props', 3, 0, 2.4, -9.6, -37.6); card('decor', 2, 0, 1.3, -8.2, -52.6, 0.2); card('decor', 0, 1, 1.2, 8.6, -52.6, 0.3);
+  const still = (kind, label, x, z, hd) => { const av = new Avatar(kind, label, '#f3d48a'); av.setPos(x, z); av.heading = hd; addC(x, z, 0.5); GW_FOLK.push({ av, x, z, still: true }); };
+  still('yangban', '사또', -2.6, -47.4, 0); still('ajeon', '포졸', -4.8, -34.6, 0); still('ajeon', '포졸', 4.8, -34.6, 0);
+  [['servant', 1.3], ['servant', 1.2], ['ajeon', 1.5], ['farmer', 1.4]].forEach(([k, sp], i) => {
+    const av = new Avatar(k), f = { av, x: -10 + i * 6, z: -40 - (i % 2) * 3, tx: 0, tz: 0, wait: Math.random() * 3, sp };
+    av.setPos(f.x, f.z); pickGwTarget(f); GW_FOLK.push(f);
+  });
+}
+function pickGwTarget(f) {
+  for (let n = 0; n < 12; n++) {
+    const x = -16 + Math.random() * 32, z = -46.5 + Math.random() * 10.5;
+    if (COLS.some(c => c.t === 'c' ? (x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + 0.6) ** 2 : x > c.x0 - 0.6 && x < c.x1 + 0.6 && z > c.z0 - 0.6 && z < c.z1 + 0.6)) continue;
+    f.tx = x; f.tz = z; return;
+  }
+  f.tx = f.x; f.tz = f.z;
+}
+function updateGwanaLife(dt) {
+  const near = Math.hypot(ME.x, ME.z + 44) < 45;
+  for (const f of GW_FOLK) {
+    f.av.g.visible = near; if (!near) continue;
+    if (!f.still) {
+      if (f.wait > 0) { f.wait -= dt; f.av.moving = false; }
+      else {
+        const vx = f.tx - f.x, vz = f.tz - f.z, l = Math.hypot(vx, vz);
+        if (l < 0.3) { f.wait = 2 + Math.random() * 5; pickGwTarget(f); }
+        else { const p = resolveMove(f.x, f.z, f.x + vx / l * f.sp * dt, f.z + vz / l * f.sp * dt, 0.35); if (Math.hypot(p.x - f.x, p.z - f.z) < f.sp * dt * 0.3) { f.wait = 0.5; pickGwTarget(f); } else { f.x = p.x; f.z = p.z; f.av.heading = Math.atan2(vx, vz); f.av.moving = true; } }
+      }
+      f.av.setPos(f.x, f.z);
+    }
+    f.av.update(dt, CAM.yaw);
+  }
+}
 function pickFolkTarget(f) {
   for (let n = 0; n < 12; n++) {
     const a = Math.random() * TAU, r = 6 + Math.random() * 24, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -3593,6 +3664,7 @@ function pickFolkTarget(f) {
   f.tx = f.x; f.tz = f.z;
 }
 function updateFolk(dt) {
+  updateGwanaLife(dt);
   const near = Math.hypot(ME.x, ME.z) < 70;
   for (const f of FOLK) {
     f.av.g.visible = near; if (!near) continue;
@@ -4228,7 +4300,7 @@ function updateHUD() {
   setTxt('#tMoney', P.teacher ? '무한' : fmt(P.money) + '냥');
   setTxt('#tStatus', statusName(P));
   const tv = $('#tTax');
-  if (P.seized) { setTxt('#tTaxL', '압류 중'); setTxt('#tTax', `빚 ${fmt(P.debt)}냥`); tv.classList.add('red'); }
+  if (P.buyeok > 0) { setTxt('#tTaxL', '관아 부역 중'); setTxt('#tTax', `장작 ${P.buyeok}번`); tv.classList.add('red'); }
   else if (P.bill) { const dd = dayOf(P.bill.deadline) - dayOf(T); setTxt('#tTaxL', `기한 ${dd <= 0 ? '오늘' : dd === 1 ? '내일' : dd + '일 뒤'} ${clockStr(P.bill.deadline)}`); setTxt('#tTax', fmt(billTotal(P.bill)) + '냥'); tv.classList.add('red'); }
   else { const dd = dayOf(issueGm(latestCycle(T) + 1)) - dayOf(T); setTxt('#tTaxL', eohsaActive() ? '다음 세금 · 감면 중' : '다음 세금'); setTxt('#tTax', dd <= 0 ? 'D-DAY' : 'D-' + dd); tv.classList.remove('red'); }
   const ms = G.world.minsim || 0;
@@ -4566,19 +4638,28 @@ async function inspect() {
       h('div', { class: 'btns' }, btn('확인', () => closePanel())));
   });
 }
+const CHOP_PAY = 3, CHOP_MAX = 20;
 function openLabor() {
-  openPanel('labor', '부역 · 장작 패기', b => {
-    if (!(G.P.debt > 0)) { b.append(h('div', { class: 'info', style: 'margin:12px 0' }, '갚을 빚이 없습니다'), h('div', { class: 'btns' }, btn('확인', () => closePanel()))); return; }
-    const debt = h('div', { class: 'big' }, `남은 빚 ${fmt(G.P.debt)}냥`), msg = h('div', { class: 'mgres' }, '');
+  const P = G.P, forced = P.buyeok > 0, d = dayOf(G.T);
+  if (!forced && P.chopDay !== d) { P.chopDay = d; P.chopN = 0; }
+  openPanel('labor', forced ? '부역 · 장작 패기' : '품팔이 · 장작 패기', b => {
+    const left = () => forced ? `남은 장작 ${P.buyeok}번` : `오늘 ${P.chopN || 0} / ${CHOP_MAX}번 · 한 번에 ${CHOP_PAY}냥`;
+    if (!forced && (P.chopN || 0) >= CHOP_MAX) { b.append(h('div', { class: 'big', style: 'margin:16px 0' }, '오늘 장작은 다 팼소'), h('div', { class: 'btns' }, btn('확인', () => closePanel()))); return; }
+    const cnt = h('div', { class: 'big' }, left()), msg = h('div', { class: 'mgres' }, '');
     const mg = makeTimingGame(0.18, 1.2, ok => {
       sfx(ok ? 'chop' : 'bad');
-      if (ok) {
-        G.P.debt = Math.max(0, G.P.debt - 30); msg.textContent = '쩍! 빚 30냥 탕감'; msg.style.color = '#3f6b3a';
-        debt.textContent = `남은 빚 ${fmt(G.P.debt)}냥`;
-        if (G.P.debt <= 0) { mg.lock = 99; setTimeout(() => { closePanel(true); releaseSeizure(); }, 600); } else save();
-      } else { msg.textContent = '헛손질!'; msg.style.color = '#a3262a'; }
+      if (!ok) { msg.textContent = '헛손질!'; msg.style.color = '#a3262a'; return; }
+      msg.style.color = '#3f6b3a';
+      if (forced) {
+        P.buyeok = Math.max(0, P.buyeok - 1); msg.textContent = '쩍!'; cnt.textContent = left();
+        if (P.buyeok <= 0) { mg.lock = 99; save(true); setTimeout(() => { closePanel(true); toast('부역을 마쳤습니다. 이제 나가도 됩니다', 'good'); sfx('good'); pushFeed(`${G.nick}님 부역을 마치고 풀려남`); }, 600); }
+        else save();
+      } else {
+        P.chopN = (P.chopN || 0) + 1; P.money += CHOP_PAY; msg.textContent = `쩍! +${CHOP_PAY}냥`; cnt.textContent = left(); save();
+        if (P.chopN >= CHOP_MAX) { mg.lock = 99; setTimeout(() => refreshPanel(true), 600); }
+      }
     });
-    b.append(h('div', { class: 'mg' }, debt, mg.bar, h('span', { class: 'keycap' }, 'Space'), msg));
+    b.append(h('div', { class: 'mg' }, cnt, mg.bar, h('span', { class: 'keycap' }, 'Space'), msg));
     G.minigame = mg;
   });
 }
@@ -4824,7 +4905,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1211152222';
+const BUILD_ID = '1211153328';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -4850,7 +4931,7 @@ function autoRelog() {
   requestAnimationFrame(loop);
   await Promise.all([loadAllAssets(), initDB()]); loadBgmFile(); loadSfxFiles();
   buildWorld();
-  buildNPCs(); buildFolk(); buildDecor(); updateCards(true);
+  buildNPCs(); buildFolk(); buildGwanaLife(); buildDecor(); updateCards(true);
   RING = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.9, 28), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.85, depthWrite: false }));
   RING.geometry.rotateX(-Math.PI / 2); RING.visible = false; RING.renderOrder = 3; scene.add(RING);
   await initClock();
