@@ -409,21 +409,21 @@ const CHAR_KINDS = ['farmer', 'yangban', 'ajeon', 'merchant', 'tiger', 'bandit',
    2. 게임 규칙 상수
    ========================================================= */
 const CROPS = [
-  { id: 'mu',       name: '무',   seed: 10,  sell: 25,  time: 80,  col: 0xf3efe2 },   // 현실 20초
-  { id: 'baechu',   name: '배추', seed: 20,  sell: 55,  time: 140, col: 0x7fbf4d },   // 35초
-  { id: 'byeo',     name: '벼',   seed: 35,  sell: 100, time: 220, col: 0xe2c25a },   // 55초
-  { id: 'gochu',    name: '고추', seed: 60,  sell: 175, time: 320, col: 0xc8281e },   // 1분 20초
-  { id: 'myeonhwa', name: '면화', seed: 90,  sell: 270, time: 440, col: 0xffffff },   // 1분 50초
-  { id: 'insam',    name: '인삼', seed: 250, sell: 800, time: 720, col: 0xb8452e },   // 3분
+  { id: 'mu',       name: '무',   seed: 10,  sell: 17,  time: 80,  col: 0xf3efe2 },   // 현실 20초
+  { id: 'baechu',   name: '배추', seed: 20,  sell: 36,  time: 140, col: 0x7fbf4d },   // 35초
+  { id: 'byeo',     name: '벼',   seed: 35,  sell: 68, time: 220, col: 0xe2c25a },   // 55초
+  { id: 'gochu',    name: '고추', seed: 60,  sell: 120, time: 320, col: 0xc8281e },   // 1분 20초
+  { id: 'myeonhwa', name: '면화', seed: 90,  sell: 190, time: 440, col: 0xffffff },   // 1분 50초
+  { id: 'insam',    name: '인삼', seed: 250, sell: 460, time: 720, col: 0xb8452e },   // 3분
   // 외래 품종(포구 외국 상인만 판매)
-  { id: 'goguma',   name: '고구마', seed: 120, sell: 380, time: 380, col: 0x9a3a5a, foreign: true },   // 1분 35초
-  { id: 'gamja',    name: '감자', seed: 160, sell: 480, time: 420, col: 0xc9a56a, foreign: true },     // 1분 45초
-  { id: 'dambae',   name: '담배', seed: 300, sell: 1000, time: 640, col: 0x6a8a3a, foreign: true }   // 2분 40초
+  { id: 'goguma',   name: '고구마', seed: 120, sell: 215, time: 380, col: 0x9a3a5a, foreign: true },   // 1분 35초
+  { id: 'gamja',    name: '감자', seed: 160, sell: 275, time: 420, col: 0xc9a56a, foreign: true },     // 1분 45초
+  { id: 'dambae',   name: '담배', seed: 300, sell: 515, time: 640, col: 0x6a8a3a, foreign: true }   // 2분 40초
 ];
 const TIME_SCALE = 4;         // 현실 1초 = 게임 4분 (현실 6분 = 게임 1일)
 const WET_DUR = 800;          // 물준 흙이 젖어 있는 시간(게임 분) — 한 번 주면 다 자랄 때까지 유지
-const HELP_PAY = 40;          // 품앗이 1회 보수
-const HELP_MAX = 8;           // 품앗이 하루 최대 횟수
+const HELP_PAY = 25;          // 품앗이 1회 보수
+const HELP_MAX = 6;           // 품앗이 하루 최대 횟수
 const TAX_DAYS = 4;           // 4일마다 세금(현실 약 24분)
 const PATROL_R = 58, PATROL_SPEED = 1.1;   // 아전 순찰로 반지름, 속도(m/게임분)
 const EOHSA_DUR = 3 * 1440;
@@ -483,17 +483,17 @@ Object.assign(ITEMS, {
   rod:   { name: '낚싯대', short: '낚싯대', icon: 55, kind: 'tool', shop: 50 },
   stone: { name: '돌', short: '돌', icon: 46, kind: 'mat', sell: 4 },
   ingot: { name: '철괴', short: '철괴', icon: 32, kind: 'mat', sell: 80 },
-  fish1: { name: '피라미', short: '피라미', icon: 33, kind: 'fish', sell: 25, buyer: 'fisher' },
-  fish2: { name: '붕어', short: '붕어', icon: 34, kind: 'fish', sell: 55, buyer: 'fisher' },
-  fish3: { name: '잉어', short: '잉어', icon: 35, kind: 'fish', sell: 110, buyer: 'fisher' },
-  fish4: { name: '황금 쏘가리', short: '쏘가리', icon: 36, kind: 'fish', sell: 300, buyer: 'fisher' },
-  celadon: { name: '고려청자 조각', short: '청자', icon: 38, kind: 'mat', sell: 180 },
-  sansam:  { name: '야생 산삼', short: '산삼', icon: 39, kind: 'herb', sell: 450, buyer: 'herbalist' },
+  fish1: { name: '피라미', short: '피라미', icon: 33, kind: 'fish', sell: 12, buyer: 'fisher' },
+  fish2: { name: '붕어', short: '붕어', icon: 34, kind: 'fish', sell: 28, buyer: 'fisher' },
+  fish3: { name: '잉어', short: '잉어', icon: 35, kind: 'fish', sell: 60, buyer: 'fisher' },
+  fish4: { name: '황금 쏘가리', short: '쏘가리', icon: 36, kind: 'fish', sell: 180, buyer: 'fisher' },
+  celadon: { name: '고려청자 조각', short: '청자', icon: 38, kind: 'mat', sell: 90 },
+  sansam:  { name: '야생 산삼', short: '산삼', icon: 39, kind: 'herb', sell: 220, buyer: 'herbalist' },
   herb:    { name: '약초', short: '약초', icon: 40, kind: 'herb', sell: 60, buyer: 'herbalist' },
-  tteok:   { name: '백미 떡', short: '떡', icon: 41, kind: 'food', sell: 260, eat: { hu: 40 } },
-  kimchi:  { name: '묵은지', short: '묵은지', icon: 42, kind: 'food', sell: 320, eat: { hu: 20 } },
-  hongsam: { name: '홍삼 진액', short: '홍삼', icon: 43, kind: 'food', sell: 1150, eat: { he: 50, cure: 1 } },
-  tigerskin: { name: '호랑이 가죽', short: '가죽', icon: 84, kind: 'mat', sell: 220 },
+  tteok:   { name: '백미 떡', short: '떡', icon: 41, kind: 'food', sell: 175, eat: { hu: 40 } },
+  kimchi:  { name: '묵은지', short: '묵은지', icon: 42, kind: 'food', sell: 210, eat: { hu: 20 } },
+  hongsam: { name: '홍삼 진액', short: '홍삼', icon: 43, kind: 'food', sell: 650, eat: { he: 50, cure: 1 } },
+  tigerskin: { name: '호랑이 가죽', short: '가죽', icon: 84, kind: 'mat', sell: 100 },
   hori:      { name: '빈 호리병', short: '호리병', icon: 85, kind: 'meal' },
   hori_w:    { name: '물 든 호리병', short: '물병', icon: 86, kind: 'meal', eat: { th: 60, ret: 'hori' } },
   jumeokbap: { name: '주먹밥', short: '주먹밥', icon: 79, kind: 'meal', eat: { hu: 30 } },
@@ -1528,6 +1528,10 @@ function save(now) {
 function syncPlotMeta() { if (G.myPlot < 0) return; DB.update('plots/p' + G.myPlot, { owner: G.key, nick: G.nick, houseLv: G.P.houseLv, seized: !!G.P.seized, yangban: !!G.P.yangban }); }
 function pushFeed(m) { DB.push('feed', { m, t: DB.serverNow() }); }
 function addMinsim(n) { DB.txn('world/minsim', v => { v = v || 0; if (v >= 95) return undefined; return Math.min(95, v + n); }); }
+function mlog(n, why) {
+  if (!G.P || !(n >= 100)) return;
+  G.P.mlog = (G.P.mlog || []).slice(-19).concat([[dayOf(G.T) + '일 ' + clockStr(G.T), Math.round(n), why]]);
+}
 function giveIncome(n, why) {
   if (G.P.seized && G.P.debt > 0) {
     const pay = Math.min(n, G.P.debt); G.P.debt -= pay; n -= pay;
@@ -1536,6 +1540,7 @@ function giveIncome(n, why) {
   }
   if (n > 0) { G.P.money += n; toast(`${why} +${n}냥`, 'good'); }
   sfx('coin'); save(true);
+  mlog(n, why);
 }
 function releaseSeizure() { G.P.debt = 0; G.P.seized = false; save(true); syncPlotMeta(); toast('압류가 풀렸습니다!', 'good'); sfx('good'); pushFeed(`${G.nick}님 압류 해제`); }
 
@@ -1910,7 +1915,7 @@ async function stallBuy(i, k) {
 async function stallCollect(i) {
   let got = 0;
   await DB.txn('stalls/s' + i, cur => { got = 0; if (!cur || cur.owner !== G.key || !(cur.safe > 0)) return undefined; got = cur.safe; return Object.assign({}, cur, { safe: 0 }); });
-  if (got > 0) { G.P.money += got; save(true); toast(`가판대 수익 +${fmt(got)}냥`, 'good'); sfx('coin'); }
+  if (got > 0) { G.P.money += got; mlog(got, '가판대 수익'); save(true); toast(`가판대 수익 +${fmt(got)}냥`, 'good'); sfx('coin'); }
   refreshPanel();
 }
 
@@ -2158,18 +2163,17 @@ function priceOf(id) {
   if (G.boom === id) p *= 1.8; if (festivalOn()) p *= 1.2;
   return Math.max(1, Math.round(p));
 }
-const priceSpan = id => h('span', { class: 'pr', style: G.boom === id ? 'color:#a3262a' : '' }, ITEMS[id]?.lux ? '???냥' : fmt(priceOf(id)) + '냥');
+const priceSpan = id => h('span', { class: 'pr', style: G.boom === id ? 'color:#a3262a' : '' }, ITEMS[id]?.lux ? fmt(Math.round(ITEMS[id].sell * 1.1)) + '냥' : fmt(priceOf(id)) + '냥');
 function sellTo(id, n) {
   n = Math.min(n, G.P.inv[id] || 0); if (n <= 0) return;
   takeItem(id, n);
   if (ITEMS[id].lux) {                                // 사치품: 팔아 봐야 진품인지 앎
-    let sum = 0, real = 0;
-    for (let k = 0; k < n; k++) { const ok = Math.random() < 0.7; if (ok) real++; sum += Math.round(ITEMS[id].sell * (ok ? 1.6 + Math.random() : 0.1 + Math.random() * 0.25) * (festivalOn() ? 1.2 : 1)); }
-    G.P.money += sum; save(); sfx(real ? 'good' : 'bad');
-    toast(n === 1 ? (real ? `진품! ${ITEMS[id].name} ${fmt(sum)}냥` : `가짜였다… ${fmt(sum)}냥`) : `진품 ${real} · 가짜 ${n - real} → ${fmt(sum)}냥`, real ? 'good' : 'bad');
+    const sum = Math.round(ITEMS[id].sell * 1.1) * n;
+    G.P.money += sum; mlog(sum, ITEMS[id].name + ' 판매'); save(); sfx('good');
+    toast(`${ITEMS[id].name} ${n}개 판매 +${fmt(sum)}냥`, 'good');
     refreshPanel(); return;
   }
-  const p = priceOf(id) * n; G.P.money += p; save(); sfx('coin');
+  const p = priceOf(id) * n; G.P.money += p; mlog(p, ITEMS[id].name + ' ' + n + '개 판매'); save(); sfx('coin');
   if (ITEMS[id].kind === 'crop') DB.txn('world/market/sold/' + id, v => (v || 0) + n);
   toast(`${ITEMS[id].name} ${n}개 판매 +${fmt(p)}냥`); refreshPanel();
 }
@@ -2253,7 +2257,7 @@ function openFisher() { openBuyer('fisher', '강태공 · 물고기 매입', 'fi
 function openHerbalist() { openBuyer('herbalist', '약초 할멈', 'herbalist', herbShop); }
 
 /* ---------- 포구 낚시 ---------- */
-const FISH = [{ id: 'fish1', p: 0.45, zone: 0.24, sp: 1.2 }, { id: 'fish2', p: 0.30, zone: 0.19, sp: 1.35 }, { id: 'fish3', p: 0.15, zone: 0.15, sp: 1.5 }, { id: 'fish4', p: 0.06, zone: 0.1, sp: 1.75 }, { id: 'chest', p: 0.04, zone: 0.12, sp: 1.6 }];
+const FISH = [{ id: 'fish1', p: 0.45, zone: 0.24, sp: 1.2 }, { id: 'fish2', p: 0.30, zone: 0.19, sp: 1.35 }, { id: 'fish3', p: 0.15, zone: 0.15, sp: 1.5 }, { id: 'fish4', p: 0.06, zone: 0.1, sp: 1.75 }, { id: 'chest', p: 0.03, zone: 0.12, sp: 1.6 }];
 function rollFish() { let r = Math.random(); for (const f of FISH) { if (r < f.p) return f; r -= f.p; } return FISH[0]; }
 function startFishing() {
   const ev = evNow();
@@ -2265,7 +2269,7 @@ function startFishing() {
 }
 function castLine() {
   const st = G.fishState; st.phase = 'wait'; st.fish = rollFish(); G.minigame = null; refreshPanel(true);
-  clearTimeout(st.t); st.t = setTimeout(() => { if (G.modal !== 'fish' || st.phase !== 'wait') return; st.phase = 'bite'; refreshPanel(true); sfx('tap'); }, 700 + Math.random() * 1500);
+  clearTimeout(st.t); st.t = setTimeout(() => { if (G.modal !== 'fish' || st.phase !== 'wait') return; st.phase = 'bite'; refreshPanel(true); sfx('tap'); }, 3000 + Math.random() * 4000);
 }
 function renderFish(b) {
   const st = G.fishState, wrap = h('div', { class: 'mg' });
@@ -2288,7 +2292,7 @@ function fishResult(ok) {
     if (!ok) { st.title = '놓쳤다!'; st.msg = '미끼만 떼였습니다'; sfx('bad'); }
     else if (st.fish.id === 'chest') {
       st.title = '보물상자!';
-      if (Math.random() < 0.5) { const n = 80 + Math.floor(Math.random() * 170); G.P.money += n; save(true); st.msg = `엽전 ${fmt(n)}냥`; }
+      if (Math.random() < 0.5) { const n = 50 + Math.floor(Math.random() * 100); G.P.money += n; save(true); st.msg = `엽전 ${fmt(n)}냥`; }
       else { const [sid, q] = [['seed_gochu', 2], ['seed_myeonhwa', 2], ['seed_insam', 1]][Math.floor(Math.random() * 3)]; addItem(sid, q, true); st.msg = `${ITEMS[sid].name} ${q}개`; }
       sfx('good');
     } else if (!addItem(st.fish.id, 1)) { st.title = '가방이 가득!'; st.msg = ''; }
@@ -2416,7 +2420,7 @@ function placeDig(d) { const p = randomDigSpot(); d.x = p.x; d.z = p.z; d.g.posi
 function buildDigs() {
   DIG_GEO = { mound: new THREE.SphereGeometry(0.7, 10, 8), gem: new THREE.OctahedronGeometry(0.22, 0) };
   DIG_MAT = new THREE.MeshBasicMaterial({ color: 0xffe680 });
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 6; i++) {
     const g = new THREE.Group(); scene.add(g);
     if (!billCard('more', 0, 1, 1.9, g)) addMesh(DIG_GEO.mound, colMat(0x8a6440), 0, 0.08, 0, g).scale.set(1, 0.3, 1);
     let gem = iconSprite(37, 0.9); if (gem) { gem.position.set(0, 1.9, 0); g.add(gem); } else gem = addMesh(DIG_GEO.gem, DIG_MAT, 0, 0.9, 0, g);
@@ -2429,10 +2433,10 @@ function digUp(d) {
   if (!d.on) return;
   const r = Math.random();
   let got = null;
-  if (r >= 0.5) got = r < 0.8 ? 'celadon' : 'sansam';
+  if (r >= 0.6) got = r < 0.9 ? 'celadon' : 'sansam';
   if (got && addItem(got, 1)) { toast(`${ITEMS[got].name} 발견!`, 'good'); sfx('good'); }
-  else { const n = 30 + Math.floor(Math.random() * 91); G.P.money += n; save(); toast(`엽전 꾸러미 +${n}냥`, 'good'); sfx('coin'); }
-  d.on = false; d.g.visible = false; d.until = G.T + 80;
+  else { const n = 20 + Math.floor(Math.random() * 41); G.P.money += n; save(); toast(`엽전 꾸러미 +${n}냥`, 'good'); sfx('coin'); }
+  d.on = false; d.g.visible = false; d.until = G.T + 1440;   // 같은 자리는 하루 한 번
 }
 function updateDigs(dt, t) {
   for (const d of DIGS) {
@@ -2459,7 +2463,7 @@ function deliverErrand(i) {
   if (errandDone(i) || !has(e.id, e.qty)) return;
   takeItem(e.id, e.qty);
   if (!G.P.errand || G.P.errand.d !== d) G.P.errand = { d };
-  G.P.errand['e' + i] = 1; G.P.money += e.reward; save(true); addMinsim(2); sfx('good');
+  G.P.errand['e' + i] = 1; G.P.money += e.reward; mlog(e.reward, '심부름'); save(true); addMinsim(2); sfx('good');
   toast(`심부름 완료! +${fmt(e.reward)}냥`, 'good'); refreshPanel();
 }
 function errandSection() {
@@ -2579,7 +2583,11 @@ function openForeign() {
     b.append(s1, s2);
   });
 }
-function buyForeign(id, pr) { if (G.P.money < pr || !addItem(id, 1)) return; G.P.money -= pr; save(); sfx('coin'); refreshPanel(); }
+function buyForeign(id, pr) {
+  const d = dayOf(G.T); G.P.luxDay = G.P.luxDay || {};
+  if (ITEMS[id]?.lux && G.P.luxDay[id] === d) { toast('오늘은 더 팔 물건이 없다 하오', 'bad'); return; }   // 사치품은 하루에 종류마다 하나
+  if (G.P.money < pr || !addItem(id, 1)) return; G.P.money -= pr; if (ITEMS[id]?.lux) G.P.luxDay[id] = d; save(); sfx('coin'); refreshPanel();
+}
 
 /* ---------- 장독대(집 창에서 엶) ---------- */
 
@@ -2850,7 +2858,7 @@ const CRE = {
   banditBoss: { name: '산적 두목', hp: 12, sp: 7.2, dmg: 22, wind: 0.7, steal: true, boss: true },
   whiteTiger: { name: '백호', hp: 32, sp: 9.0, dmg: 40, wind: 0.45, boss: true, tough: true }
 };
-const CRE_RESPAWN = 90;          // 쓰러뜨린 짐승은 게임 90분 뒤 다시 나타남
+const CRE_RESPAWN = 480;         // 쓰러뜨린 짐승은 게임 8시간(현실 2분) 뒤 다시 나타남
 let WARN_GEO = null, WARN_MAT = null, SWING = null;
 
 /* ---------- 체력 막대(머리 위) ---------- */
@@ -2978,14 +2986,14 @@ function foeDown(c) {
   c.av.dispose();
   if (c.boss) {
     G.boss = null; G.P.bossDone = c.nid;
-    G.P.money += 400 + c.loot; save(true); addMinsim(5);
+    G.P.money += 400 + c.loot; mlog(400 + c.loot, def.name + ' 퇴치'); save(true); addMinsim(5);
     toast(`${def.name} 퇴치! 현상금 400냥`, 'good'); sfx('good'); pushFeed(`${G.nick}님이 ${josa(def.name, '을', '를')} 물리쳤습니다!`);
     return;
   }
   const k = G.creatures.indexOf(c); if (k >= 0) G.creatures.splice(k, 1);
   (G.creBack = G.creBack || []).push({ kind: c.kind, at: G.T + CRE_RESPAWN });
-  if (c.kind === 'bandit') giveIncome(30 + Math.floor(Math.random() * 31) + c.loot, '산적 소탕');
-  else if (!addItem('tigerskin', 1)) giveIncome(150, '호랑이 사냥');
+  if (c.kind === 'bandit') giveIncome(20 + Math.floor(Math.random() * 21) + c.loot, '산적 소탕');
+  else if (!addItem('tigerskin', 1)) giveIncome(80, '호랑이 사냥');
   else { toast('호랑이 가죽을 얻었습니다!', 'good'); sfx('good'); }
 }
 function showSwing(w) {
@@ -4184,7 +4192,7 @@ function buySeed(i, n) {
 }
 function sellItem(id, n) {
   n = Math.min(n, G.P.inv[id] || 0); if (n <= 0) return;
-  takeItem(id, n); G.P.money += ITEMS[id].sell * n; save(); sfx('coin');
+  takeItem(id, n); G.P.money += ITEMS[id].sell * n; mlog(ITEMS[id].sell * n, ITEMS[id].name + ' ' + n + '개 판매'); save(); sfx('coin');
   toast(`${ITEMS[id].name} ${n}개 판매 +${fmt(ITEMS[id].sell * n)}냥`); refreshPanel();
 }
 function billSection(withButtons) {
@@ -4313,7 +4321,9 @@ async function openTeacher() {
         toast(`${p.nick || k}: 다음 입장 때 새 PIN`); refreshPanel();
       }, 'sm', me);
       const unlock = locked ? btn('잠금 풀기', async () => { await DB.remove('pinLock/' + k); delete LK[k]; toast('잠금을 풀었습니다'); refreshPanel(); }, 'sm green') : null;
-      list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(p.nick || k.slice(2)), unlock, reset, del));
+      const logB = btn(armed.has('l' + k) ? '닫기' : '돈 기록', () => { armed.has('l' + k) ? armed.delete('l' + k) : armed.add('l' + k); refreshPanel(); }, 'sm');
+      list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(`${p.nick || k.slice(2)} · ${fmt(p.money || 0)}냥`), logB, unlock, reset, del));
+      if (armed.has('l' + k)) { const L = (p.mlog || []).slice().reverse(); if (!L.length) list.append(h('div', { class: 'empty' }, '기록 없음')); L.forEach(([t, n, why]) => list.append(kv(`${t} · ${why}`, `+${fmt(n)}냥`))); }
     });
     b.append(list);
   });
