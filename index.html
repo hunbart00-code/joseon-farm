@@ -1509,8 +1509,8 @@ function normalizeP(P) {
 const TEACHER_KEY = 'n_오승헌';   // 교사 계정
 const statusName = P => P.teacher ? '훈장님' : P.yangban ? '양반' : P.houseLv >= 2 ? '평민' : '소작농';
 const invCount = () => Object.entries(G.P.inv).reduce((a, [k, v]) => a + (ITEMS[k] && !ITEMS[k].noInv ? v : 0), 0);
-const invCap = () => 40 + (G.P.cartLv || 0) * 20;
-const cellarCap = () => 20 + (G.P.cellarLv || 0) * 20;
+const invCap = () => G.P.teacher ? 99999 : 40 + (G.P.cartLv || 0) * 20;
+const cellarCap = () => G.P.teacher ? 99999 : 20 + (G.P.cellarLv || 0) * 20;
 const has = (id, n = 1) => (G.P.inv[id] || 0) >= n;
 const buffOn = k => (G.P.buffs[k] || 0) > G.T;
 const eohsaActive = () => !!(G.world.eohsa && G.T < G.world.eohsa.until);
@@ -2753,9 +2753,20 @@ function openDoctor() {
     }, 'green', !need)));
   });
 }
+// 교사 계정: 허기·갈증·피로·건강·병 없음, 돈·자원 무한
+const TEACHER_MONEY = 100000;
+const TEACHER_STOCK = [...CROPS.map(c => ['seed_' + c.id, 99]), ['wood', 99], ['ore', 99], ['stone', 99], ['ingot', 99], ['herb', 99], ['fert', 99], ['material', 99], ['tteok', 20], ['hori_w', 20], ['hoe3', 1], ['axe3', 1], ['pick3', 1], ['sword', 1], ['plow', 1], ['rod', 1]];
+function teacherFill() {
+  const P = G.P; if (!P || !P.teacher) return;
+  P.hu = 100; P.th = 100; P.he = 100; P.sickT = 0; if (!G.sleep) P.fa = 0;
+  P.seized = false; P.debt = 0;
+  if (!(P.money >= TEACHER_MONEY)) P.money = TEACHER_MONEY;
+  for (const [id, n] of TEACHER_STOCK) if (ITEMS[id] && (P.inv[id] || 0) < n) P.inv[id] = n;
+}
 const VS = { t: null, hr: null, n: 0, warn: {} };
 function vitTick() {
   const P = G.P; if (!P || G.dead || G.phase !== 'play') return;
+  teacherFill();
   const T = G.T;
   if (VS.t === null || T < VS.t || T - VS.t > 60) { VS.t = T; VS.hr = Math.floor(T / 60); return; }   // 시간이 끊기거나 되돌아가면 건너뜀
   const d = T - VS.t; VS.t = T; if (d <= 0) return;
@@ -2778,13 +2789,15 @@ function vitTick() {
   else if (!G.sleep && P.hu >= 40 && P.th >= 30 && P.fa < 100) P.he = Math.min(100, P.he + d / 10);
   const hr = Math.floor(T / 60);
   if (hr !== VS.hr) { VS.hr = hr; onVitHour(hr); }
-  if (G.sleep && (P.fa <= 0 || (nightHours(G.sleep.at) && !nightHours(T)))) { P.fa = Math.max(0, P.fa); wakeUp(true); }
+  if (G.sleep && ((P.fa <= 0 && !P.teacher) || (nightHours(G.sleep.at) && !nightHours(T)))) { P.fa = Math.max(0, P.fa); wakeUp(true); }
+  teacherFill();
   vitWarn();
   if (P.he <= 0) { P.he = 0; die(); return; }
   if (++VS.n % 10 === 0) save();
 }
 function onVitHour(hr) {
   const P = G.P, T = hr * 60, hh = hr % 24;
+  if (P.teacher) return;
   if (hh === 2 && !G.sleep && P.sleptN !== nightOf(T) && G.T - (G.joinT || 0) > 180) {   // 새벽 2시까지 안 잠 → 밤샘
     P.fa = 100; toast('밤을 새웠습니다', 'bad'); sfx('bad');
   }
@@ -2938,6 +2951,7 @@ function creatureAI(c, dt) {
 
 /* ---------- 내가 맞을 때 ---------- */
 function hurtPlayer(c) {
+  if (G.P && G.P.teacher) { G.invuln = 1.0; return; }   // 교사는 안 다치고 안 뺏김
   const def = CRE[c.kind]; G.invuln = 1.0; G.action = null;
   G.P.he = Math.max(0, G.P.he - def.dmg);
   const dx = ME.x - c.x, dz = ME.z - c.z, l = Math.hypot(dx, dz) || 1;
@@ -4118,7 +4132,7 @@ function updateHUD() {
   setTxt('#tDay', `${dayOf(T)}일차`); updateVitHUD();
   setTxt('#tClock', `${clockStr(T)} ${sjName(T)}`);
   const ev = evNow(); setTxt('#evV', ev.name); setTxt('#boomV', G.boom ? `${ITEMS[G.boom].name} ×1.8` : '-');
-  setTxt('#tMoney', fmt(P.money) + '냥');
+  setTxt('#tMoney', P.teacher ? '무한' : fmt(P.money) + '냥');
   setTxt('#tStatus', statusName(P));
   const tv = $('#tTax');
   if (P.seized) { setTxt('#tTaxL', '압류 중'); setTxt('#tTax', `빚 ${fmt(P.debt)}냥`); tv.classList.add('red'); }
@@ -4539,7 +4553,7 @@ async function join() {
     if (plot < 0) { msg('빈 집이 없습니다'); jb.disabled = false; return; }
     if (!P) P = newPlayer(nick, plot);
     else if (P.plot !== plot) { P.plot = plot; P.houseLv = 1; P.seized = false; P.debt = 0; }
-    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; G.P.teacher = key === TEACHER_KEY;
+    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; G.P.teacher = key === TEACHER_KEY; teacherFill();
     if (G.P.seized || G.P.debt) { G.P.seized = false; G.P.debt = 0; G.P.bill = null; }   // 예전 압류·빚은 모두 풀어 줌
     $('#tchBtn').style.display = G.P.teacher ? '' : 'none';
     await DB.update('plots/p' + plot, { owner: key, nick, houseLv: G.P.houseLv, seized: !!G.P.seized, yangban: !!G.P.yangban });
