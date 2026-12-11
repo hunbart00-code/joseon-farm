@@ -551,7 +551,7 @@ const PIECES = [
 const PIECE_BY = {};
 PIECES.forEach(p => { PIECE_BY[p.id] = p; ITEMS['pc_' + p.id] = { name: p.name, short: p.name.slice(-2), icon: p.icon, kind: 'craft', noInv: true }; });
 const SMITH_SHOP = ['hoe1', 'hoe', 'hoe3', 'axe', 'axe2', 'axe3', 'pick', 'pick2', 'pick3', 'plow', 'rod', 'club', 'sword'];
-const OX_PRICE = 3000, SERVANT_PRICE = 800, SERVANT_WAGE = 30, SERVANT_MAX = 3;
+const OX_PRICE = 3000, SERVANT_PRICE = 150, SERVANT_WAGE = 10, SERVANT_MAX = 3;
 const KIND_COLOR = { seed: '#8b6b3a', crop: '#4f7a3a', mat: '#5e6470', junk: '#6d6152', craft: '#7a4f2a', tool: '#35507a', weapon: '#7a2f2f', fish: '#3f6f8f', herb: '#5d7a3a', food: '#9a5a2a', lux: '#7a3f8f' };
 
 const RECIPES = [
@@ -1093,6 +1093,9 @@ function buildMarket() {
   box(2.8, 1.6, 0.12, colMat(0xefe2c0), -7, 1.75, -12); box(3.2, 0.25, 0.5, texMat('giwaRoof', 2, 1, 0x4a4f57), -7, 2.7, -12);
   }
   const bl = makeLabel('게시판', '#f3d48a', 2.4); bl.position.set(-7, 3.3, -12); scene.add(bl);
+  // 의원(약방): 약재 좌판
+  if (billCard('more', 0, 0, 3.6, null, 13.4, -11.4)) addC(13.4, -11.4, 1.3);
+  const dl = makeLabel('약방', '#f3d48a', 2.4); dl.position.set(13.4, ARTOK('more') ? 3.9 : 2.4, -11.4); scene.add(dl);
   addC(-7, -12, 1.2);
   INTER.push({ x: -7, z: -10.6, reach: 3.0, label: () => '게시판', act: () => openBoard() });
   // 등롱
@@ -2198,12 +2201,13 @@ const NPC_DEFS = [
   { id: 'jumo', name: '옥분이', kind: 'jumo', x: 12.4, z: 6.7, h0: 0, inside: true, main: '상점 열기', open: () => openTavern() },
   { id: 'fisher', name: '강태공', kind: 'fisher', x: 0, z: 184, main: '낚시하기', open: () => startFishing(), sub: ['물고기 팔기', () => openFisher()] },
   { id: 'foreigner', name: '외국 상인 · 진귀품', kind: 'foreigner', x: 12, z: 169.6, main: '물건 보기', open: () => openForeign(), lab: () => foreignerHere(G.T) ? '외국 상인 · 진귀품' : { lab: '외국 상인 · 왜구 때문에 휴업', dis: true } },
-  { id: 'seonbi', name: '김선비', kind: 'seonbi', x: 8.3, z: 7.0, h0: 0, inside: true, main: '내기 하기', open: () => openTuho() },
+  { id: 'seonbi', name: '김선비', kind: 'seonbi', x: 8.3, z: 7.0, h0: 0, inside: true, main: null, open: () => { } },
+  { id: 'doctor', name: '의원', kind: 'yangban', x: 11.5, z: -9.5, h0: Math.PI / 4, main: '진료 받기', open: () => openDoctor() },
   { id: 'miner', name: '돌쇠아범', kind: 'miner', x: 126, z: -91, main: '업무 보기', open: () => openMiner() },
   { id: 'herbalist', name: '약초 할멈', kind: 'herbalist', x: -156, z: 6, main: '약초 팔기', open: () => openHerbalist() },
   { id: 'peddler', name: '장돌뱅이', kind: 'peddler', x: 4, z: -2, main: '상점 열기', open: () => openPeddler(), when: () => peddlerHere(G.T) }
 ];
-const NPC_LABEL = { hobang: '호방(세금·공명첩)', jumo: '주모 옥분이', fisher: '강태공', seonbi: '김선비', miner: '돌쇠아범', herbalist: '약초 할멈', peddler: '장돌뱅이(5일장)', merchant: '수매상', smith: '대장장이 박씨', foreigner: '외국 상인' };
+const NPC_LABEL = { doctor: '의원(병 고침)', hobang: '호방(세금·공명첩)', jumo: '주모 옥분이', fisher: '강태공', seonbi: '김선비', miner: '돌쇠아범', herbalist: '약초 할멈', peddler: '장돌뱅이(5일장)', merchant: '수매상', smith: '대장장이 박씨', foreigner: '외국 상인' };
 function buildNPCs() {
   for (const d of NPC_DEFS) {
     const npc = Object.assign({}, d);
@@ -2728,6 +2732,19 @@ const nightOf = T => hourOf(T) < 6 ? dayOf(T) - 1 : dayOf(T);
 const nightHours = (T = G.T) => { const hh = hourOf(T); return hh >= 21 || hh < 6; };
 const canSleepNow = () => true;   // 언제든 잘 수 있음(밤에는 E 한 번에 바로 잠)
 const isSick = () => (G.P.sickT || 0) > G.T;
+// 의원: 병을 고치고 건강을 채워 줌(돈이 모자라면 공짜)
+const DOCTOR_FEE = 20;
+function openDoctor() {
+  openPanel('doctor', '의원', b => {
+    const P = G.P, sick = isSick(), need = sick || P.he < 100, fee = P.money >= DOCTOR_FEE ? DOCTOR_FEE : 0;
+    b.append(sec('몸 상태', kv('병', sick ? '있음' : '없음'), kv('건강', Math.round(P.he) + ' / 100')));
+    b.append(h('div', { class: 'btns' }, btn(need ? (fee ? `진료 받기 (${fee}냥)` : '진료 받기 (무료)') : '아픈 곳 없음', () => {
+      if (!need) return;
+      P.money -= fee; P.sickT = 0; P.he = 100; save(true); sfx('good');
+      toast(sick ? '병이 나았습니다' : '건강이 가득 찼습니다', 'good'); refreshPanel();
+    }, 'green', !need)));
+  });
+}
 const VS = { t: null, hr: null, n: 0, warn: {} };
 function vitTick() {
   const P = G.P; if (!P || G.dead || G.phase !== 'play') return;
@@ -2829,9 +2846,9 @@ const WEAPONS = {
 const weapon = () => has('sword') ? WEAPONS.sword : has('club') ? WEAPONS.club : null;
 const CRE = {
   bandit:     { name: '산적', hp: 3, sp: 7.6, dmg: 12, wind: 0.55, steal: true },
-  tiger:      { name: '호랑이', hp: 5, sp: 8.3, dmg: 18, wind: 0.45 },
+  tiger:      { name: '호랑이', hp: 12, sp: 9.2, dmg: 26, wind: 0.32, tough: true },
   banditBoss: { name: '산적 두목', hp: 12, sp: 7.2, dmg: 22, wind: 0.7, steal: true, boss: true },
-  whiteTiger: { name: '백호', hp: 14, sp: 8.0, dmg: 28, wind: 0.6, boss: true }
+  whiteTiger: { name: '백호', hp: 32, sp: 9.0, dmg: 40, wind: 0.45, boss: true, tough: true }
 };
 const CRE_RESPAWN = 90;          // 쓰러뜨린 짐승은 게임 90분 뒤 다시 나타남
 let WARN_GEO = null, WARN_MAT = null, SWING = null;
@@ -2950,8 +2967,9 @@ function attack() {
 }
 function damageFoe(c, n, nx, nz) {
   c.hp -= n; c.flash = 0.12;
-  c.kb = 0.18; c.kvx = nx * 14; c.kvz = nz * 14;
-  if (c.st === 'wind' || c.st === 'roam') { c.st = 'stun'; c.t = 0.35; }
+  const tough = CRE[c.kind] && CRE[c.kind].tough;
+  c.kb = tough ? 0.08 : 0.18; c.kvx = nx * (tough ? 7 : 14); c.kvz = nz * (tough ? 7 : 14);
+  if (c.st === 'roam' || (c.st === 'wind' && !tough)) { c.st = 'stun'; c.t = tough ? 0.12 : 0.35; }
   showHp(c);
   if (c.hp <= 0) foeDown(c);
 }
@@ -3109,7 +3127,7 @@ const NPC_DIALOGUES = {
     yangban: ['아이고 나리, 상석으로 모실까요? 백숙 한 마리 잡을까요?', '나리 오시니 주막이 환하네. 외상은 안 되는 거 아시죠?', '양반 나리도 국밥 앞에선 숟가락부터 드시더라고요.'],
     seized: ['딱지 붙었다며? 에구, 국밥 한 그릇 먹고 힘내슈.', '배라도 든든해야 빚을 갚지. 싼 국수라도 들고 가.', '관아 사람들 인정머리 하고는… 쉿, 내가 한 말 아니야.'],
     festival: ['잔치다 잔치! 전 부치느라 손이 열 개라도 모자라!', '오늘은 다들 웃는 얼굴이라 좋네. 매일 잔치면 좋으련만.', '잔치엔 막걸리가 빠지면 섭하지! 한 사발 하슈.'],
-    gossip: ['김선비가 또 과거 떨어졌대. 저 양반 투호 실력만 늘었어.', '약초 할멈 탕약 먹으면 역병도 싹 낫는다더라.', '강태공이 황금 쏘가리를 봤다는데, 아무도 안 믿어.', '역병 도는 날엔 문 닫아. 그날 굶지 않게 주먹밥 챙겨 둬.']
+    gossip: ['김선비가 또 과거 떨어졌대. 저 양반 시 짓는 실력만 늘었어.', '약초 할멈 탕약 먹으면 역병도 싹 낫는다더라.', '강태공이 황금 쏘가리를 봤다는데, 아무도 안 믿어.', '역병 도는 날엔 문 닫아. 그날 굶지 않게 주먹밥 챙겨 둬.']
   },
   fisher: {
     normal: ['쉿… 고기 도망가. 기다림이 반이요, 손맛이 반이라.', '세월을 낚는 거지, 고기만 낚는 게 아니야.', '입질 오면 그때 당겨. 성급하면 빈 바늘만 건지지.'],
@@ -3125,11 +3143,15 @@ const NPC_DIALOGUES = {
     festival: ['잔치라니 좋소! 내 나라 잔치보다 국수가 맛있소.', '오늘은 비단이 잘 팔리겠구려.', '잔치 구경 좀 하고 가겠소. 북소리가 멋지오.'],
     gossip: ['내 물건 중 가짜가 있다고? 난 모르는 일이오. 정말이오.', '고구마는 흉년에 사람을 살리는 작물이라오.', '담배는 비싸게 팔리지만 키우는 데 오래 걸리오.']
   },
+  doctor: {
+    normal: ['어디가 아파서 왔소? 맥부터 짚어 봅시다.', '배탈, 고뿔, 역병 다 고쳐 주오. 아프면 참지 말고 오시오.', '밥 잘 먹고 물 잘 마시고 푹 자는 게 제일 좋은 약이오.'],
+    gossip: ['약초 할멈 약초는 내가 다 사서 쓰오.', '역병 도는 날엔 손을 깨끗이 씻으시오.', '호랑이한테 물리면 바로 오시오. 늦으면 큰일 나오.']
+  },
   seonbi: {
-    normal: ['공자 왈… 아니, 맹자였나. 아무튼 투호 한 판 하겠소?', '과거 시험이 돈으로 붙는 세상이라. 에잉, 글은 읽어 무엇하나.', '백성이 굶는데 사또는 잔치라니, 이게 다 나라가 기운 탓이오.', '책 속에 길이 있다 했는데, 내 길은 왜 주막으로 나 있소?'],
+    normal: ['공자 왈… 아니, 맹자였나. 아무튼 글공부는 꾸준히 하시오.', '과거 시험이 돈으로 붙는 세상이라. 에잉, 글은 읽어 무엇하나.', '백성이 굶는데 사또는 잔치라니, 이게 다 나라가 기운 탓이오.', '책 속에 길이 있다 했는데, 내 길은 왜 주막으로 나 있소?'],
     yangban: ['아, 같은 양반이로군. 그 공명첩은 얼마 주고 사셨소?', '양반은 체면이오. 배고파도 냉수 마시고 이 쑤시는 게 양반이오.', '그대도 양반이 되었으니 이제 일을 안 해도… 아니, 그러면 굶지.'],
     seized: ['딱지 붙은 집이라… 탐관오리의 붓끝이 칼보다 무섭구려.', '가난은 부끄러운 게 아니오. 부끄러운 건 저 관아요.', '힘내시오. 나도 과거에 열 번 떨어졌소.'],
-    festival: ['잔치에 시 한 수가 빠지면 되겠소? 에헴… 생각이 안 나는구려.', '오늘은 투호 판돈을 올려 볼까?', '백성이 웃는 날이 많아야 나라가 바로 서는 법이오.'],
+    festival: ['잔치에 시 한 수가 빠지면 되겠소? 에헴… 생각이 안 나는구려.', '오늘 같은 날엔 시조 한 수 읊어야지.', '백성이 웃는 날이 많아야 나라가 바로 서는 법이오.'],
     gossip: ['탐관오리가 부임하는 날엔 세금이 갑절이라오. 장부를 보면 기가 막혀.', '민심이 끓으면 암행어사가 온다는 말, 나는 믿소.', '실학이라는 게 있다오. 쓸모 있는 학문을 하자는 거지. 나는 투호가 쓸모 있소.']
   },
   miner: {
@@ -3161,7 +3183,8 @@ const NPC_BUBBLES = {
   jumo: ['국밥 있어요~', '막걸리 한 사발!', '배고프면 들어와'],
   fisher: ['쉿, 고기 도망가', '세월을 낚는 중', '오늘은 입질이…'],
   foreigner: ['진귀한 물건이오', '바다 건너왔소', '가짜는 없소… 아마'],
-  seonbi: ['공자 왈 맹자 왈…', '투호 한 판?', '과거는 글렀소'],
+  seonbi: ['공자 왈 맹자 왈…', '글은 읽었소?', '과거는 글렀소'],
+  doctor: ['어디 아프오?', '병은 빨리 고쳐야지', '맥 좀 봅시다'],
   miner: ['광석 캐 왔나?', '아이고 허리야…', '철괴 만들어 줌세'],
   herbalist: ['약초 사요~', '아프면 탕약!', '잠은 자고 다녀'],
   peddler: ['장날이오, 장날!', '거름 사 가쇼!', '오일장 왔어요']
@@ -3177,7 +3200,7 @@ function openDlg(npc) {
   $('#hud').classList.add('dlgOpen'); $('#npcDlg').classList.add('on');
   setTxt('#dlgName', NPC_LABEL[npc.id] || npc.name); drawPortrait(npc);
   const bs = $('#dlgBtns'); bs.innerHTML = '';
-  bs.append(btn(npc.main, () => { closeDlg(); npc.open(); }, 'green'));
+  if (npc.main) bs.append(btn(npc.main, () => { closeDlg(); npc.open(); }, 'green'));
   if (npc.sub) bs.append(btn(npc.sub[0], () => { closeDlg(); npc.sub[1](); }));
   bs.append(btn('소문 듣기', () => sayDlg(pickOne(D.gossip))), btn('물러가기', () => closeDlg()));
   sayDlg(pickOne(D[dlgSitu()] || D.normal));
