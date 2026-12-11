@@ -3960,24 +3960,24 @@ function updateCoops(dt) {
       c = COOPS[i] = { g, hens: [] };
     }
     const sig = p.cx + ',' + p.cz + ',' + Object.keys(pd.soil || {}).length + ',' + Object.keys(pd.build || {}).length + ',' + OWN.size;
-    if (c.sig !== sig) { c.sig = sig; c.at = coopSpot(i); c.hens.forEach(f => { f.lx = c.at.x; f.lz = c.at.z - 1.6; f.tx = f.lx; f.tz = f.lz; }); }
+    if (c.sig !== sig) { c.sig = sig; c.at = coopSpot(i); }
     const A = c.at, w = toWorld(p, A.x, A.z), near = Math.hypot(ME.x - w.x, ME.z - w.z) < 60;
+    // 닭은 닭장 '앞'(카메라 쪽)에서만 돌아다님 — 지붕 위에 올라앉아 보이지 않게
+    const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), cx0 = w.x + fx * 2.3, cz0 = w.z + fz * 2.3;
     c.g.position.set(w.x, 0, w.z); c.g.visible = true;
     const want = Math.min(HEN_MAX, pd.hens || 0);
-    while (c.hens.length < want) { const f = { av: new Avatar('chicken'), lx: A.x, lz: A.z - 1.6, tx: A.x, tz: A.z - 1.6, wait: Math.random() * 2 }; c.hens.push(f); }
+    while (c.hens.length < want) { const f = { av: new Avatar('chicken'), x: cx0, z: cz0, tx: cx0, tz: cz0, wait: Math.random() * 2 }; c.hens.push(f); }
     while (c.hens.length > want) c.hens.pop().av.dispose();
     for (const f of c.hens) {
       f.av.g.visible = near; if (!near) continue;
+      if (Math.hypot(f.x - cx0, f.z - cz0) > 4) { f.x = cx0; f.z = cz0; f.tx = cx0; f.tz = cz0; }   // 집을 옮겼을 때
       if (f.wait > 0) { f.wait -= dt; f.av.moving = false; }
       else {
-        const vx = f.tx - f.lx, vz = f.tz - f.lz, l = Math.hypot(vx, vz);
-        if (l < 0.15) { f.wait = 0.8 + Math.random() * 3; f.tx = A.x - 2 + Math.random() * 4; f.tz = A.z - 3 + Math.random() * 2.2; }
-        else {
-          const st = Math.min(l, 0.9 * dt), a = toWorld(p, f.lx, f.lz); f.lx += vx / l * st; f.lz += vz / l * st;
-          const b = toWorld(p, f.lx, f.lz); f.av.heading = Math.atan2(b.x - a.x, b.z - a.z); f.av.moving = true;
-        }
+        const vx = f.tx - f.x, vz = f.tz - f.z, l = Math.hypot(vx, vz);
+        if (l < 0.15) { f.wait = 0.8 + Math.random() * 3; const u = (Math.random() - 0.5) * 3.2, v = (Math.random() - 0.5) * 1.4; f.tx = cx0 + fz * u + fx * v; f.tz = cz0 - fx * u + fz * v; }
+        else { const st = Math.min(l, 0.9 * dt); f.x += vx / l * st; f.z += vz / l * st; f.av.heading = Math.atan2(vx, vz); f.av.moving = true; }
       }
-      const q = toWorld(p, f.lx, f.lz); f.av.setPos(q.x, q.z); f.av.update(dt, CAM.yaw);
+      f.av.setPos(f.x, f.z); f.av.update(dt, CAM.yaw);
     }
   }
 }
@@ -5255,7 +5255,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1211171210';
+const BUILD_ID = '1211172141';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
