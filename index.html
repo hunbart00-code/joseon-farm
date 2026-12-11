@@ -66,7 +66,7 @@ body.uiimg .phead::after{content:'';position:absolute;left:24px;right:24px;botto
 #tlName{font:700 15px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px;line-height:20px}
 #tlSub{display:flex;align-items:center;gap:5px;height:18px;font:500 12px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden}
 .chip{height:18px;padding:0 6px;border-radius:9px;background:#6b4f2e;color:#fff3dc;font:700 11px 'Noto Sans KR',sans-serif;display:inline-flex;align-items:center;white-space:nowrap;flex:none}
-.chip.g{background:#3f6b3a}.chip.r{background:#a3262a}.chip.b{background:#35507a}
+.chip.off{background:#8d8270}.chip.g{background:#3f6b3a}.chip.r{background:#a3262a}.chip.b{background:#35507a}
 #vit{left:16px;top:66px;width:246px;height:92px;padding:6px 10px;display:flex;flex-direction:column;justify-content:center;gap:5px}
 #vit .vr{display:flex;align-items:center;gap:7px;height:16px}
 #vit .vl{width:28px;font:700 12px 'Noto Sans KR',sans-serif;white-space:nowrap;flex:none}
@@ -85,6 +85,7 @@ body.uiimg .phead::after{content:'';position:absolute;left:24px;right:24px;botto
 #slTime{font:700 16px 'Noto Sans KR',sans-serif;white-space:nowrap}
 #deathLoss{font:700 18px 'Noto Sans KR',sans-serif;color:#ffb0a0;white-space:nowrap}
 #sndBtn{right:206px;top:12px;width:48px;height:48px;padding:0;pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#tchBtn{right:262px;top:12px;width:56px;height:48px;padding:0;pointer-events:auto;cursor:pointer;font:700 15px "Noto Sans KR",sans-serif;color:#6b2a1a;white-space:nowrap}
 #sndBtn span{width:24px;height:24px;background:#6b4f2e;-webkit-mask:var(--snd) center/contain no-repeat;mask:var(--snd) center/contain no-repeat}
 #sndBtn.off span{background:#a59882}
 :root{--snd:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z'/%3E%3C/svg%3E")}
@@ -262,6 +263,7 @@ body.touch #tbtns{display:block;position:absolute;right:30px;bottom:30px;width:3
       <div id="cMin" class="cell hanji"><div class="lb" id="tMinL">민심 0%</div><div id="minBar"><div id="minFill"></div></div></div>
     </div>
     <button id="sndBtn" class="box hanji" aria-label="소리"><span></span></button>
+    <button id="tchBtn" class="box hanji" aria-label="관리" style="display:none">관리</button>
     <div id="miniBox" class="box hanji"><canvas id="miniCv" width="352" height="352"></canvas></div>
     <div id="evBox" class="box cell hanji"><div class="lb">오늘의 사건</div><div class="vl" id="evV"></div></div>
     <div id="boomBox" class="box cell hanji"><div class="lb">시세 폭등</div><div class="vl" id="boomV"></div></div>
@@ -1480,7 +1482,7 @@ function allAsleep() {
 function syncClockSpeed() {
   if (!G.key) return;
   if (DB.mode === 'online') { const keys = Object.keys(G.online || {}).sort(); if (keys.length && keys[0] !== G.key) return; }
-  const want = allAsleep() ? SLEEP_SPEED : 1;
+  const want = allAsleep() && nightHours(gmNow()) ? SLEEP_SPEED : 1;   // 낮잠 때는 시간을 빨리 돌리지 않음
   if ((G.clock.sp || 1) !== want) { const c = { gm: gmNow(), at: DB.serverNow(), sp: want }; G.clock = c; DB.set('world/clock', c); }
 }
 
@@ -1501,7 +1503,8 @@ function normalizeP(P) {
   P.help = P.help || { d: 0, n: 0 }; if (P.bill === undefined) P.bill = null; if (P.milseo === undefined) P.milseo = null;
   return P;
 }
-const statusName = P => P.yangban ? '양반' : P.houseLv >= 2 ? '평민' : '소작농';
+const TEACHER_KEY = 'n_오승헌';   // 교사 계정
+const statusName = P => P.teacher ? '훈장님' : P.yangban ? '양반' : P.houseLv >= 2 ? '평민' : '소작농';
 const invCount = () => Object.entries(G.P.inv).reduce((a, [k, v]) => a + (ITEMS[k] && !ITEMS[k].noInv ? v : 0), 0);
 const invCap = () => 40 + (G.P.cartLv || 0) * 20;
 const cellarCap = () => 20 + (G.P.cellarLv || 0) * 20;
@@ -1575,6 +1578,7 @@ async function water(pi, tk, helper) {
 async function harvest(pi, tk, helper) {
   const T = G.T, pd = plotData(pi), c = pd.cells?.[tk];
   if (!c || !isRipe(c, T)) return;
+  if (pi !== G.myPlot || pd.owner !== G.key) return;   // 내 밭만
   if (!helper && invCount() >= invCap()) { toast('가방이 가득 찼습니다', 'bad'); return; }
   let crop = null;
   const r = await DB.txn('plots/p' + pi + '/cells/' + tk, cur => { if (!cur) return cur; if (!isRipe(cur, T)) return undefined; crop = cur.c; return null; });
@@ -1771,10 +1775,11 @@ function taxTick() {
   if (now - (G.lastTaxTick || 0) > 60000) applyGrace();
   G.lastTaxTick = now;
   if (P.bill && T > P.bill.deadline) {
-    P.debt = (P.debt || 0) + billTotal(P.bill, false); P.bill = null; P.seized = true;
+    // 파산(압류) 없음: 못 낸 세금은 그냥 넘어가고 민심만 오름
+    P.bill = null; P.seized = false; P.debt = 0;
     save(true); syncPlotMeta(); sfx('bad');
-    toast('세금 미납! 농장이 압류되었습니다', 'bad');
-    pushFeed(`${G.nick}님 농장 압류`); addMinsim(4);
+    toast('세금을 못 냈습니다 — 이번엔 넘어갑니다', 'bad');
+    pushFeed(`${G.nick}님 세금 미납`); addMinsim(4);
   }
   if (k > (P.taxK || 0)) issueBill(k);
 }
@@ -1876,7 +1881,7 @@ async function stallPut(i, id, q, price) {
 }
 async function stallTakeBack(i, k) {
   let got = null;
-  await DB.txn('stalls/s' + i + '/slots/s' + k, cur => { got = cur; return cur ? null : cur; });
+  await DB.txn('stalls/s' + i, cur => { got = null; if (!cur || cur.owner !== G.key || !cur.slots || !cur.slots['s' + k]) return undefined; got = cur.slots['s' + k]; const slots = Object.assign({}, cur.slots); delete slots['s' + k]; return Object.assign({}, cur, { slots }); });
   if (got && got.item) { addItem(got.item, got.qty, true); toast(`${ITEMS[got.item]?.name || got.item} ${got.qty}개 회수`); }
   refreshPanel();
 }
@@ -1901,7 +1906,7 @@ async function stallBuy(i, k) {
 }
 async function stallCollect(i) {
   let got = 0;
-  await DB.txn('stalls/s' + i + '/safe', v => { got = v || 0; return 0; });
+  await DB.txn('stalls/s' + i, cur => { got = 0; if (!cur || cur.owner !== G.key || !(cur.safe > 0)) return undefined; got = cur.safe; return Object.assign({}, cur, { safe: 0 }); });
   if (got > 0) { G.P.money += got; save(true); toast(`가판대 수익 +${fmt(got)}냥`, 'good'); sfx('coin'); }
   refreshPanel();
 }
@@ -2043,7 +2048,7 @@ function farmTarget(pi, tk, c) {
   }
   if (!cell) return null;
   if (pd.seized) return { ...base, lab: '압류된 밭', dis: true };
-  if (isRipe(cell, T)) return { ...base, lab: '품앗이 수확', timed: hv, act: () => harvest(pi, tk, true) };
+  if (isRipe(cell, T)) return { ...base, lab: `${pd.nick}님의 ${CROPS[cell.c].name}`, dis: true };   // 남의 곡식은 주인만 거둠
   if (!isWet(cell, T)) return { ...base, lab: '품앗이 물주기', timed: WATER_T, act: () => water(pi, tk, true) };
   return { ...base, lab: `${pd.nick}님의 ${CROPS[cell.c].name}`, dis: true };
 }
@@ -2720,7 +2725,8 @@ function herbShop(b) {
 
 /* ---------- 허기·피로·건강 ---------- */
 const nightOf = T => hourOf(T) < 6 ? dayOf(T) - 1 : dayOf(T);
-const canSleepNow = (T = G.T) => { const hh = hourOf(T); return hh >= 21 || hh < 2; };
+const nightHours = (T = G.T) => { const hh = hourOf(T); return hh >= 21 || hh < 6; };
+const canSleepNow = () => true;   // 언제든 잘 수 있음(밤에는 E 한 번에 바로 잠)
 const isSick = () => (G.P.sickT || 0) > G.T;
 const VS = { t: null, hr: null, n: 0, warn: {} };
 function vitTick() {
@@ -2747,7 +2753,7 @@ function vitTick() {
   else if (!G.sleep && P.hu >= 40 && P.th >= 30 && P.fa < 100) P.he = Math.min(100, P.he + d / 10);
   const hr = Math.floor(T / 60);
   if (hr !== VS.hr) { VS.hr = hr; onVitHour(hr); }
-  if (G.sleep && ((G.clock.sp || 1) > 1 ? hourOf(T) >= 6 && hourOf(T) < 21 : P.fa <= 0)) { P.fa = 0; wakeUp(true); }
+  if (G.sleep && (P.fa <= 0 || (nightHours(G.sleep.at) && !nightHours(T)))) { P.fa = Math.max(0, P.fa); wakeUp(true); }
   vitWarn();
   if (P.he <= 0) { P.he = 0; die(); return; }
   if (++VS.n % 10 === 0) save();
@@ -2799,9 +2805,9 @@ function wakeUp(auto) {
 }
 function houseLabel(i) {
   if (G.myPlot !== i) return null;
-  return canSleepNow() ? `${HOUSE_NAME[G.P.houseLv || 1]}에서 잠자기` : `내 ${HOUSE_NAME[G.P.houseLv || 1]}`;
+  return nightHours() ? `${HOUSE_NAME[G.P.houseLv || 1]}에서 잠자기` : `내 ${HOUSE_NAME[G.P.houseLv || 1]}`;
 }
-function houseAct() { if (canSleepNow()) goSleep(); else openHouse(); }
+function houseAct() { if (nightHours()) goSleep(); else openHouse(); }
 
 /* ---------- 화면 ---------- */
 const VIT_COL = { hu: '#d98a2b', th: '#3a8fd0', fa: '#6a6fc4', he: '#c0392b' };
@@ -3238,7 +3244,7 @@ function showBubble(n, text) {
   b.spr.visible = true; b.text = text;
 }
 function updateBubbles() {
-  const now = performance.now() / 1000;
+  const now = performance.now() / 1000; updateChatBubbles();
   for (const n of NPCS) {
     if (!BUB.has(n.id)) BUB.set(n.id, { spr: null, until: 0, next: 0 });
     const b = BUB.get(n.id), vis = n.av.g.visible && (!n.inside || inTavern()) && !G.dlg && G.phase === 'play';
@@ -3246,6 +3252,44 @@ function updateBubbles() {
     if (!vis || !NPC_BUBBLES[n.id]) continue;
     if (Math.hypot(ME.x - n.x, ME.z - n.z) < 6 && now >= b.next) { showBubble(n, pickOne(NPC_BUBBLES[n.id])); b.until = now + 3; b.next = now + 25; }
   }
+}
+
+/* ---------- 채팅 말풍선(머리 위) ---------- */
+const CHATB = new Map();
+function chatBubbleTex(text) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 200;
+  const g = c.getContext('2d'); if (!g || !g.measureText) return null;
+  g.font = '700 34px "Noto Sans KR","Noto Sans CJK KR",sans-serif';
+  const lines = []; let cur = '';
+  for (const ch of String(text)) { if (g.measureText(cur + ch).width > 420) { lines.push(cur); cur = ch; if (lines.length === 2) break; } else cur += ch; }
+  if (lines.length < 2 && cur) lines.push(cur);
+  else if (lines.length === 2 && cur) { let l = lines[1]; while (l && g.measureText(l + '…').width > 420) l = l.slice(0, -1); lines[1] = l + '…'; }
+  const tw = Math.min(480, Math.max(...lines.map(l => g.measureText(l).width)) + 48), x0 = (512 - tw) / 2, bh = 26 + lines.length * 44;
+  g.fillStyle = '#fffaf0'; g.strokeStyle = '#2b2118'; g.lineWidth = 5;
+  g.beginPath(); g.roundRect(x0, 6, tw, bh, 26); g.moveTo(240, 6 + bh); g.lineTo(256, 30 + bh); g.lineTo(272, 6 + bh); g.fill(); g.stroke();
+  g.fillRect(242, bh - 2, 28, 8);
+  g.fillStyle = '#2b2118'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach((l, i) => g.fillText(l, 256, 6 + 35 + i * 44));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { tex: t, h: 36 + bh };
+}
+function showChatBubble(av, text) {
+  if (!av || !av.g) return;
+  const r = chatBubbleTex(text); if (!r) return;
+  let b = CHATB.get(av);
+  if (!b) { const spr = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, depthTest: false, transparent: true })); spr.renderOrder = 9; if (spr.center) spr.center.set(0.5, 1 - r.h / 200); av.g.add(spr); b = { spr }; CHATB.set(av, b); }
+  if (b.spr.material.map) b.spr.material.map.dispose();
+  b.spr.material.map = r.tex; b.spr.material.needsUpdate = true;
+  if (b.spr.center) b.spr.center.set(0.5, 1 - r.h / 200);
+  b.spr.scale.set(3.6, 3.6 * 200 / 512, 1); b.spr.position.y = 3.55;
+  b.until = performance.now() / 1000 + 6; b.spr.visible = true;
+}
+function chatBubbleFor(nick, m) {
+  if (nick === G.nick) return showChatBubble(ME.avatar, m);
+  for (const [k, s] of Object.entries(G.online || {})) if (s && s.n === nick) { const r = G.remote.get(k); if (r) showChatBubble(r.av, m); return; }
+}
+function updateChatBubbles() {
+  const now = performance.now() / 1000;
+  for (const [av, b] of CHATB) { if (!av.g.parent) { CHATB.delete(av); continue; } b.spr.visible = now < b.until && av.g.visible; }
 }
 
 /* =========================================================
@@ -3758,7 +3802,7 @@ function addChatLine(n, m, sys) {
 function sendChat() {
   const inp = $('#chatIn'), m = inp.value.trim(); inp.value = ''; inp.blur();
   if (!m) return;
-  if (DB.mode === 'local') { addChatLine(G.nick, m); return; }
+  if (DB.mode === 'local') { addChatLine(G.nick, m); chatBubbleFor(G.nick, m); return; }
   DB.push('chat', { n: G.nick, m: m.slice(0, 60), t: DB.serverNow() });
 }
 function renderQuick() {
@@ -4224,6 +4268,33 @@ function renderStall(b, i) {
   b.append(sec('올리기', h('div', { class: 'form' }, sel, q, lbl('개'), pr, lbl('냥'), btn('등록', () => stallPut(i, sel.value, +q.value, +pr.value), 'green', !ids.length))));
   b.append(sec('금고', row(iconEl('coin'), nm('쌓인 판매 수익'), h('span', { class: 'pr' }, fmt(s.safe || 0) + '냥'), btn('수령', () => stallCollect(i), 'sm gold', !(s.safe > 0)))));
 }
+// 훈장님(교사) 관리: 학생 계정 지우기 · PIN 초기화 · PIN 잠금 풀기
+async function openTeacher() {
+  const [players, plots, locks] = await Promise.all([DB.get('players'), DB.get('plots'), DB.get('pinLock')]);
+  const P = players || {}, PL = plots || {}, LK = locks || {}, armed = new Set();
+  openPanel('teacher', '훈장님 관리', b => {
+    const used = Object.values(PL).filter(v => v && v.owner).length;
+    const list = sec(`학생 (${Object.keys(P).length}명 · 집 ${used}/20)`);
+    Object.keys(P).sort((a, c) => (P[a].nick || a).localeCompare(P[c].nick || c)).forEach(k => {
+      const p = P[k] || {}, on = !!G.online[k], me = k === G.key, locked = LK[k] && LK[k].until > DB.serverNow();
+      const del = btn(armed.has('d' + k) ? '정말 삭제' : '삭제', async () => {
+        if (!armed.has('d' + k)) { armed.add('d' + k); refreshPanel(); return; }
+        await DB.remove('players/' + k); await DB.remove('pinLock/' + k);
+        for (const [pk, v] of Object.entries(PL)) if (v && v.owner === k) { await DB.remove('plots/' + pk); delete PL[pk]; }
+        for (const [sk, v] of Object.entries(G.stalls || {})) if (v && v.owner === k) await DB.remove('stalls/' + sk);
+        delete P[k]; toast(`${p.nick || k} 계정 삭제`); G.miniDirty = true; refreshPanel();
+      }, 'sm red', on || me);
+      const reset = btn(armed.has('p' + k) ? '정말 초기화' : 'PIN 초기화', async () => {
+        if (!armed.has('p' + k)) { armed.add('p' + k); refreshPanel(); return; }
+        await DB.update('players/' + k, { pinH: null }); await DB.remove('pinLock/' + k); armed.delete('p' + k); delete LK[k];
+        toast(`${p.nick || k}: 다음 입장 때 새 PIN`); refreshPanel();
+      }, 'sm', me);
+      const unlock = locked ? btn('잠금 풀기', async () => { await DB.remove('pinLock/' + k); delete LK[k]; toast('잠금을 풀었습니다'); refreshPanel(); }, 'sm green') : null;
+      list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(p.nick || k.slice(2)), unlock, reset, del));
+    });
+    b.append(list);
+  });
+}
 function openBoard() {
   openPanel('board', '마을 게시판', b => {
     const ms = G.world.minsim || 0, today = G.P.tusoDay === dayOf(G.T);
@@ -4417,7 +4488,14 @@ async function join() {
     G.T = gmNow();
     if (DB.mode === 'online' && await DB.get('online/' + key)) { msg('이미 접속 중인 닉네임입니다'); jb.disabled = false; return; }
     let P = await DB.get('players/' + key), plot = -1;
-    if (P && P.pinH && P.pinH !== pinH) { msg('PIN이 맞지 않습니다'); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return; }
+    const now = DB.serverNow ? DB.serverNow() : Date.now(), lk = (await DB.get('pinLock/' + key)) || {};
+    if (lk.until && lk.until > now) { msg(`PIN을 여러 번 틀려 잠겼습니다 (${Math.ceil((lk.until - now) / 60000)}분 뒤)`); jb.disabled = false; return; }
+    if (P && P.pinH && P.pinH !== pinH) {
+      const n = (lk.n || 0) + 1;
+      await DB.update('pinLock/' + key, n >= 5 ? { n: 0, until: now + 10 * 60000 } : { n, until: 0 });
+      msg(n >= 5 ? 'PIN을 여러 번 틀려 10분 동안 잠겼습니다' : `PIN이 맞지 않습니다 (${n}/5)`); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return;
+    }
+    if (lk.n) await DB.update('pinLock/' + key, { n: 0, until: 0 });
     const plots = (await DB.get('plots')) || {};
     if (P && typeof P.plot === 'number' && plots['p' + P.plot]?.owner === key) plot = P.plot;
     if (plot < 0) for (let i = 0; i < 20; i++) {
@@ -4428,7 +4506,9 @@ async function join() {
     if (plot < 0) { msg('빈 집이 없습니다'); jb.disabled = false; return; }
     if (!P) P = newPlayer(nick, plot);
     else if (P.plot !== plot) { P.plot = plot; P.houseLv = 1; P.seized = false; P.debt = 0; }
-    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH;
+    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; G.P.teacher = key === TEACHER_KEY;
+    if (G.P.seized || G.P.debt) { G.P.seized = false; G.P.debt = 0; G.P.bill = null; }   // 예전 압류·빚은 모두 풀어 줌
+    $('#tchBtn').style.display = G.P.teacher ? '' : 'none';
     await DB.update('plots/p' + plot, { owner: key, nick, houseLv: G.P.houseLv, seized: !!G.P.seized, yangban: !!G.P.yangban });
     if (plots['p' + plot]?.home) placePlot(PLOTS[plot], plots['p' + plot].home);
     if (!plots['p' + plot]?.soil) await DB.update('plots/p' + plot + '/soil', Object.fromEntries(PLOTS[plot].field0.map(tk => [tk, 1])));
@@ -4475,7 +4555,7 @@ function enterGame() {
   if (DB.mode === 'online') {
     DB.onDisconnectRemove('online/' + G.key);
     DB.on('online', applyOnline);
-    DB.onChildAdded('chat', 30, (k, v) => { if (v) addChatLine(v.n, v.m); });
+    DB.onChildAdded('chat', 30, (k, v) => { if (!v) return; addChatLine(v.n, v.m); if (v.t && DB.serverNow() - v.t < 10000) chatBubbleFor(v.n, v.m); });
   }
   renderQuick(); updateHUD();
   addChatLine(null, DB.mode === 'online' ? `${G.nick}님 입장 · ${G.myPlot + 1}번 집` : `로컬 모드 · ${G.myPlot + 1}번 집`);
@@ -4544,6 +4624,7 @@ $('#reviveBtn').addEventListener('click', () => revive());
 initTouch();
 $('#moveCancel').addEventListener('click', () => endMove());
 $('#sndBtn').addEventListener('click', e => { e.stopPropagation(); setSound(!SND.on); });
+$('#tchBtn').addEventListener('click', e => { e.stopPropagation(); if (G.P && G.P.teacher && G.phase === 'play') openTeacher(); });
 $('#dlgText').addEventListener('click', () => skipDlg());
 $('#joinBtn').addEventListener('click', () => { sfx('tap'); join(); });
 $('#fx').addEventListener('pointerdown', () => $('#fx').classList.remove('on'));
