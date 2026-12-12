@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>조선 농장 3D: 저잣거리와 탐관오리</title>
 <meta name="claude:search" content="조선 후기 장터 마을을 배경으로 한 3D 농장 경영 게임입니다. 밭을 갈고 작물을 키워 팔고, 세금과 아전 순찰, 산적과 호랑이를 피하며 집을 넓혀 갑니다. 수채화풍 캐릭터와 한지 화면, 국악풍 배경음악이 있습니다. 스타듀밸리 같은 농장 시뮬레이션입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,6 +110,8 @@ body.touch #tbtns{display:block;position:absolute;right:30px;bottom:30px;width:3
 #prompt .key{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:8px;border-radius:5px;background:#f2e6c9;color:#2b2118;font:700 13px 'Noto Sans KR',sans-serif;flex:none}
 #prompt.dis{color:#bfb3a0}
 #prompt.dis .key{background:#7d7262}
+body.touch #prompt{pointer-events:auto;touch-action:none;height:50px;font-size:19px}
+body.touch #prompt .key{font-size:0}body.touch #prompt .key::after{content:'✋';font-size:17px}
 #pbar{position:absolute;left:0;bottom:0;height:4px;width:0;background:#c9a227}
 #quick{left:calc(50% - 240px);bottom:40px;width:480px;height:64px;display:flex;gap:8px;justify-content:center}
 .qs{pointer-events:auto;position:relative;width:60px;height:64px;padding:13px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;cursor:pointer;border-radius:10px}
@@ -1222,6 +1225,8 @@ const toWorld = (p, lx, lz) => ({ x: p.cx + lx * Math.cos(p.phi) + lz * Math.sin
 const toLocal = (p, wx, wz) => { const dx = wx - p.cx, dz = wz - p.cz; return { x: dx * Math.cos(p.phi) - dz * Math.sin(p.phi), z: dx * Math.sin(p.phi) + dz * Math.cos(p.phi) }; };
 const addC = (x, z, r) => { const c = { t: 'c', x, z, r }; COLS.push(c); return c; };
 const addB = (x0, x1, z0, z1) => { const c = { t: 'b', x0, x1, z0, z1 }; COLS.push(c); return c; };
+// 충돌체 겉면까지 거리(안이면 0)
+const colsDist = (L, x, z) => { let m = 1e9; for (const c of L || []) { const d = c.t === 'c' ? Math.hypot(x - c.x, z - c.z) - c.r : Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1)); if (d < m) m = d; } return Math.max(0, m); };
 // 2m 땅 칸
 const tkOf = (x, z) => Math.floor(x / 2) + '_' + Math.floor(z / 2);
 const tkNum = tk => tk.split('_').map(Number);
@@ -1364,7 +1369,8 @@ function buildGwana() {
 function buildPlot(i) {
   const g = new THREE.Group(); scene.add(g);
   const p = { i, a: plotAngle(i), cx: 0, cz: 0, phi: 0, g, home: null, houseLv: 0, houseG: null, houseCols: [], seized: false, start: new Set(), reserved: new Set(), field0: [] };
-  p.houseInter = { x: 0, z: 0, reach: 2.6, label: () => houseLabel(i), act: () => houseAct() };
+  // 그림판 집은 늘 카메라 쪽을 보므로 문 한 점이 아니라 집 둘레 어디서든(벽에서 3m 안) 쓸 수 있게
+  p.houseInter = { x: 0, z: 0, reach: 3.0, ring: false, dist: () => colsDist(p.houseCols, ME.x, ME.z), label: () => houseLabel(i), act: () => houseAct() };
   INTER.push(p.houseInter);
   // 압류 딱지
   const sg = new THREE.Group(); g.add(sg);
@@ -1441,7 +1447,7 @@ function setHouseLevel(p, lv) {
   });
   p.reserved = new Set(homeTiles(p.home, lv).house);
   p.nameLab.position.set(0, ARTOK('houses') ? HOUSE_CARD[lv] * 0.9 + 0.4 : [0, 3.6, 4.7, 6.0, 7.0][lv], lv === 4 ? 1.9 : 0);
-  const w = toWorld(p, 0, lv === 4 ? -1.4 : -3.4); p.houseInter.x = w.x; p.houseInter.z = w.z;
+  const w = toWorld(p, 0, lv === 4 ? 0.8 : 0); p.houseInter.x = w.x; p.houseInter.z = w.z;
   p.sign.position.set(2.3, 0, lv === 4 ? -5.4 : -3.7);
 }
 
@@ -2466,7 +2472,7 @@ function findTarget() {
   // 쓸 수 있는 대상을 먼저, 없으면 '○○ 필요' 같은 안 되는 대상
   let best = null, bd = 1e9, off = null, od = 1e9;
   for (const it of INTER) {
-    const d = Math.hypot(it.x - ME.x, it.z - ME.z);
+    const d = it.dist ? it.dist() : Math.hypot(it.x - ME.x, it.z - ME.z);
     if (d < it.reach && (d < bd || d < od)) {
       const L = it.label(); if (!L) continue;
       const c = { lab: typeof L === 'string' ? L : L.lab, dis: typeof L === 'object' && !!L.dis, act: it.act, timed: typeof it.timed === 'function' ? it.timed() : it.timed, repeat: it.repeat, x: it.x, z: it.z, ring: it.ring, key: it };
@@ -4374,7 +4380,10 @@ function initTouch() {
   joy.addEventListener('pointerup', jEnd); joy.addEventListener('pointercancel', jEnd);
   // 오른쪽 버튼
   const hold = (id, down, up) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); down(); }); const u = () => { b.classList.remove('on'); up && up(); }; b.addEventListener('pointerup', u); b.addEventListener('pointercancel', u); b.addEventListener('pointerleave', u); };
-  hold('#tbAct', () => { if (G.phase !== 'play' || G.modal || G.dlg) return; G.eHeld = true; G.target = findTarget(); tryInteract(false); }, () => { G.eHeld = false; });
+  const actDown = () => { if (G.phase !== 'play' || G.modal || G.dlg) return; G.eHeld = true; G.target = findTarget(); tryInteract(false); };
+  hold('#tbAct', actDown, () => { G.eHeld = false; });
+  // 화면 아래 '○○' 안내를 눌러도 상호작용
+  hold('#prompt', () => { if (TOUCH.on) actDown(); }, () => { G.eHeld = false; });
   hold('#tbAtk', () => KEYS.add('Space'), () => KEYS.delete('Space'));
   hold('#tbBag', () => { if (!G.modal) openBag(); });
   hold('#tbCraft', () => { if (!G.modal) openCraft(); });
@@ -4388,15 +4397,22 @@ function initTouch() {
     p.x = e.clientX; p.y = e.clientY;
     if (TP.size === 2 && pinch0) { const [a, b] = [...TP.values()]; CAM.zoomT = clamp(pinch0.z - (Math.hypot(a.x - b.x, a.y - b.y) - pinch0.d) * 0.003, 0, 1); }
   });
-  const tEnd = e => { TP.delete(e.pointerId); if (TP.size < 2) pinch0 = null; if (!TP.size && CAM.tdrag) { CAM.tdrag = false; CAM.yawT = snapYaw(CAM.yaw); } };
+  const tEnd = e => {
+    TP.delete(e.pointerId); if (TP.size < 2) pinch0 = null; if (!TP.size && CAM.tdrag) { CAM.tdrag = false; CAM.yawT = snapYaw(CAM.yaw); }
+  };
   CV.addEventListener('pointerup', tEnd); CV.addEventListener('pointercancel', tEnd);
   // 대화창 글을 누르면 다음으로
   $('#npcDlg').addEventListener('pointerdown', e => { if (!e.target.closest('button')) skipDlg(); });
-  // 입장할 때 전체 화면 + 가로 고정(되는 기기에서만)
-  $('#joinBtn').addEventListener('click', () => {
-    if (!TOUCH.on) return;
-    try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.then) r.then(() => { try { screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { }
-  });
+  // 휴대폰·태블릿: 화면을 만지면 저절로 전체 화면 + 가로 고정(전체 화면이 풀리면 다음 터치 때 다시)
+  const lockLand = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } };
+  let fsT = 0;
+  const goFull = () => {
+    if (!TOUCH.on || document.fullscreenElement || document.webkitFullscreenElement) return;
+    const now = performance.now(); if (now - fsT < 1000) return; fsT = now;
+    const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (!rq) return;
+    try { const r = rq.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(lockLand).catch(() => { }); else lockLand(); } catch (e) { }
+  };
+  addEventListener('touchend', goFull, { passive: true }); addEventListener('click', goFull, true);
 }
 
 /* ---------- 배경 그림: 제미나이 나무·풀·하늘 ---------- */
@@ -5604,7 +5620,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1212191830';
+const BUILD_ID = '1212195200';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
