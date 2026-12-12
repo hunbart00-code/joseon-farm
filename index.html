@@ -287,6 +287,7 @@ body.uiimg .tile.dexoff{filter:saturate(.3)}
 .ic{width:30px;height:30px;flex:none;border-radius:6px;object-fit:contain;display:inline-flex;align-items:center;justify-content:center;font:700 11px 'Noto Sans KR',sans-serif;color:#fff;overflow:hidden;white-space:nowrap;background-repeat:no-repeat}
 .ic.fb{border:1px solid rgba(0,0,0,.25)}
 .hearts{color:#c8324a;letter-spacing:-1px;font-size:14px;white-space:nowrap}
+.giftTop{display:flex;justify-content:center;align-items:center;gap:10px;margin:2px 0 8px;font-size:15px;color:#6a5236}.giftTop .hearts{font-size:20px}
 .byline{font-size:12px;color:#6a5236;margin-top:4px;text-align:center}.tile.off{opacity:.45}
 #placeBar{position:fixed;left:50%;bottom:162px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:6px 10px 6px 8px;border-radius:12px;background:rgba(30,22,14,.82);color:#fff3dc;font:700 16px 'Noto Sans KR',sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap}#placeBar .ow{color:#d8c8a8;font-weight:500}
 body.touch #placeBar{bottom:auto;top:54px}
@@ -1567,8 +1568,9 @@ function buildTileLayers() {
   const soil = new THREE.PlaneGeometry(3.5, 3.5, 14, 14); soil.rotateX(-Math.PI / 2);   // 칸보다 크게 깔고 가장자리를 들쭉날쭉 흐려서 이웃 칸과 이어 붙임
   const fT = ASSETS.tex.furrow;
   const dryM = fT ? worldUV(new THREE.MeshLambertMaterial({ map: fT }), 0.2) : worldUV(texMat('soil', 1, 1, 0x8a6440).clone(), 0.5);
-  const wetM = fT ? worldUV(new THREE.MeshLambertMaterial({ map: fT, color: 0x8d7563 }), 0.2) : worldUV(texMat('wetSoil', 1, 1, 0x4e3520).clone(), 0.5);
-  TL.dry = IM(soil, softSoil(dryM), 4000); TL.wet = IM(soil, softSoil(wetM), 4000); TL.dry.renderOrder = -1; TL.wet.renderOrder = -1;
+  const wetM = fT ? worldUV(new THREE.MeshLambertMaterial({ map: fT, color: 0x5f4a3b }), 0.2) : worldUV(texMat('wetSoil', 1, 1, 0x3e2a18).clone(), 0.5);
+  const soilW = new THREE.PlaneGeometry(2.7, 2.7, 10, 10); soilW.rotateX(-Math.PI / 2);   // 물 준 칸: 더 어둡게, 칸 안에 머물게 조금 작게, 마른 칸 위에 그림
+  TL.dry = IM(soil, softSoil(dryM), 4000); TL.wet = IM(soilW, softSoil(wetM), 4000); TL.dry.renderOrder = -1; TL.wet.renderOrder = 0;
   const woodM = texMat('wood', 1, 1, 0x8a6440), stoneM = texMat('cobble', 1, 1, 0x8d8a84);
   TL.geo = {
     floor: new THREE.BoxGeometry(2, 0.12, 2), wall: new THREE.BoxGeometry(2, 2.4, 0.24), fence: new THREE.BoxGeometry(2, 0.9, 0.12),
@@ -2018,7 +2020,7 @@ async function harvest(pi, tk, helper) {
   if (!r.committed || crop === null) return;
   const id = CROPS[crop].id + QSUF[rollQuality(fq)];
   if (helper) { await DB.txn('plots/p' + pi + '/cellar/' + id, v => (v || 0) + 1); payHelp(pd, '품앗이(수확)'); }
-  else { addItem(id, 1, true); sfx('coin'); G.P.harvestN = (G.P.harvestN || 0) + 1; misAdd('harvest'); farmXp(cropXp(crop)); if (ITEMS[id].q) qualityPop(ITEMS[id].q); }
+  else { addItem(id, 1, true); sfx('coin'); G.P.harvestN = (G.P.harvestN || 0) + 1; misAdd('harvest'); farmXp(cropXp(crop)); }
 }
 function payHelp(pd, why) {
   const d = dayOf(G.T);
@@ -3164,7 +3166,7 @@ async function fertilizeQ(pi, tk, k) {
   const T = Math.floor(G.T), c = G.plots['p' + pi]?.cells?.[tk];
   if (!c || c.q || isRipe(c, T) || !takeItem(k)) return;
   await DB.update('plots/p' + pi + '/cells/' + tk, { q: k === 'fertQ2' ? 2 : 1 });
-  sfx('good'); toast(ITEMS[k].name + '을 줬습니다');
+  sfx('good'); toast(josa(ITEMS[k].name, '을', '를') + ' 줬습니다');
 }
 
 /* ---------- 마을 잔치 ---------- */
@@ -3180,7 +3182,7 @@ async function holdFestival() {
 /* ---------- 장독대·절구 가공 ---------- */
 const JANG_RECIPES = [{ id: 'tteok', need: { byeo: 2 } }, { id: 'kimchi', need: { baechu: 1, gochu: 1 } }, { id: 'hongsam', need: { insam: 1, wood: 2 } }];
 function openJang() {
-  openPanel('jang', '장독대 · 절구', b => {
+  openPanel('jang', '부엌 · 절구', b => {
     const s = sec('가공');
     JANG_RECIPES.forEach(rc => {
       const nd = h('span', { class: 'nd' }); let ok = true;
@@ -4887,7 +4889,7 @@ function openFarmInfo() {
       if (cur) { s.append(kv(PROF[cur].name, PROF[cur].desc)); return s; }
       if (L < lv) { s.append(h('div', { class: 'empty' }, `${lv}레벨이 되면 고를 수 있음`)); return s; }
       const r = h('div', { class: 'profs' });
-      keys.forEach(k => r.append(h('div', { class: 'prof' }, h('b', {}, PROF[k].name), h('span', {}, PROF[k].desc), btn('고르기', () => { P.farm[slot] = k; save(true); sfx('good'); toast(`${PROF[k].name}이 되었습니다`, 'good'); refreshPanel(); }, 'green sm'))));
+      keys.forEach(k => r.append(h('div', { class: 'prof' }, h('b', {}, PROF[k].name), h('span', {}, PROF[k].desc), btn('고르기', () => { P.farm[slot] = k; save(true); sfx('good'); toast(`${josa(PROF[k].name, '이', '가')} 되었습니다`, 'good'); refreshPanel(); }, 'green sm'))));
       s.append(r); return s;
     };
     b.append(pick(5, ['tiller', 'rancher'], f.p5, 'p5'), pick(10, ['artisan', 'agri'], f.p10, 'p10'));
@@ -4914,7 +4916,7 @@ function giantTick() {
   }
   if (!Object.keys(up).length) return;
   DB.update('plots/p' + G.myPlot + '/cells', up);
-  for (const ci of won) { const nm = GIANT_NAME[CROPS[ci].id]; sfx('good'); toast(`${nm}가 났습니다!`, 'good'); pushFeed(`${G.nick}님 밭에 ${nm}가 났습니다!`); }
+  for (const ci of won) { const nm = GIANT_NAME[CROPS[ci].id]; sfx('good'); toast(`${josa(nm, '이', '가')} 났습니다!`, 'good'); pushFeed(`${G.nick}님 밭에 ${josa(nm, '이', '가')} 났습니다!`); }
 }
 async function harvestGiant(pi, ct) {
   if (pi !== G.myPlot) return;
@@ -5050,7 +5052,7 @@ async function placeObj(tk, k) {
   if (!(G.P.inv[id] > 0) || placeWhy(G.myPlot, tk, d)) return;
   G.P.inv[id]--; if (G.P.inv[id] <= 0) delete G.P.inv[id]; save(true);
   await DB.update('plots/p' + G.myPlot + '/obj', { [tk]: { id: k, t: Math.floor(G.T) } }); sfx('chop');
-  if (d.brag) pushFeed(`${G.nick}님이 마당에 ${d.name}을 세웠습니다!`);
+  if (d.brag) pushFeed(`${G.nick}님이 마당에 ${josa(d.name, '을', '를')} 세웠습니다!`);
   if (!(G.P.inv[id] > 0)) cancelPlace(); else showPlaceBar();
 }
 async function pickObj(tk) {
@@ -5128,7 +5130,7 @@ function crowTick() {
     if (now - cr.t < CROW_EAT) return;
     const c = pd.cells?.[cr.tk];
     DB.update('plots/p' + pi, { crow: null });
-    if (c && CROPS[c.c] && !c.gi && !c.gp) { DB.update('plots/p' + pi + '/cells', { [cr.tk]: null }); sfx('bad'); toast(`까마귀가 ${CROPS[c.c].name}를 먹어 버렸습니다`, 'bad'); }
+    if (c && CROPS[c.c] && !c.gi && !c.gp) { DB.update('plots/p' + pi + '/cells', { [cr.tk]: null }); sfx('bad'); toast(`까마귀가 ${josa(CROPS[c.c].name, '을', '를')} 먹어 버렸습니다`, 'bad'); }
     return;
   }
   const hh = hourOf(G.T); if (hh < 6 || hh >= 19 || Math.random() > crowShield() / 110) return;
@@ -5176,7 +5178,7 @@ function updateObjVisuals() {
       const id = p.i + ':' + tk, vk = objVisKey(o, d, T); seen.add(id);
       let cur = OBJ3D.get(id);
       if (!cur || cur.vk !== vk) { if (cur) dropObj3d(cur); cur = makeObj3d(o, d, tk, T, pd); cur.vk = vk; OBJ3D.set(id, cur); }
-      if (cur.m) cur.m.visible = near; if (cur.lab) cur.lab.visible = near;
+      if (cur.m) cur.m.visible = near; if (cur.lab) { const c = tkCenter(tk); cur.lab.visible = near && Math.hypot(c.x - ME.x, c.z - ME.z) < 16; }
     }
     const cr = pd.crow;
     if (cr && OWN.get(cr.tk) === p.i) {
@@ -5197,15 +5199,15 @@ function buyPlace(k) {
 }
 function placeRow(k, compact) {
   const d = OBJ[k], id = 'pl_' + k, n = G.P.inv[id] || 0;
-  if (compact) return row(iconEl(id), nm(ITEMS[id].name), h('span', { class: 'pr' }, fmt(d.price) + '냥'), h('span', { class: 'ow' }, n ? '×' + n : ''), btn('사기', () => buyPlace(k), 'sm green', G.P.money < d.price));
-  const what = d.barn ? '돼지·염소·오리 키우기' : d.prot ? `까마귀 막기 ${d.prot * 2 + 1}×${d.prot * 2 + 1}칸` : d.jang ? '장아찌·곶감·과일청·홍삼 익히기' : d.big ? '3×3칸' : d.brag ? '이름이 새겨짐' : d.fruit ? `${ITEMS[d.fruit].name}가 열림` : '꾸미기';
-  return row(iconEl(id), nm(`${ITEMS[id].name} — ${what}`), h('span', { class: 'pr' }, fmt(d.price) + '냥'), h('span', { class: 'ow' }, n ? '×' + n : ''),
+  if (compact) return row(iconEl(id), nm(ITEMS[id].name), h('span', { class: 'pr' }, fmt(d.price) + '냥'), h('span', { class: 'ow' }, '×' + n), btn('사기', () => buyPlace(k), 'sm', G.P.money < d.price));
+  const what = d.barn ? '돼지·염소·오리 키우기' : d.prot ? `까마귀 막기 ${d.prot * 2 + 1}×${d.prot * 2 + 1}칸` : d.jang ? '장아찌·곶감·과일청·홍삼 익히기' : d.big ? '3×3칸' : d.brag ? '이름이 새겨짐' : d.fruit ? `${josa(ITEMS[d.fruit].name, '이', '가')} 열림` : '꾸미기';
+  return row(iconEl(id), nm(what === '꾸미기' ? ITEMS[id].name : `${ITEMS[id].name} — ${what}`), h('span', { class: 'pr' }, fmt(d.price) + '냥'), h('span', { class: 'ow' }, n ? '×' + n : ''),
     btn('사기', () => buyPlace(k), 'sm green', G.P.money < d.price || (d.uniq && ownsUniq(k))), btn('놓기', () => startPlace(id), 'sm', !n));
 }
 function openYard() {
   openPanel('yard', '마당 꾸미기', b => {
-    b.append(sec('밭 지키기', ...['scare', 'sotdae', 'jangseung'].map(placeRow)), sec('살림', placeRow('jang'), placeRow('barn')),
-      sec('꾸미기', ...['flower', 'doltap', 'pyeong', 'lamp', 'jeongja'].map(placeRow)), sec('자랑거리', ...['seoktap', 'angbu'].map(placeRow)));
+    const R = ks => ks.map(k => placeRow(k));
+    b.append(sec('밭 지키기', ...R(['scare', 'sotdae', 'jangseung'])), sec('살림', ...R(['jang', 'barn'])), sec('꾸미기', ...R(['flower', 'doltap', 'pyeong', 'lamp', 'jeongja'])), sec('자랑거리', ...R(['seoktap', 'angbu'])));
   });
 }
 function treeShopRows() { return TREE_ORDER.map(k => placeRow(k, true)); }
@@ -5266,7 +5268,7 @@ function collectProd() {
 }
 function buyAni(k) {
   const P = G.P, a = ANI[k]; if (!myBarn() || aniCount() >= BARN_MAX || P.money < a.price) return;
-  P.money -= a.price; P.ani = P.ani || {}; P.ani[k] = (P.ani[k] || 0) + 1; save(true); syncPlotMeta(); sfx('good'); toast(`${a.name}를 들였습니다`, 'good'); refreshPanel();
+  P.money -= a.price; P.ani = P.ani || {}; P.ani[k] = (P.ani[k] || 0) + 1; save(true); syncPlotMeta(); sfx('good'); toast(`${josa(a.name, '을', '를')} 들였습니다`, 'good'); refreshPanel();
 }
 function sellAni(k) {
   const P = G.P; if (!(P.ani?.[k] > 0)) return;
@@ -5289,14 +5291,18 @@ function openBarn(tk) {
 /* ---------- 쓰다듬기(하루 한 번씩, 마음이 오름) ---------- */
 const PETS = [];          // 내 동물 위치 { sp, x, z }
 function petTarget() {
-  let best = null, bd = 1.8;
-  for (const p of PETS) { const d = Math.hypot(p.x - ME.x, p.z - ME.z); if (d < bd) { bd = d; best = p; } }
+  const hx = Math.sin(ME.heading), hz = Math.cos(ME.heading), today = dayOf(G.T), done = G.P?.pet || {};
+  let best = null, bd = 1.6;
+  for (const p of PETS) {
+    if (done[p.sp] === today) continue;                 // 오늘 쓰다듬은 동물은 대상에서 빠짐(밭일을 가로채지 않게)
+    const dx = p.x - ME.x, dz = p.z - ME.z, d = Math.hypot(dx, dz);
+    if (d < bd && (dx * hx + dz * hz) / (d || 1) > 0.35) { bd = d; best = p; }
+  }
   return best;
 }
 function petLabel() {
   const p = petTarget(); if (!p) return null;
   const nm0 = p.sp === 'hen' ? '닭' : p.sp === 'dog' ? '강아지' : ANI[p.sp]?.name || '';
-  if ((G.P.pet || {})[p.sp] === dayOf(G.T)) return { lab: `${nm0} ${hearts((G.P.love || {})[p.sp])}`, dis: true };
   return `${nm0} 쓰다듬기`;
 }
 function doPet() {
@@ -5318,17 +5324,17 @@ function updateBarns(dt) {
     let B = BARNS[i];
     if (!bt) { if (B) { B.list.forEach(f => f.av.dispose()); delete BARNS[i]; } continue; }
     if (!B) B = BARNS[i] = { list: [] };
-    const c = tkCenter(bt), fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), cx0 = c.x + fx * 2.6, cz0 = c.z + fz * 2.6;
+    const c = tkCenter(bt), fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw), cx0 = c.x + fx * 1.3, cz0 = c.z + fz * 1.3;   // 외양간 3×3칸 안, 앞쪽에서만 돌아다님
     const near = Math.hypot(ME.x - c.x, ME.z - c.z) < 60, ani = (i === G.myPlot ? G.P.ani : pd.ani) || {};
     const want = []; for (const k of ['pig', 'goat', 'duck']) for (let n = 0; n < Math.min(BARN_MAX, ani[k] || 0); n++) want.push(k);
     if (B.sig !== want.join()) { B.sig = want.join(); B.list.forEach(f => f.av.dispose()); B.list = want.map(k => ({ sp: k, av: new Avatar(k), x: cx0, z: cz0, tx: cx0, tz: cz0, wait: Math.random() * 2 })); }
     for (const f of B.list) {
       f.av.g.visible = near; if (!near) continue;
-      if (Math.hypot(f.x - cx0, f.z - cz0) > 5) { f.x = f.tx = cx0; f.z = f.tz = cz0; }
+      if (Math.hypot(f.x - cx0, f.z - cz0) > 3.4) { f.x = f.tx = cx0; f.z = f.tz = cz0; }
       if (f.wait > 0) { f.wait -= dt; f.av.moving = false; }
       else {
         const vx = f.tx - f.x, vz = f.tz - f.z, l = Math.hypot(vx, vz);
-        if (l < 0.15) { f.wait = 1 + Math.random() * 3.5; const u = (Math.random() - 0.5) * 4.4, v = (Math.random() - 0.5) * 1.8; f.tx = cx0 + fz * u + fx * v; f.tz = cz0 - fx * u + fz * v; }
+        if (l < 0.15) { f.wait = 1 + Math.random() * 3.5; const u = (Math.random() - 0.5) * 4.4, v = (Math.random() - 0.5) * 1.2; f.tx = cx0 + fz * u + fx * v; f.tz = cz0 - fx * u + fz * v; }
         else { const st = Math.min(l, (f.sp === 'duck' ? 0.7 : 0.9) * dt); f.x += vx / l * st; f.z += vz / l * st; f.av.heading = Math.atan2(vx, vz); f.av.moving = true; }
       }
       f.av.setPos(f.x, f.z); f.av.update(dt, CAM.yaw);
@@ -5385,7 +5391,7 @@ function updateRide(r, dt) {
 }
 function buyMount(k) {
   const P = G.P, m = MOUNT[k]; if (P.money < m.price || P.mount === k) return;
-  P.money -= m.price; P.mount = k; P.walk = false; save(true); sfx('good'); toast(`${m.name}를 샀습니다`, 'good'); pushFeed(`${G.nick}님이 ${m.name}를 샀습니다`); refreshPanel();
+  P.money -= m.price; P.mount = k; P.walk = false; save(true); sfx('good'); toast(`${josa(m.name, '을', '를')} 샀습니다`, 'good'); pushFeed(`${G.nick}님이 ${josa(m.name, '을', '를')} 샀습니다`); refreshPanel();
 }
 function buyDog() { const P = G.P; if (P.dog || P.money < DOG_PRICE) return; P.money -= DOG_PRICE; P.dog = true; save(true); syncPlotMeta(); sfx('good'); toast('강아지를 들였습니다', 'good'); refreshPanel(); }
 function toggleRide() { if (!G.P.mount) return; G.P.walk = !G.P.walk; save(); refreshPanel(); }
@@ -5401,10 +5407,10 @@ function rideRows() {
    26. 마을 — 곳간 납품 목록·마을 공사 모금·NPC 마음과 선물
    ========================================================= */
 const PROJ = {
-  jeongja: { name: '마을 정자', at: [24, 18], goal: 20000, spr: ['bld3', 0, 0], size: 6.4, perk: '씨앗 값 10% 내림' },
-  seodang: { name: '서당', at: [-21, 24], goal: 40000, spr: ['bld2', 0, 1], size: 7.0, perk: '농사 경험치 20% 더' },
-  jonggak: { name: '종각', at: [31, -7], goal: 80000, spr: ['bld2', 1, 1], size: 6.6, perk: '거대 작물 확률 +5%' },
-  seoktap: { name: '마을 석탑', at: [23, -25], goal: 150000, spr: ['bld3', 1, 0], size: 7.6, perk: '특상품 확률 +5%' }
+  jeongja: { name: '마을 정자', at: [-23, -23], goal: 20000, spr: ['bld3', 0, 0], size: 6.4, perk: '씨앗 값 10% 내림' },
+  seodang: { name: '서당', at: [21, -25], goal: 40000, spr: ['bld2', 0, 1], size: 7.0, perk: '농사 경험치 20% 더' },
+  jonggak: { name: '종각', at: [6, 32], goal: 80000, spr: ['bld2', 1, 1], size: 6.6, perk: '거대 작물 확률 +5%' },
+  seoktap: { name: '마을 석탑', at: [-21, 36], goal: 150000, spr: ['bld3', 1, 0], size: 7.6, perk: '특상품 확률 +5%' }
 };
 const GOTGAN = { at: [-34, -11], spr: ['bld2', 1, 0], size: 6.4 };
 const projDone = id => !!G.world?.proj?.[id]?.done;
@@ -5418,7 +5424,7 @@ const BUNDLES = [
   { id: 'wild',   name: '산과 바다', req: { fish1: 5, mushroom: 5, berry: 5 }, rw: { money: 600 } }
 ];
 const REQ_NAME = { '*g': '특상품 작물(아무거나)', '*cheong': '과일청(아무거나)' };
-const reqIds = k => k === '*g' ? Object.keys(ITEMS).filter(i => ITEMS[i].q === 2 && ITEMS[i].kind === 'crop') : k === '*cheong' ? ['baecheong', 'sagwacheong', 'daechucheong'] : [k];
+const reqIds = k => k === '*g' ? Object.keys(ITEMS).filter(i => ITEMS[i].q === 2 && ITEMS[i].kind === 'crop') : k === '*cheong' ? ['baecheong', 'sagwacheong', 'daechucheong'] : ITEMS[k + '_s'] ? [k, k + '_s', k + '_g'] : [k];   // 상품·특상품도 같은 작물로 받음
 const reqHave = k => reqIds(k).reduce((a, i) => a + (G.P.inv[i] || 0), 0);
 const bundleDone = id => !!G.world?.bundle?.[id]?.done;
 const allBundles = () => BUNDLES.every(b => bundleDone(b.id));
@@ -5484,7 +5490,7 @@ async function donate(id, n) {
   });
   if (paid <= 0) return;
   G.P.money -= paid; save(true); sfx('coin');
-  if (fin) { sfx('drum'); pushFeed(`${P0.name}이(가) 세워졌습니다! (${P0.perk})`); }
+  if (fin) { sfx('drum'); pushFeed(`${josa(P0.name, '이', '가')} 세워졌습니다! (${P0.perk})`); }
   refreshPanel();
 }
 function openProj(id) {
@@ -5502,23 +5508,33 @@ function openProj(id) {
 }
 // 마을 건물 그리기(공사 중이면 공사 터, 다 지으면 건물) + 이름판
 const VIL = {};
+let VIL_CLEAR = false;
+// 마을 건물 자리 둘레의 장식 나무·풀(과 그 충돌)을 치워 겹치지 않게
+function clearVillageSpots() {
+  const spots = [...Object.values(PROJ).map(p => p.at), GOTGAN.at], R = 5.6;
+  const nearSpot = (x, z) => spots.some(([sx, sz]) => (x - sx) ** 2 + (z - sz) ** 2 < R * R);
+  for (const c of CARDS) for (const t of c.list) if (nearSpot(t.x, t.z)) { t.w = 0; t.h = 0; }
+  for (let i = COLS.length - 1; i >= 0; i--) { const c = COLS[i]; if (c.t === 'c' && c.r < 1.6 && !c.vil && nearSpot(c.x, c.z)) COLS.splice(i, 1); }
+  if (typeof updateCards === 'function') updateCards(true);
+}
 function updateVillage13() {
   if (!G.world) return;
+  if (!VIL_CLEAR && CARDS.length) { VIL_CLEAR = true; clearVillageSpots(); }
   const near = Math.hypot(ME.x, ME.z) < 95;
   const one = (key, spr, size, x, z, text, col) => {
     let v = VIL[key]; const sig = spr.join() + '|' + text;
     if (!v || v.sig !== sig) {
       if (v) dropObj3d(v);
       v = VIL[key] = { sig, m: billCard(spr[0], spr[1], spr[2], size, null, x, z) };
-      v.lab = makeLabel(text, col || '#fff3dc', 2.6); v.lab.position.set(x, size * 0.95 + 0.4, z); scene.add(v.lab);
-      if (!v.col) v.col = addC(x, z, size * 0.3);
+      v.lab = makeLabel(text, col || '#fff3dc', 2.4); v.lab.position.set(x, size * 0.72, z); scene.add(v.lab);
+      if (!v.col) { v.col = addC(x, z, size * 0.3); v.col.vil = 1; }
     }
-    if (v.m) v.m.visible = near; v.lab.visible = near && Math.hypot(ME.x - x, ME.z - z) < 30;
+    if (v.m) v.m.visible = near; v.lab.visible = near && Math.hypot(ME.x - x, ME.z - z) < 18;
   };
   for (const [id, P0] of Object.entries(PROJ)) {
     const w = G.world.proj?.[id] || {}, pct = Math.floor(Math.min(1, (w.paid || 0) / P0.goal) * 20) * 5;
     if (w.done) { const by = Object.values(w.by || {}).sort((a, c) => c.a - a.a); one(id, P0.spr, P0.size, P0.at[0], P0.at[1], id === 'seoktap' && by.length ? `${P0.name} · ${by[0].n}${by.length > 1 ? ` 외 ${by.length - 1}명` : ''}` : P0.name, '#ffe08a'); }
-    else one(id, ['bld3', 1, 1], 5.2, P0.at[0], P0.at[1], `${P0.name} 짓는 중 ${pct}%`);
+    else one(id, ['bld3', 1, 1], 5.2, P0.at[0], P0.at[1], `${P0.name} ${pct}%`);
   }
   one('gotgan', GOTGAN.spr, GOTGAN.size, GOTGAN.at[0], GOTGAN.at[1], allBundles() ? '마을 곳간 (가득)' : '마을 곳간', allBundles() ? '#ffe08a' : '#fff3dc');
 }
@@ -5550,7 +5566,7 @@ function openGift(npc) {
   closeDlg();
   openPanel('gift', `${NPC_LABEL[npc.id] || npc.name}에게 선물`, b => {
     const P = G.P, d = dayOf(G.T), given = (P.gift || {})[npc.id] === d;
-    b.append(h('div', { class: 'stitle', style: 'text-align:center' }, h('span', { class: 'hearts' }, hearts((P.fr || {})[npc.id])), given ? ' · 오늘은 이미 줌' : ''));
+    b.append(h('div', { class: 'giftTop' }, h('span', { class: 'hearts' }, hearts((P.fr || {})[npc.id])), given ? h('span', {}, '오늘은 이미 줌') : null));
     const ids = Object.keys(P.inv).filter(k => P.inv[k] > 0 && ITEMS[k] && !ITEMS[k].noInv && !['tool', 'weapon', 'deco'].includes(ITEMS[k].kind));
     const grid = h('div', { class: 'grid', style: 'justify-content:center' });
     if (!ids.length) grid.append(h('div', { class: 'empty' }, '줄 것이 없습니다'));
@@ -5583,9 +5599,24 @@ function upd13(dt) {
   T13 += dt; if (T13 < 0.25) return; T13 = 0;
   try { shooTick(); } catch (e) { console.warn(e); }
 }
+// 놓기 모드: 놓일 자리에 흐린 그림을 미리 보여 줌(안 되는 자리는 붉게)
+let PGHOST = null;
+function updatePlaceGhost() {
+  const t = G.place && G.target?.key?.[0] === 'P' ? G.target : null, id = G.place?.id, d = id ? OBJ[id.slice(3)] : null;
+  if (!t || !d) { if (PGHOST?.m) PGHOST.m.visible = false; return; }
+  if (!PGHOST || PGHOST.id !== id) {
+    if (PGHOST?.m) dropObj3d(PGHOST);
+    const tree = d.tree !== undefined, spr = tree ? ['ftrees', d.tree, 1] : d.spr, m = billCard(spr[0], spr[1], spr[2], tree ? 2.2 : d.size, null, 0, 0);
+    PGHOST = { id, m }; if (!m) return;
+    m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.55; m.material.depthWrite = false;
+  }
+  if (!PGHOST.m) return;
+  PGHOST.m.visible = true; PGHOST.m.position.set(t.x, 0.02, t.z);
+  if (PGHOST.m.material.color) PGHOST.m.material.color.set(t.dis ? 0xff7a6a : 0xffffff);
+}
 function frame13(dt) {
   if (G.phase !== 'play') return;
-  try { updateBarns(dt); updateDog(dt); updateMyRide(dt); } catch (e) { console.warn(e); }
+  try { updateBarns(dt); updateDog(dt); updateMyRide(dt); updatePlaceGhost(); } catch (e) { console.warn(e); }
 }
 
 
@@ -6013,7 +6044,7 @@ function openGwana() {
 function openHouse() {
   openPanel('house', '내 집', b => {
     const P = G.P, lv = P.houseLv;
-    b.append(h('div', { class: 'btns' }, btn('잠자기', () => { closePanel(); goSleep(); }, 'green', !canSleepNow()), btn('비밀 창고', () => openCellar()), btn('장독대·절구', () => openJang()), btn('마당 꾸미기', () => openYard())));
+    b.append(h('div', { class: 'btns' }, btn('잠자기', () => { closePanel(); goSleep(); }, 'green', !canSleepNow()), btn('비밀 창고', () => openCellar()), btn('부엌·절구', () => openJang()), btn('마당 꾸미기', () => openYard())));
     const s = sec(`${HOUSE_NAME[lv]} (Lv${lv})`, kv('신분', statusName(P)), kv('전정에 붙는 집 세금', fmt(lv * 100) + '냥'));
     if (lv < 4) {
       const req = HOUSE_UP[lv + 1], okM = P.money >= req.money, okT = has('material', req.mat);
@@ -6533,7 +6564,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1212225532';
+const BUILD_ID = '1213062131';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
