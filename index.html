@@ -234,6 +234,12 @@ body.uiimg .tile.dexoff{filter:saturate(.3)}
 #duty16{left:14px;top:283px;width:262px;height:116px;padding:8px 12px;border-radius:10px;background:linear-gradient(180deg,rgba(40,26,14,.72),rgba(28,18,10,.62));border:2px solid rgba(201,162,39,.45);display:flex;flex-direction:column;gap:3px}
 #duty16 .mhd{font:400 17px 'Yeon Sung','Gowun Batang',serif;color:#f3d48a;height:20px;line-height:20px;white-space:nowrap;text-shadow:0 1px 2px #000}
 #duty16L{display:flex;flex-direction:column;gap:3px}
+#ev16a{position:fixed;z-index:60;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+#ev16a.on{transform:translate(-50%,-100%)}#ev16a.off{transform:translate(-50%,-50%)}
+#ev16a .ar{width:30px;height:36px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}#ev16a .ar svg{display:block}
+#ev16a.on .ar{animation:ev16b .55s ease-in-out infinite alternate}
+@keyframes ev16b{from{translate:0 0}to{translate:0 -7px}}
+#ev16a .lb{font:700 14px 'Gowun Batang',serif;color:#fff;background:rgba(120,24,20,.85);padding:1px 8px;border-radius:8px;white-space:nowrap}
 .sjbtns{display:flex;flex-direction:column;gap:8px;align-items:center}.sjbtns .btn{width:560px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .mi{display:flex;align-items:center;gap:6px;height:23px;font:700 13px 'Noto Sans KR',sans-serif;color:#fff3dc;white-space:nowrap;text-shadow:0 1px 2px #000}
@@ -6726,7 +6732,7 @@ function dutyHud(force) {
   const ev = G.ev16;
   if (ev && lines) {
     const left = Math.max(0, Math.ceil((ev.until - Date.now()) / 1000));
-    head = ev.k === 'thief' ? `좀도둑! ${dirName(ev.x, ev.z)}쪽 마을 밖 · ${left}초` : `왕의 부름! 관아로 · ${left}초`;
+    head = ev.k === 'thief' ? `좀도둑 잡기! · ${left}초` : `왕의 부름! 관아로 · ${left}초`;
   }
   const sig = lines ? head + JSON.stringify(lines) : 'x';
   if (!force && box.dataset.sig === sig) return; box.dataset.sig = sig;
@@ -6900,7 +6906,7 @@ function buyBook(x) {
    이방: 관아 업무 · 송사 · 고을 · 6조 · 정책 · 어명 · 벼슬
    ========================================================= */
 function openOffice(tab) {
-  if (tab) G.ofTab = tab; if (!G.ofTab) G.ofTab = 'duty';
+  G.ofTab = tab || 'duty';
   G.calc16 = null; G.case16 = null; G.pol16 = null; G.sj16 = null; G.ofView = null;
   openPanel('office', '관아', renderOffice);
 }
@@ -7320,7 +7326,7 @@ RANKS.push({ k: 'rank16', name: '벼슬', v: P => { if (!P || !P.yangban || !(P.
   f: v => `${['참봉', '현감', '부사', '판서', '정승', '왕'][Math.floor(v / 100000) - 1] || ''} · ${fmt(v % 100000)}점` });
 
 /* ---------- 깜짝 사건(벼슬아치): 좀도둑 · 흉년 · 왕의 부름 ---------- */
-CRE.thief16 = { name: '좀도둑', hp: 3, sp: 9.0, dmg: 0, passive: true, flee: 16, cap: 99, loot: [] };
+CRE.thief16 = { name: '좀도둑', hp: 3, sp: 8.2, dmg: 0, passive: true, flee: 12, cap: 99, loot: [] };
 const EV16 = {
   thief: { sec: 120, ok: rk => rk >= 0 },
   famine: { sec: 0, ok: rk => rk >= 1 },
@@ -7337,7 +7343,7 @@ function startEvent(k) {
   if (k === 'thief') {
     let a = Math.atan2(ME.z, ME.x); if (Math.sin(a) * 158 > 160) a = -a;
     a += (Math.random() - 0.5) * 0.6; G.ev16.x = Math.cos(a) * 160; G.ev16.z = Math.sin(a) * 160;
-    toast(`좀도둑이 나타났다! 마을 밖 ${dirName(G.ev16.x, G.ev16.z)}쪽`, 'bad'); sfx('drum');
+    toast('좀도둑이 나타났다! 잡아라!', 'bad'); sfx('drum');
   } else { toast('왕이 부르십니다! 관아의 왕의 자리로!', 'good'); sfx('drum'); }
   dutyHud(true);
 }
@@ -7362,6 +7368,32 @@ function famine(k) {
   fd2(c);
   if (c.kind === 'thief16' && G.ev16?.k === 'thief') { const g = G16(); g.ds = Math.min(100, g.ds + 3); giveIncome(100, '좀도둑 잡기'); addMerit(20); endEvent('좀도둑을 잡았습니다! 훔친 물건을 돌려주었습니다', true); save(true); }
 }; }
+
+// 깜짝 사건 화살표: 좀도둑·왕의 자리가 화면 안이면 머리 위에, 밖이면 화면 가장자리에서 그쪽을 가리킴
+const _EV3 = new THREE.Vector3();
+function evArrow() {
+  let el = document.getElementById('ev16a');
+  const e = G.ev16; let tx = null, tz = null;
+  if (e?.k === 'thief') { const c = G.creatures.find(c => c.kind === 'thief16'); if (c) { tx = c.x; tz = c.z; } }
+  else if (e?.k === 'call') { tx = THRONE_AT.x; tz = THRONE_AT.z; }
+  if (tx === null || G.modal || G.phase !== 'play') { if (el) el.style.display = 'none'; return; }
+  if (!el) { el = h('div', { id: 'ev16a' }, h('div', { class: 'ar' }), h('div', { class: 'lb' }, '')); el.firstChild.innerHTML = '<svg width="30" height="36" viewBox="0 0 34 40"><path d="M11 2h12v18h9L17 38 2 20h9z" fill="#ffd23f" stroke="#3a2410" stroke-width="2.5" stroke-linejoin="round"/></svg>'; document.body.append(el); }
+  if (!_EV3.project || !camera.updateMatrixWorld) return;
+  camera.updateMatrixWorld(); _EV3.set(tx, 3.4, tz).project(camera);
+  let x = _EV3.x, y = _EV3.y; const behind = _EV3.z > 1; if (behind) { x = -x; y = -y; }
+  const on = !behind && Math.abs(x) < 0.9 && Math.abs(y) < 0.85;
+  let rot = 0;
+  if (!on) { rot = Math.atan2(-x, -y) * 180 / Math.PI; const m = Math.max(x > 0 ? x / 0.72 : -x / 0.72, y > 0 ? y / 0.42 : -y / 0.6, 0.001); x /= m; y /= m; }
+  let px = (x * 0.5 + 0.5) * innerWidth, py = (-y * 0.5 + 0.5) * innerHeight;
+  if (!on) {   // 왼쪽 위 할 일 판·오른쪽 위 지도와 겹치지 않게
+    const k = Math.min(innerWidth / 1280, innerHeight / 720);
+    if (px < 300 * k && py < 320 * k) px = 300 * k;
+    if (px > innerWidth - 260 * k && py < 240 * k) px = innerWidth - 260 * k;
+  }
+  el.style.display = ''; el.style.left = px + 'px'; el.style.top = py + 'px';
+  el.className = on ? 'on' : 'off'; el.firstChild.style.transform = `rotate(${rot}deg)`;
+  el.lastChild.textContent = e.k === 'thief' ? '좀도둑' : '왕의 자리';
+}
 function evTick16() {
   const P = G.P, rk = myRk(); if (!P || rk < 0) { if (G.ev16) G.ev16 = null; return; }
   const now = Date.now(), e = G.ev16;
@@ -7381,7 +7413,7 @@ function evTick16() {
 /* ---------- 매 프레임 · 매초 ---------- */
 function frame16(dt) {
   if (!B16.alias && ASSETS.sheets?.bandit) { B16.alias = 1; for (const m of Object.values(ASSETS)) if (m && typeof m === 'object' && m.bandit && !m.thief16) m.thief16 = m.bandit; }
-  build16(); updateEosa(dt);
+  build16(); updateEosa(dt); try { evArrow(); } catch (e) { }
   if (B16.fortSite) { const d = !!G.P?.gw?.fort?.done; B16.fortSite.visible = !d; B16.fortDone.visible = d; }
   if (B16.ship) B16.ship.visible = waeguWant() > 0;
   if (G.cer16 && !G.modal && !G.dlg && !G.minigame && G.phase === 'play') { const c = G.cer16; G.cer16 = null; showGyoji(c); }
@@ -8373,7 +8405,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1214015323';
+const BUILD_ID = '1214045449';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
