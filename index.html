@@ -2836,7 +2836,7 @@ const NPC_DEFS = [
   { id: 'jumo', name: '옥분이', kind: 'jumo', x: 12.4, z: 6.7, h0: 0, inside: true, main: '상점 열기', open: () => openTavern() },
   { id: 'fisher', name: '강태공', kind: 'fisher', x: 0, z: 184, main: '낚시하기', open: () => startFishing(), sub: ['물고기 팔기', () => openFisher()] },
   { id: 'foreigner', name: '외국 상인 · 진귀품', kind: 'foreigner', x: 12, z: 169.6, main: '물건 보기', open: () => openForeign(), lab: () => foreignerHere(G.T) ? '외국 상인 · 진귀품' : { lab: '외국 상인 · 왜구 때문에 휴업', dis: true } },
-  { id: 'seonbi', name: '김선비', kind: 'seonbi', x: 8.3, z: 7.0, h0: 0, inside: true, main: '과거 시험', open: () => openGwageo() },
+  { id: 'seonbi', name: '김선비', kind: 'seonbi', x: 8.3, z: 7.0, h0: 0, inside: true, main: '공부·과거 시험', open: () => openGwageo() },
   { id: 'doctor', name: '의원', kind: 'yangban', x: 11.5, z: -9.5, h0: Math.PI / 4, main: '진료 받기', open: () => openDoctor() },
   { id: 'miner', name: '돌쇠아범', kind: 'miner', x: 126, z: -91, main: '업무 보기', open: () => openMiner() },
   { id: 'herbalist', name: '약초 할멈', kind: 'herbalist', x: -156, z: 6, main: '약초 팔기', open: () => openHerbalist() },
@@ -6723,6 +6723,11 @@ function dutyHud(force) {
       ['주막 김선비에게서 공부하기', (g.hak || 0) >= st.hak, `${Math.min(g.hak || 0, st.hak)}/${st.hak}`],
       [`김선비에게서 ${st.name} 보기`, false, g.exD === today ? '내일' : (g.hak || 0) >= st.hak ? '지금!' : '']];
   }
+  const ev = G.ev16;
+  if (ev && lines) {
+    const left = Math.max(0, Math.ceil((ev.until - Date.now()) / 1000));
+    head = ev.k === 'thief' ? `좀도둑! ${dirName(ev.x, ev.z)}쪽 마을 밖 · ${left}초` : `왕의 부름! 관아로 · ${left}초`;
+  }
   const sig = lines ? head + JSON.stringify(lines) : 'x';
   if (!force && box.dataset.sig === sig) return; box.dataset.sig = sig;
   box.style.display = lines ? '' : 'none'; if (!lines) return;
@@ -7313,8 +7318,69 @@ INTER.push(
 // 마을 순위에 '벼슬' 칸
 RANKS.push({ k: 'rank16', name: '벼슬', v: P => { if (!P || !P.yangban || !(P.gw?.rk >= 0)) return 0; const king = G.world?.king; const r = king && king.v === 2 && king.nick === P.nick ? 5 : P.gw.rk; return (r + 1) * 100000 + Math.min(99999, P.merit || 0); },
   f: v => `${['참봉', '현감', '부사', '판서', '정승', '왕'][Math.floor(v / 100000) - 1] || ''} · ${fmt(v % 100000)}점` });
+
+/* ---------- 깜짝 사건(벼슬아치): 좀도둑 · 흉년 · 왕의 부름 ---------- */
+CRE.thief16 = { name: '좀도둑', hp: 3, sp: 9.0, dmg: 0, passive: true, flee: 16, cap: 99, loot: [] };
+const EV16 = {
+  thief: { sec: 120, ok: rk => rk >= 0 },
+  famine: { sec: 0, ok: rk => rk >= 1 },
+  call: { sec: 90, ok: rk => rk >= 0 && rk < 5 }
+};
+const dirName = (dx, dz) => ['동', '남동', '남', '남서', '서', '북서', '북', '북동'][((Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) % 8) + 8) % 8];
+function startEvent(k) {
+  const rk = myRk(); if (rk < 0 || G.ev16) return;
+  if (!k) { const L = Object.keys(EV16).filter(x => EV16[x].ok(rk)); k = L[Math.floor(Math.random() * L.length)]; }
+  if (!k) return;
+  const now = Date.now();
+  if (k === 'famine') { openFamine(); return; }
+  G.ev16 = { k, until: now + EV16[k].sec * 1000 };
+  if (k === 'thief') {
+    let a = Math.atan2(ME.z, ME.x); if (Math.sin(a) * 158 > 160) a = -a;
+    a += (Math.random() - 0.5) * 0.6; G.ev16.x = Math.cos(a) * 160; G.ev16.z = Math.sin(a) * 160;
+    toast(`좀도둑이 나타났다! 마을 밖 ${dirName(G.ev16.x, G.ev16.z)}쪽`, 'bad'); sfx('drum');
+  } else { toast('왕이 부르십니다! 관아의 왕의 자리로!', 'good'); sfx('drum'); }
+  dutyHud(true);
+}
+function endEvent(msg, good) { G.ev16 = null; if (msg) { toast(msg, good ? 'good' : 'bad'); sfx(good ? 'good' : 'bad'); } dutyHud(true); }
+function openFamine() {
+  openPanel('ev16', '흉년', b => {
+    const P = G.P, rice = P.inv.byeo || 0;
+    b.append(h('div', { class: 'mg' }, iconEl('ic_rice', 88), h('div', { class: 'gwq' }, '"흉년이 들어 백성들이 굶고 있습니다. 도와주시겠습니까?"'),
+      h('div', { class: 'btns' }, btn('벼 10개 나눠 주기', () => famine(1), 'green', rice < 10), btn('300냥 나눠 주기', () => famine(2), 'green', P.money < 300), btn('모른 척하기', () => famine(0), 'red'))));
+  });
+}
+function famine(k) {
+  const g = G16(), P = G.P;
+  if (k === 1) { if (!takeItem('byeo', 10)) return; g.ds = Math.min(100, g.ds + 8); addMerit(20); toast('백성들이 눈물을 흘리며 고마워합니다!', 'good'); sfx('good'); }
+  else if (k === 2) { if (P.money < 300) return; P.money -= 300; g.ds = Math.min(100, g.ds + 6); addMerit(15); toast('백성들이 고마워합니다!', 'good'); sfx('good'); }
+  else { g.ws += 10; g.ds = Math.max(0, g.ds - 5); toast('백성 불만이 커졌습니다…', 'bad'); sfx('bad'); }
+  save(true); closePanel(); tryPromote();
+}
+{ const wc2 = wantCounts; wantCounts = function () { const w = wc2(); if (G.ev16?.k === 'thief') w.thief16 = 1; return w; }; }
+{ const so2 = spawnOne; spawnOne = function (kind) { if (kind !== 'thief16') return so2(kind); const e = G.ev16 || { x: 160, z: 0 }; G.creatures.push(newCreature('thief16', e.x, e.z)); }; }
+{ const fd2 = foeDown; foeDown = function (c) {
+  fd2(c);
+  if (c.kind === 'thief16' && G.ev16?.k === 'thief') { const g = G16(); g.ds = Math.min(100, g.ds + 3); giveIncome(100, '좀도둑 잡기'); addMerit(20); endEvent('좀도둑을 잡았습니다! 훔친 물건을 돌려주었습니다', true); save(true); }
+}; }
+function evTick16() {
+  const P = G.P, rk = myRk(); if (!P || rk < 0) { if (G.ev16) G.ev16 = null; return; }
+  const now = Date.now(), e = G.ev16;
+  if (e) {
+    if (e.k === 'call' && Math.hypot(ME.x - THRONE_AT.x, ME.z - THRONE_AT.z) < 4) { giveIncome(200, '왕의 상'); addMerit(25); endEvent('왕을 뵈었습니다! 상을 받았습니다', true); return; }
+    if (now > e.until) endEvent(e.k === 'thief' ? '좀도둑이 달아났습니다…' : '왕의 부름에 늦었습니다…', false);
+    else dutyHud(true);
+    return;
+  }
+  const g = G16(), today = dayOf(G.T);
+  if (g.evD === today) return;
+  if (!G.evAt) { G.evAt = now + (40 + Math.random() * 200) * 1000; return; }
+  if (now < G.evAt || G.modal || G.dlg || G.minigame || G.sleep || G.dead) return;
+  g.evD = today; G.evAt = 0; save();
+  if (Math.random() < 0.6) startEvent();
+}
 /* ---------- 매 프레임 · 매초 ---------- */
 function frame16(dt) {
+  if (!B16.alias && ASSETS.sheets?.bandit) { B16.alias = 1; for (const m of Object.values(ASSETS)) if (m && typeof m === 'object' && m.bandit && !m.thief16) m.thief16 = m.bandit; }
   build16(); updateEosa(dt);
   if (B16.fortSite) { const d = !!G.P?.gw?.fort?.done; B16.fortSite.visible = !d; B16.fortDone.visible = d; }
   if (B16.ship) B16.ship.visible = waeguWant() > 0;
@@ -7333,6 +7399,7 @@ function sec16() {
   if (!P.yangban || !P.gw) return;
   const g = P.gw, today = dayOf(G.T);
   if (g.dayT !== today) { const first = g.dayT === undefined; g.dayT = today; g.ws = Math.max(0, (g.ws || 0) - 3); if (!first) eosaRoll(); save(); }
+  evTick16();
   // 순찰: 숲·광산·포구에 들르면 셈
   const d = g.duty, z = ZONE.cur;
   if (d && z) for (const x of d.l) { const D = DUTY[x.k]; if (!D.zones || x.n >= x.g || !D.zones.includes(z)) continue; x.v = x.v || {}; if (x.v[z]) continue; x.v[z] = 1; x.n++; toast(`순찰: ${z}`, 'good'); if (x.n >= x.g) sfx('good'); save(); dutyHud(true); }
@@ -8306,7 +8373,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1213232938';
+const BUILD_ID = '1214015323';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
