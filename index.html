@@ -1288,7 +1288,8 @@ class Avatar {
    ========================================================= */
 const COLS = [];                         // 충돌체
 const INTER = [];                        // 상호작용 지점
-const PLOTS = [];                        // 20개 구획(집 자리)
+const PLOTS = [];                        // 구획(집 자리): 0~19는 둥글게, 20~24는 들어올 때 빈 땅을 찾아 집터를 정함
+const NPLOT = 25;
 const NODES = [];                        // 채집물
 const LANTERNS = [];
 const WORLD_R = 194, HOME_R = 80, LAND_MIN = 66, LAND_MAX = 150;
@@ -1298,6 +1299,7 @@ const HOUSE_HALF = lv => lv >= 4 ? 2 : 1;
 const HOUSE_GAP = 20, BUILD_GAP = 14;              // 이사: 남의 집과 20m 이상 / 건축: 남의 집 14m 안은 못 지음
 const MOVE_COST = [0, 800, 1200, 1600, 2400];      // 집 단계별 이사 비용
 function defaultHome(i) {
+  if (i >= 20) return { tx: 600 + i * 8, tz: 600, f: 0 };   // 아직 주인 없는 추가 집터는 마을 밖 먼 곳(보이지 않음)
   const a = plotAngle(i), ca = Math.cos(a), sa = Math.sin(a);
   const f = Math.abs(ca) > Math.abs(sa) ? (ca > 0 ? 3 : 1) : (sa > 0 ? 0 : 2);
   return { tx: Math.floor(ca * HOME_R / 2), tz: Math.floor(sa * HOME_R / 2), f };
@@ -1351,7 +1353,7 @@ function buildWorld() {
   road(Math.PI, 60, 165, 3.2); road(-Math.PI * 0.2, 60, 165, 3.2); road(Math.PI / 2, 60, 170, 3.2);
   buildMarket();
   buildGwana();
-  for (let i = 0; i < 20; i++) buildPlot(i);
+  for (let i = 0; i < NPLOT; i++) buildPlot(i);
   buildTileLayers();
   buildOuter();
 }
@@ -4066,6 +4068,36 @@ function moveCheck(h) {
   if (!why && nearOtherHouse(fr.cx, fr.cz, HOUSE_GAP)) why = '남의 집과 너무 가까움';
   if (!why && sameHome(h, PLOTS[G.myPlot].home)) why = '지금 집터';
   return { t, all, bad, why };
+}
+// 추가 집터(20~24번): 남의 집·땅·길·나무·건물을 피해 마을 땅 안에서 빈 자리를 찾음
+function findFreeHome(plots, me) {
+  const own = new Set(), homes = [], blk = new Set();
+  for (const q of PLOTS) {
+    if (q.i === me) continue;
+    const d = plots['p' + q.i]; if (q.i >= 20 && !d?.owner) continue;
+    const h = d?.owner && d.home ? d.home : defaultHome(q.i); homes.push(homeFrame(h));
+    if (!d?.owner) continue;
+    const t = homeTiles(h, d.houseLv || 1); t.start.forEach(tk => own.add(tk)); t.house.forEach(tk => own.add(tk));
+    Object.keys(d.land || {}).forEach(tk => own.add(tk));
+  }
+  const mark = (x0, x1, z0, z1) => { if (x1 - x0 > 60 || z1 - z0 > 60) return; for (let a = Math.floor(x0 / 2); a <= Math.floor(x1 / 2); a++) for (let b = Math.floor(z0 / 2); b <= Math.floor(z1 / 2); b++) blk.add(a + '_' + b); };
+  for (const c of COLS) { if (c.t === 'c') mark(c.x - c.r - 0.8, c.x + c.r + 0.8, c.z - c.r - 0.8, c.z + c.r + 0.8); else mark(c.x0 - 0.8, c.x1 + 0.8, c.z0 - 0.8, c.z1 + 0.8); }
+  for (const n of NODES) mark(n.x - 1.9, n.x + 1.9, n.z - 1.9, n.z + 1.9);
+  const ok = (h, gap) => {
+    const fr = homeFrame(h); if (homes.some(o => Math.hypot(o.cx - fr.cx, o.cz - fr.cz) < gap)) return false;
+    const t = homeTiles(h, 1);
+    for (const tk of [...t.house, ...t.start]) { const c = tkCenter(tk); if (own.has(tk) || blk.has(tk) || !inRing(c.x, c.z) || onRoad(c.x, c.z, 2.6)) return false; }
+    return true;
+  };
+  for (const gap of [HOUSE_GAP, 16]) for (let r = 76; r <= 142; r += 6) {
+    const n = Math.round(TAU * r / 5), a0 = (me - 20) * TAU / 5 + 0.3;
+    for (let k = 0; k < n; k++) {
+      const a = a0 + k * TAU / n, ca = Math.cos(a), sa = Math.sin(a);
+      const h = { tx: Math.floor(ca * r / 2), tz: Math.floor(sa * r / 2), f: Math.abs(ca) > Math.abs(sa) ? (ca > 0 ? 3 : 1) : (sa > 0 ? 0 : 2) };
+      if (ok(h, gap)) return h;
+    }
+  }
+  return null;
 }
 function moveTarget() {
   const h = moveCandidate(), ck = moveCheck(h), cost = MOVE_COST[G.P.houseLv || 1], fr = homeFrame(h);
@@ -7989,7 +8021,7 @@ async function openTeacher() {
   const P = players || {}, PL = plots || {}, LK = locks || {}, armed = new Set();
   openPanel('teacher', '훈장님 관리', b => {
     const used = Object.values(PL).filter(v => v && v.owner).length;
-    const list = sec(`학생 (${Object.keys(P).length}명 · 집 ${used}/20)`);
+    const list = sec(`학생 (${Object.keys(P).length}명 · 집 ${used}/${PLOTS.length})`);
     Object.keys(P).sort((a, c) => (P[a].nick || a).localeCompare(P[c].nick || c)).forEach(k => {
       const p = P[k] || {}, on = !!G.online[k], me = k === G.key, locked = LK[k] && LK[k].until > DB.serverNow();
       const del = btn(armed.has('d' + k) ? '정말 삭제' : '삭제', async () => {
@@ -8240,12 +8272,17 @@ async function join() {
     if (lk.n) await DB.update('pinLock/' + key, { n: 0, until: 0 });
     const plots = (await DB.get('plots')) || {};
     if (P && typeof P.plot === 'number' && plots['p' + P.plot]?.owner === key) plot = P.plot;
-    if (plot < 0) for (let i = 0; i < 20; i++) {
+    if (plot < 0) for (let i = 0; i < PLOTS.length; i++) {
       if (plots['p' + i]?.owner && plots['p' + i].owner !== key) continue;
       const r = await DB.txn('plots/p' + i + '/owner', cur => (cur && cur !== key) ? undefined : key);
       if (r.committed && r.value === key) { plot = i; break; }
     }
     if (plot < 0) { msg('빈 집이 없습니다'); jb.disabled = false; return; }
+    if (plot >= 20 && !plots['p' + plot]?.home) {   // 추가 집터: 빈 땅에서 자리 찾기
+      const h = findFreeHome(plots, plot);
+      if (!h) { await DB.set('plots/p' + plot, null); msg('빈 집이 없습니다'); jb.disabled = false; return; }
+      await DB.update('plots/p' + plot, { home: h }); plots['p' + plot] = Object.assign({}, plots['p' + plot], { owner: key, home: h });
+    }
     if (!P) P = newPlayer(nick, plot);
     else if (P.plot !== plot) { P.plot = plot; P.houseLv = 1; P.seized = false; P.debt = 0; }
     G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; G.P.teacher = key === TEACHER_KEY; G.P.fem = heroFemFor(P); setHeroFem(G.P.fem); SEX_PICKED = false; teacherFill();
@@ -8427,7 +8464,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1214154003';
+const BUILD_ID = '1214155403';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
