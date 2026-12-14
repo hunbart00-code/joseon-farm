@@ -1875,16 +1875,31 @@ const latestCycle = T => Math.floor((Math.floor((T - 360) / 1440) + 1) / TAX_DAY
 const pad2 = n => String(Math.floor(n)).padStart(2, '0');
 const clockStr = T => pad2(hourOf(T)) + ':' + pad2(((T % 60) + 60) % 60);
 function gmNow() { return G.clock.gm + (DB.serverNow() - G.clock.at) / 1000 * TIME_SCALE * (G.clock.sp || 1); }
+// 시계를 맡을 사람: 30초 안에 접속 신호를 보낸 사람 중 이름 순서 첫째(멈춘 창·꺼진 크롬북은 빼고)
+const freshOnline = (o, me) => { const t = DB.serverNow() / 1000; return Object.entries(o || {}).filter(([k, s]) => k === me || (s && t - (s.t || 0) < 30)).map(([k]) => k); };
+function isClockHost() {
+  if (DB.mode !== 'online') return true;
+  const keys = [...new Set([...freshOnline(G.online, G.key), G.key])].sort();
+  return keys[0] === G.key;
+}
 async function initClock() {
   let c = await DB.get('world/clock'); const now = DB.serverNow();
   if (!c || typeof c.gm !== 'number') { c = { gm: 360, at: now }; await DB.set('world/clock', c); }
-  else if (now - c.at > 30000 || (c.sp || 1) !== 1) { c = { gm: c.gm, at: now }; await DB.set('world/clock', c); }   // 아무도 없던 동안은 시간이 멈춰 있음
+  else {
+    const gap = now - c.at;
+    if (gap > 30000) {
+      // 시계 기록이 오래됐어도 지금 노는 사람이 있거나 10분이 안 됐으면 시간은 계속 흐른 것으로 봄(되감기 금지)
+      const busy = DB.mode === 'online' && freshOnline(await DB.get('online').catch(() => null), null).length > 0;
+      c = busy || gap < 600000 ? { gm: c.gm + 30 * TIME_SCALE * (c.sp || 1) + (gap - 30000) / 1000 * TIME_SCALE, at: now, sp: 1 } : { gm: c.gm, at: now, sp: 1 };   // 10분 넘게 아무도 없었으면 그동안은 멈춤
+      await DB.set('world/clock', c);
+    } else if ((c.sp || 1) !== 1) { c = { gm: c.gm + gap / 1000 * TIME_SCALE * c.sp, at: now, sp: 1 }; await DB.set('world/clock', c); }
+  }
   G.clock = c;
   DB.on('world/clock', v => { if (v && typeof v.gm === 'number') G.clock = v; });
 }
 function clockHost() {
   if (!G.key) return;
-  if (DB.mode === 'online') { const keys = Object.keys(G.online || {}).sort(); if (keys.length && keys[0] !== G.key) return; }
+  if (!isClockHost()) return;
   DB.set('world/clock', { gm: gmNow(), at: DB.serverNow(), sp: G.clock.sp || 1 });
 }
 // 접속한 사람이 모두 잠들면 밤이 12배 빨리 지나감(혼자면 나만 자도 됨)
@@ -1897,7 +1912,7 @@ function allAsleep() {
 }
 function syncClockSpeed() {
   if (!G.key) return;
-  if (DB.mode === 'online') { const keys = Object.keys(G.online || {}).sort(); if (keys.length && keys[0] !== G.key) return; }
+  if (!isClockHost()) return;
   const want = allAsleep() && nightHours(gmNow()) ? SLEEP_SPEED : 1;   // 낮잠 때는 시간을 빨리 돌리지 않음
   if ((G.clock.sp || 1) !== want) { const c = { gm: gmNow(), at: DB.serverNow(), sp: want }; G.clock = c; DB.set('world/clock', c); }
 }
@@ -8412,7 +8427,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1214115837';
+const BUILD_ID = '1214125458';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
