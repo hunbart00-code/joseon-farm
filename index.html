@@ -2065,11 +2065,12 @@ async function till(pi, tk) {
   await DB.update('plots/p' + pi + '/soil', up); sfx('chop'); burnFuel('hoe');
 }
 async function untill(pi, tk) { const pd = plotData(pi); if (!pd.soil?.[tk] || pd.cells?.[tk]) return; await DB.update('plots/p' + pi + '/soil', { [tk]: null }); sfx('tap'); }
-async function plant(pi, tk, s) {
+async function plant(pi, tk, s, helper) {
   const T = Math.floor(G.T), id = 'seed_' + CROPS[s].id, pd = plotData(pi), up = {};
   for (const t of canLine() ? lineTiles(tk, 5) : [tk]) { if (!pd.soil?.[t] || pd.cells?.[t] || OWN.get(t) !== pi || !takeItem(id)) break; up[t] = Object.assign({ c: s, g: 0, u: T, w: T }, G.P.farm?.p10 === 'agri' ? { a: 1 } : {}, sprS(pi, t)); }
   if (!Object.keys(up).length) return;
   await DB.update('plots/p' + pi + '/cells', up); sfx('tap'); burnFuel('sow');
+  if (helper) { toast(`${pd.nick}님 밭에 씨앗을 심어 주었습니다`); payHelp(pd, '품앗이(씨 뿌리기)'); }   // 친구 밭에 내 씨앗을 심어 줌(거두는 건 밭 주인)
 }
 const waterUp = (c, T) => { const g = growthAt(c, T); return Object.assign(cellKeep(c), { g, u: T, w: wetUntil(c, g, T) }); };
 // 물 단계: 0 바가지(1칸) · 1 물동이(앞 3칸) · 2 물지게(3×3) · 3 동력 분무기(5×5, 기름)
@@ -2679,6 +2680,12 @@ function farmTarget(pi, tk, c) {
     if (has('fert') && !cell.f && typeof fertilize === 'function') return { ...base, lab: '웃거름 주기', act: () => fertilize(pi, tk) };
     return { ...base, lab: `${CROPS[cell.c].name} ${Math.floor(growthAt(cell, T) / CROPS[cell.c].time * 100)}%${cell.q ? ' ' + '★'.repeat(cell.q) : ''}`, dis: true };
   }
+  if (!cell && soil && !pd.seized && !G.P.seized) {   // 친구 밭 빈 칸: 내 씨앗 심어 주기
+    const s = G.qs, id = 'seed_' + CROPS[s].id;
+    if (!has(id)) return { ...base, lab: ITEMS[id].name + ' 없음', dis: true };
+    const lab = `${pd.nick}님 밭에 ${CROPS[s].name} 심어 주기`;
+    return { ...base, lab: lab.replace(/ /g, '').length > 15 ? `${pd.nick}님 밭에 심어 주기` : lab, timed: plantT(), act: () => plant(pi, tk, s, true) };
+  }
   if (!cell) return !soil && typeof objTarget === 'function' ? objTarget(pi, tk, c, false) : null;
   if (pd.seized) return { ...base, lab: '압류된 밭', dis: true };
   if (cell.gi || cell.gp) return { ...base, lab: `${pd.nick}님의 ${GIANT_NAME[CROPS[cell.c].id] || '왕' + CROPS[cell.c].name}`, dis: true };
@@ -3199,7 +3206,7 @@ const RANKS = [
 ];
 function openRank() {
   G.rank = { tab: (G.rank && G.rank.tab) || 'money', list: null };
-  DB.get('players').then(v => { if (!G.rank) return; G.rank.list = Object.entries(v || {}).filter(([k, P]) => P && P.nick && k !== TEACHER_KEY).map(([k, P]) => ({ k, P })); if (G.modal === 'rank') refreshPanel(true); }).catch(() => { });
+  DB.get('players').then(v => { if (!G.rank) return; G.rank.list = Object.entries(v || {}).filter(([k, P]) => P && P.nick && k !== TEACHER_KEY && !/^테스트/.test(P.nick)).map(([k, P]) => ({ k, P })); if (G.modal === 'rank') refreshPanel(true); }).catch(() => { });
   openPanel('rank', '마을 순위', renderRank);
 }
 function renderRank(b) {
@@ -8405,7 +8412,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1214045449';
+const BUILD_ID = '1214115837';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
