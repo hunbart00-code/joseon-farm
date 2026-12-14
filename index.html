@@ -8228,7 +8228,7 @@ async function join() {
   const key = 'n_' + nick, pinH = hashStr(key + ':' + pin + ':joseonFarm').toString(36), jb = $('#joinBtn'); jb.disabled = true; msg(''); G.pin = pin;
   try {
     G.T = gmNow();
-    if (DB.mode === 'online' && await DB.get('online/' + key)) { msg('이미 접속 중인 닉네임입니다'); jb.disabled = false; return; }
+    if (DB.mode === 'online') { const on = await DB.get('online/' + key); if (on && DB.serverNow() / 1000 - (on.t || 0) < 40) { msg('이미 접속 중인 닉네임입니다'); jb.disabled = false; return; } }   // 40초 넘게 신호 없는 기록(꺼진 크롬북·닫힌 창)은 무시
     let P = await DB.get('players/' + key), plot = -1;
     const now = DB.serverNow ? DB.serverNow() : Date.now(), lk = (await DB.get('pinLock/' + key)) || {};
     if (lk.until && lk.until > now) { msg(`PIN을 여러 번 틀려 잠겼습니다 (${Math.ceil((lk.until - now) / 60000)}분 뒤)`); jb.disabled = false; return; }
@@ -8427,7 +8427,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1214125458';
+const BUILD_ID = '1214154003';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
