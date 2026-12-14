@@ -1262,16 +1262,23 @@ class Avatar {
       // 8방향: 0 뒤 · ±2 옆 · ±4 앞, ±1 뒤쪽 대각선 · ±3 앞쪽 대각선
       const rel = angDiff(this.heading, camYaw + Math.PI); let k8 = Math.round(rel / (Math.PI / 4));
       if (this.dir8 !== null && Math.abs(angDiff(rel, this.dir8 * Math.PI / 4)) < Math.PI / 4 * 0.62) k8 = this.dir8;   // 경계에서 깜빡이지 않게
-      if (k8 === -4) k8 = 4; this.dir8 = k8;
+      if (k8 === -4) k8 = 4;
+      if (this.dir8 !== null && this.dir8 !== k8) this._sq = 1;   // 방향이 바뀌는 순간 살짝 눌렸다 펴짐(그림이 툭 바뀌는 느낌을 줄임)
+      this.dir8 = k8;
+      if (k8 !== 0 && k8 !== 4) this._side = k8 > 0 ? 1 : -1;
       const col = this.moving && !this.rideY ? [1, 0, 2, 0][Math.floor(this.ph) % 4] : 0;
       let sheet = this.sheet, row;
+      // 탄 모습: 정면·뒷모습은 말이 홀쭉하게 보여 대각선과 크기가 확 달라 보이므로, 늘 대각선 그림을 씀(마지막으로 향한 쪽)
+      const ride = this.sheetD && this.kind.startsWith('ride');
+      if (ride && (k8 === 4 || k8 === 0)) { sheet = this.sheetD; row = k8 === 4 ? (this._side > 0 ? 0 : 1) : (this._side > 0 ? 2 : 3); }
       // 뒤쪽 대각선(±1)은 대각선 뒷모습, 앞쪽 대각선(±3)은 45도 그림이 있는 캐릭터만 대각선, 나머지는 옆모습
-      if (k8 % 2 && this.sheetD && (k8 === 1 || k8 === -1 || D3_OK.has(this.kind.split('@')[0]))) { sheet = this.sheetD; row = k8 === 3 ? 0 : k8 === -3 ? 1 : k8 === 1 ? 2 : 3; }
+      else if (k8 % 2 && this.sheetD && (k8 === 1 || k8 === -1 || D3_OK.has(this.kind.split('@')[0]))) { sheet = this.sheetD; row = k8 === 3 ? 0 : k8 === -3 ? 1 : k8 === 1 ? 2 : 3; }
       else row = k8 === 0 ? 3 : k8 === 4 ? 0 : k8 > 0 ? 1 : 2;
       const tex = sheetFrame(sheet, col, row);
       if (this.sprite.material.map !== tex) this.sprite.material.map = tex;
       const s = this.sprite.userData.s, k = 1 / Math.cos(typeof CAM_PITCH === 'number' ? CAM_PITCH : 0.75);
-      this.sprite.rotation.set(0, camYaw, 0); this.sprite.scale.set(s, s * k, 1);
+      const sq = this._sq > 0 ? (this._sq = Math.max(0, this._sq - dt * 7)) : 0;
+      this.sprite.rotation.set(0, camYaw, 0); this.sprite.scale.set(s * (1 - 0.14 * sq), s * k * (1 + 0.04 * sq), 1);
       if (this.label && !/tiger|Tiger|ox/.test(this.kind)) this.label.position.y = Math.max(3.1, (0.98 - (LABEL_TOPF[this.kind] ?? 0.075)) * s * k + 0.24);   // 이름표가 머리(상투·바구니)에 걸리지 않게
       this.sprite.position.y = (this.rideY || 0) + (this.moving ? (1 - Math.abs(sw)) * 0.05 : 0);   // 두 발이 모일 때(서 있는 칸) 살짝 올라감 · 탈것 위에서는 높이 올림
     } else {
@@ -8778,7 +8785,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1214235355';
+const BUILD_ID = '1215001454';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
