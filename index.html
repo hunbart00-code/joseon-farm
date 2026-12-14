@@ -83,7 +83,7 @@ body.uiimg .phead::after{content:'';position:absolute;left:24px;right:24px;botto
 .toast.good{background:rgba(47,84,44,.92)}.toast.bad{background:rgba(130,28,30,.92)}
 #prompt{left:calc(50% - 150px);bottom:116px;width:300px;height:38px;display:none;align-items:center;justify-content:center;overflow:hidden;border-radius:19px;background:rgba(32,24,16,.82);color:#fff3dc;font:700 15px 'Noto Sans KR',sans-serif;white-space:nowrap}
 #prompt.on{display:flex}
-.statg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 2px}.statg.one{grid-template-columns:200px;justify-content:center}.stc{background:rgba(255,248,230,.55);border:1px solid rgba(107,79,46,.35);border-radius:8px;padding:6px 4px;text-align:center;min-width:0}.stc .sk{font:500 12px 'Noto Sans KR',sans-serif;color:#7a5a36;white-space:nowrap}.stc .sv{font:700 15px 'Noto Sans KR',sans-serif;color:#2b2118;white-space:nowrap;margin-top:1px}.stc.off .sv{color:#a8926f;font-weight:500}
+.statg{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:4px 2px}.statg>.stc{flex:0 0 calc(25% - 6px);box-sizing:border-box}.statg.one{grid-template-columns:200px;justify-content:center}.stc{background:rgba(255,248,230,.55);border:1px solid rgba(107,79,46,.35);border-radius:8px;padding:6px 4px;text-align:center;min-width:0}.stc .sk{font:500 12px 'Noto Sans KR',sans-serif;color:#7a5a36;white-space:nowrap}.stc .sv{font:700 15px 'Noto Sans KR',sans-serif;color:#2b2118;white-space:nowrap;margin-top:1px}.stc.off .sv{color:#a8926f;font-weight:500}
 #npcDlg{left:calc(50% - 436px);bottom:16px;width:872px;height:204px;display:none;align-items:center;gap:20px;padding:16px 22px;border-radius:14px;pointer-events:auto}
 #npcDlg.on{display:flex}
 #dlgPort{width:140px;height:140px;flex:none;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px #6b4f2e}
@@ -116,6 +116,7 @@ body.touch #prompt .key{font-size:0}body.touch #prompt .key::after{content:'✋'
 #pbar{position:absolute;left:0;bottom:0;height:4px;width:0;background:#c9a227}
 #quick{left:calc(50% - 240px);bottom:40px;width:480px;height:64px;display:flex;gap:8px;justify-content:center}
 .qs{pointer-events:auto;position:relative;width:60px;height:64px;padding:13px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;cursor:pointer;border-radius:10px}
+.qs.z .ic{opacity:.38;filter:grayscale(.7)}.qs.z .c{opacity:.55}
 .qs.sel{border-color:#a3262a;box-shadow:0 0 0 2px #c9a227 inset,0 3px 0 rgba(60,40,20,.35)}
 .qs .n{position:absolute;left:3px;top:1px;width:10px;text-align:center;font:700 11px 'Noto Sans KR',sans-serif;color:#6b4f2e;line-height:14px}
 .qs .c{height:16px;line-height:16px;font:700 12px 'Noto Sans KR',sans-serif;color:#2b2118;white-space:nowrap}
@@ -282,6 +283,7 @@ body.uiimg .tile.dexoff{filter:saturate(.3)}
 
 .mseeds{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px}.mslab{font:700 14px 'Noto Sans KR',sans-serif;color:#5a3d22}.msbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}.msbtns .btn{white-space:nowrap}
 #zoneBar{position:absolute;left:calc(50% - 300px);width:600px;top:94px;height:48px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,rgba(18,10,4,0),rgba(18,10,4,.58) 22%,rgba(18,10,4,.58) 78%,rgba(18,10,4,0))}
+#zoneBar{top:auto;bottom:168px;left:calc(50% - 240px);width:480px}   /* 지역 이름은 아래 가운데(위쪽 자원 줄·알림과 겹치지 않게) */
 #zoneBar.on{opacity:1}#zoneTxt{font:700 28px 'Noto Sans KR',sans-serif;color:#fff3dc;letter-spacing:8px;white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.75)}
 #modal.on{display:flex;align-items:center;justify-content:center}
 .panel{width:800px;max-height:640px;display:flex;flex-direction:column;overflow:hidden}
@@ -7841,7 +7843,7 @@ function renderQuick() {
   }
   CROPS.forEach((c, i) => {
     const id = 'seed_' + c.id;
-    const el = h('div', { class: 'qs hanji' + (G.qs === i ? ' sel' : '') }, h('span', { class: 'n' }, i + 1), iconEl(id, 30), h('span', { class: 'c', id: 'qc' + i }, '×' + (G.P.inv[id] || 0)));
+    const el = h('div', { class: 'qs hanji' + (G.qs === i ? ' sel' : '') + ((G.P.inv[id] || 0) ? '' : ' z') }, h('span', { class: 'n' }, i + 1), iconEl(id, 30), h('span', { class: 'c', id: 'qc' + i }, '×' + (G.P.inv[id] || 0)));
     el.addEventListener('pointerdown', e => { e.stopPropagation(); G.qs = i; renderQuick(); });
     q.append(el);
   });
@@ -8160,7 +8162,7 @@ function updateHUD() {
     if (festivalOn()) sub.append(h('span', { class: 'chip r' }, '잔치'));
   }
   $('#seal').classList.toggle('on', !!P.seized); $('#mbBuild').classList.toggle('on', !!G.build); renderMis();
-  CROPS.forEach((c, i) => { const e = $('#qc' + i); if (e) { const v = '×' + (P.inv['seed_' + c.id] || 0); if (e.textContent !== v) e.textContent = v; } });
+  CROPS.forEach((c, i) => { const e = $('#qc' + i); if (e) { const n = P.inv['seed_' + c.id] || 0, v = '×' + n; if (e.textContent !== v) { e.textContent = v; e.parentNode.classList.toggle('z', !n); } } });
   ME.avatar.setKind(riderKind(ridingKind(), P.yangban, P.fem, P.dye));
   ME.avatar.setLabel(`[${statusName(P)}] ${G.nick}`, '#f3d48a');
 }
@@ -8785,7 +8787,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215001454';
+const BUILD_ID = '1215003821';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
