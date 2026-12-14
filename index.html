@@ -7669,8 +7669,15 @@ function useGamtu() {
 const JEBI_GAP = 2880, JEBI_BACK = 600, BAK_GROW = 2880;   // 제비 다시 나타남 2일 · 돌아옴 10시간 · 박 다 자람 2일(게임 시간)
 const S17 = { built: false, fire: [], bak: {}, jebi: null, fly: null };
 const bakSide = p => HOUSE_HALF(p.houseLv || 1) * 2 + 3.2;
-const bakPos = p => toWorld(p, bakSide(p), 0.4);
-const jebiPos = p => toWorld(p, -bakSide(p), -3.2);
+// 집 옆 자리 고르기: 집 방향에 따라 한쪽은 카메라에서 보면 집 뒤에 숨으므로, 후보 중 카메라 쪽(앞)에 가장 가까운 자리를 씀
+function camFwd17() { try { const dx = ME.x - camera.position.x, dz = ME.z - camera.position.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; } catch (e) { return [0, -1]; } }
+function frontSpot17(p, cands) {
+  const [fx, fz] = camFwd17(); let best = null, bd = 1e9;
+  for (const [lx, lz] of cands) { const w = toWorld(p, lx, lz), d = (w.x - p.cx) * fx + (w.z - p.cz) * fz - lx * 0.001; if (d < bd) { bd = d; best = w; } }
+  return best;
+}
+const bakPos = p => frontSpot17(p, [[bakSide(p), 0.4], [-bakSide(p), 0.4]]);
+const jebiPos = p => frontSpot17(p, [[-bakSide(p), -3.2], [bakSide(p), -3.2], [-bakSide(p), 2.2], [bakSide(p), 2.2]]);
 const bakOf = i => plotData(i)?.bak || null;
 const bakRipe = (bk, T = G.T) => !!bk && T - bk.t0 >= BAK_GROW;
 function jebiWant() {
@@ -8795,7 +8802,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215005843';
+const BUILD_ID = '1215032831';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
