@@ -283,7 +283,7 @@ body.uiimg .tile.dexoff{filter:saturate(.3)}
 
 .mseeds{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px}.mslab{font:700 14px 'Noto Sans KR',sans-serif;color:#5a3d22}.msbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}.msbtns .btn{white-space:nowrap}
 #zoneBar{position:absolute;left:calc(50% - 300px);width:600px;top:94px;height:48px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,rgba(18,10,4,0),rgba(18,10,4,.58) 22%,rgba(18,10,4,.58) 78%,rgba(18,10,4,0))}
-#zoneBar{top:auto;bottom:168px;left:calc(50% - 240px);width:480px}   /* 지역 이름은 아래 가운데(위쪽 자원 줄·알림과 겹치지 않게) */
+#zoneBar{top:auto;bottom:206px;left:calc(50% - 240px);width:480px}   /* 지역 이름은 아래 가운데(위쪽 자원 줄·알림과 겹치지 않게) */
 #zoneBar.on{opacity:1}#zoneTxt{font:700 28px 'Noto Sans KR',sans-serif;color:#fff3dc;letter-spacing:8px;white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.75)}
 #modal.on{display:flex;align-items:center;justify-content:center}
 .panel{width:800px;max-height:640px;display:flex;flex-direction:column;overflow:hidden}
@@ -1280,8 +1280,10 @@ class Avatar {
       if (this.sprite.material.map !== tex) this.sprite.material.map = tex;
       const s = this.sprite.userData.s, k = 1 / Math.cos(typeof CAM_PITCH === 'number' ? CAM_PITCH : 0.75);
       const sq = this._sq > 0 ? (this._sq = Math.max(0, this._sq - dt * 7)) : 0;
-      this.sprite.rotation.set(0, camYaw, 0); this.sprite.scale.set(s * (1 - 0.14 * sq), s * k * (1 + 0.04 * sq), 1);
-      if (this.label && !/tiger|Tiger|ox/.test(this.kind)) this.label.position.y = Math.max(3.1, (0.98 - (LABEL_TOPF[this.kind] ?? 0.075)) * s * k + 0.24);   // 이름표가 머리(상투·바구니)에 걸리지 않게
+      // 나무·집·소품 그림판과 같은 각도로 눕혀 세움 — 서로 엇갈려 몸 일부가 잘려 보이는 일을 없앰(키는 카메라 기울기에 맞춰 보정)
+      const tilt = typeof CARD_TILT === 'number' ? CARD_TILT : 0, kt = 1 / Math.cos((typeof CAM_PITCH === 'number' ? CAM_PITCH : 0.75) - tilt);
+      this.sprite.rotation.order = 'YXZ'; this.sprite.rotation.set(-tilt, camYaw, 0); this.sprite.scale.set(s * (1 - 0.14 * sq), s * kt * (1 + 0.04 * sq), 1);
+      if (this.label && !/tiger|Tiger|ox/.test(this.kind)) this.label.position.y = Math.max(3.1, (0.98 - (LABEL_TOPF[this.kind] ?? 0.075)) * s * k + 0.24);   // (k: 세운 높이 기준 — 눕힌 뒤에도 머리 위치는 거의 같음)   // 이름표가 머리(상투·바구니)에 걸리지 않게
       this.sprite.position.y = (this.rideY || 0) + (this.moving ? (1 - Math.abs(sw)) * 0.05 : 0);   // 두 발이 모일 때(서 있는 칸) 살짝 올라감 · 탈것 위에서는 높이 올림
     } else {
       this.body.rotation.y = this.heading;
@@ -1651,7 +1653,7 @@ function buildTileLayers() {
   const soil = new THREE.PlaneGeometry(3.5, 3.5, 14, 14); soil.rotateX(-Math.PI / 2);   // 칸보다 크게 깔고 가장자리를 들쭉날쭉 흐려서 이웃 칸과 이어 붙임
   const fT = ASSETS.tex.furrow;
   const dryM = fT ? worldUV(new THREE.MeshLambertMaterial({ map: fT }), 0.2) : worldUV(texMat('soil', 1, 1, 0x8a6440).clone(), 0.5);
-  const wetM = fT ? worldUV(new THREE.MeshLambertMaterial({ map: fT, color: 0x5f4a3b }), 0.2) : worldUV(texMat('wetSoil', 1, 1, 0x3e2a18).clone(), 0.5);
+  const wetM = fT ? worldUV(new THREE.MeshLambertMaterial({ map: fT, color: 0x6c5645 }), 0.2) : worldUV(texMat('wetSoil', 1, 1, 0x3e2a18).clone(), 0.5);
   const soilW = new THREE.PlaneGeometry(2.7, 2.7, 10, 10); soilW.rotateX(-Math.PI / 2);   // 물 준 칸: 더 어둡게, 칸 안에 머물게 조금 작게, 마른 칸 위에 그림
   TL.dry = IM(soil, softSoil(dryM), 4000); TL.wet = IM(soilW, softSoil(wetM), 4000); TL.dry.renderOrder = -1; TL.wet.renderOrder = 0;
   const woodM = texMat('wood', 1, 1, 0x8a6440), stoneM = texMat('cobble', 1, 1, 0x8d8a84);
@@ -1832,11 +1834,16 @@ function buildOuter() {
 
 // 작물 모습
 const CROP_MAT = new Map(), CROP_TPL = new Map();
+let CROP_GEO = null;
 function cropVisual(c, stage) {
   const sh = ASSETS.sheets.crops, key = c + '_' + stage;
   if (sh && (!sh.rowsOk || sh.rowsOk[c])) {
-    if (!CROP_MAT.has(key)) { const m = new THREE.SpriteMaterial({ map: sheetFrame(sh, stage, c), transparent: true, alphaTest: 0.3 }); if (!sh.keyed) applyShaderKey(m); m.color.copy(UNLIT_TINT); UNLIT_MATS.push(m); CROP_MAT.set(key, m); }
-    const s = new THREE.Sprite(CROP_MAT.get(key)); const sc = [0.9, 1.2, 1.5, 1.7][stage]; s.scale.set(sc, sc, 1); s.center.set(0.5, 0.04); return s;
+    // 막 심은 칸: 흙무더기 그림은 밭 흙과 색이 같아 안 보이므로 작은 새싹 그림(1단계)을 작게 씀
+    if (!CROP_MAT.has(key)) { const m = new THREE.MeshBasicMaterial({ map: sheetFrame(sh, stage === 0 ? 1 : stage, c), transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }); if (!sh.keyed) applyShaderKey(m); m.color.copy(UNLIT_TINT); UNLIT_MATS.push(m); CROP_MAT.set(key, m); }
+    if (!CROP_GEO) { CROP_GEO = new THREE.PlaneGeometry(1, 1); CROP_GEO.translate(0, 0.46, 0); }
+    const tilt = typeof CARD_TILT === 'number' ? CARD_TILT : 0, kt = 1 / Math.cos((typeof CAM_PITCH === 'number' ? CAM_PITCH : 0.75) - tilt);
+    const s = new THREE.Mesh(CROP_GEO, CROP_MAT.get(key)); const sc = [0.8, 1.2, 1.5, 1.7][stage]; s.scale.set(sc, sc * kt, 1);
+    s.rotation.order = 'YXZ'; s.rotation.set(-tilt, typeof CAM === 'object' ? CAM.yaw : Math.PI / 4, 0); return s;
   }
   if (!CROP_TPL.has(key)) CROP_TPL.set(key, buildCropTpl(c, stage));
   return CROP_TPL.get(key).clone();
@@ -8204,8 +8211,9 @@ function marketGrid() {
   const g = h('div', { class: 'mkt' }), m = G.world.market || {};
   CROPS.forEach(c => {
     const hist = (m.h && Array.isArray(m.h[c.id]) ? m.h[c.id] : []).slice(-12), cur = m.p?.[c.id] || 1, prev = hist.length > 1 ? hist[hist.length - 2] : cur;
-    const ch = Math.round((cur / prev - 1) * 100), mx = Math.max(1.2, ...hist);
-    const bars = h('div', { class: 'mb' }); hist.forEach(v => bars.append(h('i', { style: `height:${Math.max(3, Math.round(v / mx * 28))}px` })));
+    const ch = Math.round((cur / prev - 1) * 100), lo = Math.min(...hist, cur) * 0.97, hi = Math.max(...hist, cur, lo + 0.01);
+    // 오르내림이 눈에 보이게 가장 낮은 값~가장 높은 값 사이로 막대 높이를 정함(마지막 막대는 오르면 빨강·내리면 파랑)
+    const bars = h('div', { class: 'mb' }); hist.forEach((v, k) => bars.append(h('i', { style: `height:${Math.round(6 + (v - lo) / (hi - lo) * 22)}px` + (k === hist.length - 1 ? `;background:${ch > 0 ? '#a3262a' : ch < 0 ? '#2f5f9a' : ''}` : '') })));
     g.append(h('div', { class: 'mc' }, iconEl(c.id, 34), h('div', { class: 'mt' }, h('b', {}, c.name), h('span', {}, fmt(priceOf(c.id)) + '냥'), h('em', { class: ch > 0 ? 'up' : ch < 0 ? 'dn' : '' }, ch > 0 ? `▲${ch}%` : ch < 0 ? `▼${-ch}%` : '–')), bars));
   });
   return g;
@@ -8787,7 +8795,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215003821';
+const BUILD_ID = '1215005843';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
