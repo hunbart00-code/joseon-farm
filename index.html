@@ -357,6 +357,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 .mgdots{display:flex;gap:12px;justify-content:center;height:28px}
 .mgdots span{width:28px;height:28px;border-radius:14px;border:2px solid #6b4f2e;background:#efe0bd;display:flex;align-items:center;justify-content:center;font:700 15px 'Noto Sans KR',sans-serif}
 .mgdots span.o{background:#3f6b3a;color:#fff}.mgdots span.x{background:#a3262a;color:#fff}
+.mgseg{display:flex;gap:3px;width:min(620px,94%);height:12px;margin:2px auto 4px}.mgseg i{flex:1 1 0;min-width:0;border-radius:3px;background:#e0cfa6;border:1px solid #c7b184}.mgseg i.o{background:#3f6b3a;border-color:#3f6b3a}.mgseg i.x{background:#a3262a;border-color:#a3262a}.mgseg i.now{background:#9a7b16;border-color:#9a7b16}
 .keycap{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 14px;border-radius:6px;background:#2b2118;color:#f2e6c9;font:700 14px 'Noto Sans KR',sans-serif;white-space:nowrap}
 .mgres{height:28px;font:700 18px 'Noto Sans KR',sans-serif;white-space:nowrap;line-height:28px}
 
@@ -6842,7 +6843,7 @@ function renderStudy(b) {
     own.forEach(x => s.append(row(iconEl(x.id), nm(x.name), h('span', { class: 'pr' }, `공부 +${x.hak}`),
       g.rd[x.id] === today ? h('span', { class: 'chip g', style: CH16 }, '오늘 읽음') : btn('읽기', () => startRead(x.id), 'sm green'))));
     const qn = g.qzD === today ? (g.qzN || 0) : 0;
-    b.append(s, sec('김선비 문제 (여러 번 풀 수 있음)', row(iconEl('ic_pet'), nm('수학·영어 5문제 — 맞히면 공부 +2'), h('span', { class: 'pr', style: 'width:96px' }, `오늘 ${qn}/${QZ_MAX}`),
+    b.append(s, sec('김선비 문제 (여러 번 풀 수 있음)', row(iconEl('ic_pet'), nm('수학·영어 10문제 — 맞히면 공부 +2'), h('span', { class: 'pr', style: 'width:96px' }, `오늘 ${qn}/${QZ_MAX}`),
       btn(qn >= QZ_MAX ? '내일 다시' : '풀기', () => startExam(4), qn >= QZ_MAX ? 'sm' : 'sm green', qn >= QZ_MAX))));
   } else if (G.stTab === 'gwa') {
     const s = sec('과거 시험 (하루 한 번)');
@@ -6852,7 +6853,7 @@ function renderStudy(b) {
       s.append(row(iconEl(i === 2 ? 'gyoji' : 'ic_pet'), nm(`${st.name}(${i + 1}단계) — ${st.n}문제 중 ${st.pass}개 맞히면 합격`), h('span', { class: 'pr' }, `공부 ${st.hak}`),
         done ? h('span', { class: 'chip g', style: CH16 }, '급제') : btn(why || '응시', () => startExam(i), cur && !why ? 'sm gold' : 'sm', !cur || !!why)));
     });
-    if (g.gwa >= 3) s.append(row(iconEl('hongpae'), nm('별시 — 벼슬아치 시험 5문제'), h('span', { class: 'pr', style: 'width:90px' }, '벼슬 점수'),
+    if (g.gwa >= 3) s.append(row(iconEl('hongpae'), nm('별시 — 벼슬아치 시험 10문제'), h('span', { class: 'pr', style: 'width:90px' }, '벼슬 점수'),
       g.bsD === today ? h('span', { class: 'chip g', style: CH16 }, '오늘 봄') : btn('응시', () => startExam(3), 'sm gold', myRk() < 0)));
     b.append(s);
   } else {
@@ -6882,9 +6883,9 @@ function pickRead(v) {
 }
 // 과거: 초시 → 복시 → 전시(게임 하루에 한 번), 급제 뒤에는 별시(하루 한 번 공적)
 const GWA_ST = [
-  { name: '초시', hak: 40, n: 10, pass: 6, pay: 100 },
-  { name: '복시', hak: 120, n: 10, pass: 7, pay: 200 },
-  { name: '전시', hak: 240, n: 10, pass: 8, pay: 400 }
+  { name: '초시', hak: 40, n: 20, pass: 12, pay: 200 },
+  { name: '복시', hak: 120, n: 25, pass: 17, pay: 400 },
+  { name: '전시', hak: 240, n: 30, pass: 24, pay: 800 }
 ];
 function startExam(i) {
   const g = G16(), today = dayOf(G.T);
@@ -6892,7 +6893,7 @@ function startExam(i) {
   if (i === 3 && (g.bsD === today || myRk() < 0)) return;
   if (i === 4 && g.qzD === today && (g.qzN || 0) >= QZ_MAX) return;
   if (i < 3) g.exD = today; else if (i === 3) g.bsD = today;
-  const n = i < 3 ? GWA_ST[i].n : 5;
+  const n = i < 3 ? GWA_ST[i].n : 10;
   G.ex16 = { st: i, qs: Array.from({ length: n }, () => bank18('mix')), i: 0, ok: 0, res: [], last: null, n };   // 수학·영어 문제
   save(true); if (i < 4) misAdd('gwageo'); refreshPanel();
 }
@@ -6902,13 +6903,13 @@ function renderExam(b) {
   if (st.i >= st.n) {
     const S = GWA_ST[st.st], pass = st.st < 3 ? st.ok >= S.pass : true, top = st.st === 2 && st.ok === st.n;
     b.append(h('div', { class: 'mg' }, h('div', { class: 'big', style: 'margin:6px 0 10px' }, st.st >= 3 ? `${st.n}문제 중 ${st.ok}문제` : top ? '장원 급제!' : pass ? `${name} 합격!` : `${name} 떨어졌소. 내일 다시!`),
-      h('div', { class: 'mgq' }, st.st < 3 ? `${st.n}문제 중 ${st.ok}문제 맞힘` : st.st === 3 ? `벼슬 점수 +${st.ok * 4}` : `공부 점수 +${st.gain || 0}`),
+      h('div', { class: 'mgq' }, st.st < 3 ? `${st.n}문제 중 ${st.ok}문제 맞힘` : st.st === 3 ? `벼슬 점수 +${st.ok * 2}` : `공부 점수 +${st.gain || 0}`),
       h('div', { class: 'btns' }, btn('확인', () => { G.ex16 = null; refreshPanel(); }, 'green'))));
     return;
   }
   const Q = st.qs[st.i];
-  const dots = h('div', { class: 'mgdots' }); for (let k = 0; k < st.n; k++) dots.append(h('span', { class: k < st.i ? (st.res[k] ? 'o' : 'x') : '' }, k < st.i ? (st.res[k] ? '○' : '✕') : ''));
-  b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, name), dots, h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s)), h('div', { class: 'gwq q18q' }, Q.q),
+  const dots = h('div', { class: st.n > 10 ? 'mgseg' : 'mgdots' }); for (let k = 0; k < st.n; k++) dots.append(st.n > 10 ? h('i', { class: k < st.i ? (st.res[k] ? 'o' : 'x') : k === st.i ? 'now' : '' }) : h('span', { class: k < st.i ? (st.res[k] ? 'o' : 'x') : '' }, k < st.i ? (st.res[k] ? '○' : '✕') : ''));
+  b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, name), dots, h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s), st.n > 10 ? h('span', { class: 'chip' }, `${st.i + 1} / ${st.n}`) : null, st.n > 10 ? h('span', { class: 'chip g' }, `맞힘 ${st.ok}`) : null, st.st < 3 ? h('span', { class: 'chip off' }, `합격 ${GWA_ST[st.st].pass}개`) : null), h('div', { class: 'gwq q18q' }, Q.q),
     Q.say && !st.last ? h('div', { class: 'btns' }, btn(Q.listen ? '다시 듣기' : '듣기', () => say18(Q.say), 'sm')) : null,
     st.last ? h('div', { class: 'mgres', style: st.res[st.i] ? 'color:#3f6b3a' : 'color:#a3262a' }, st.last)
       : h('div', { class: 'btns q18o' }, ...Q.opts.map(v => btn(v, () => pickExam(v), 'gold')))));
@@ -6926,7 +6927,7 @@ function pickExam(v) {
 }
 function examEnd(st) {
   const g = G16(), P = G.P;
-  if (st.st === 3) { giveIncome(st.ok * 10, '별시'); addMerit(st.ok * 4); return; }
+  if (st.st === 3) { giveIncome(st.ok * 5, '별시'); addMerit(st.ok * 2); return; }
   if (st.st === 4) { const today = dayOf(G.T); if (g.qzD !== today) { g.qzD = today; g.qzN = 0; } st.gain = Math.max(0, Math.min(st.ok * 2, QZ_MAX - g.qzN)); g.qzN += st.gain; g.hak += st.gain; save(true); return; }
   const S = GWA_ST[st.st];
   if (st.ok < S.pass) { save(true); return; }
@@ -9129,7 +9130,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215091717';
+const BUILD_ID = '1215094612';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
