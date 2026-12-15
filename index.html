@@ -284,7 +284,12 @@ body.uiimg .tile.dexoff{filter:saturate(.3)}
 .mseeds{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px}.mslab{font:700 14px 'Noto Sans KR',sans-serif;color:#5a3d22}.msbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%}.msbtns .btn{white-space:nowrap}
 #zoneBar{position:absolute;left:calc(50% - 300px);width:600px;top:94px;height:48px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,rgba(18,10,4,0),rgba(18,10,4,.58) 22%,rgba(18,10,4,.58) 78%,rgba(18,10,4,0))}
 #zoneBar{top:auto;bottom:206px;left:calc(50% - 240px);width:480px}   /* 지역 이름은 아래 가운데(위쪽 자원 줄·알림과 겹치지 않게) */
-#zoneBar.on{opacity:1}#zoneTxt{font:700 28px 'Noto Sans KR',sans-serif;color:#fff3dc;letter-spacing:8px;white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.75)}
+#zoneBar.on{opacity:1}
+/* 수학·영어 문제 창 */
+.q18h{display:flex;gap:6px;justify-content:center;margin:2px 0 6px}
+.q18q{font-size:22px;line-height:32px;min-height:64px;word-break:keep-all;text-align:center;justify-content:center}
+.btns.q18o{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:640px;margin:8px auto 0}
+.btns.q18o button{height:auto;min-height:52px;font-size:17px;white-space:normal;word-break:keep-all;line-height:1.25;padding:6px 8px}#zoneTxt{font:700 28px 'Noto Sans KR',sans-serif;color:#fff3dc;letter-spacing:8px;white-space:nowrap;text-shadow:0 2px 4px rgba(0,0,0,.75)}
 #modal.on{display:flex;align-items:center;justify-content:center}
 .panel{width:800px;max-height:640px;display:flex;flex-direction:column;overflow:hidden}
 .phead{height:56px;flex:none;display:flex;align-items:center;justify-content:center;position:relative;background:linear-gradient(180deg,#8e2f24,#6e2119);border-bottom:6px solid transparent;border-image:repeating-linear-gradient(90deg,#2f6b5a 0 18px,#c9a227 18px 24px,#35507a 24px 42px,#e8d9b0 42px 48px) 6}
@@ -1982,14 +1987,15 @@ const MIS = {
   ssireum: { t: () => '씨름 한 판 하기', g: [1], pay: 30 },
   eat:     { t: n => `음식 ${n}번 먹기`, g: [2], pay: 20 },
   help:    { t: () => '친구 밭 품앗이 1번', g: [1], pay: 40 },
-  hunt:    { t: () => '산적·맹수 1마리 물리치기', g: [1], pay: 50 }
+  hunt:    { t: () => '산적·맹수 1마리 물리치기', g: [1], pay: 50 },
+  quiz:    { t: n => `문제 ${n}개 맞히기`, g: [10, 15], pay: 50 }
 };
 const MIS_BONUS = 50;
 const misDate = () => new Date((DB.serverNow ? DB.serverNow() : Date.now()) + 9 * 3600e3).toISOString().slice(0, 10);
 function misToday() {
   const P = G.P, d = misDate();
   if (P.mis && P.mis.d === d && Array.isArray(P.mis.l)) return P.mis;
-  const R = rng32(hashStr(G.key + ':' + d)), ids = Object.keys(MIS).sort(() => R() - 0.5).slice(0, 3);
+  const R = rng32(hashStr(G.key + ':' + d)), ids = ['quiz', ...Object.keys(MIS).filter(k => k !== 'quiz').sort(() => R() - 0.5).slice(0, 2)];   // 문제 맞히기는 날마다
   P.mis = { d, l: ids.map(id => { const g = MIS[id].g; return { id, goal: g[Math.floor(R() * g.length)], n: 0 }; }), all: 0 };
   save(); return P.mis;
 }
@@ -6822,7 +6828,7 @@ function openStudy(tab) {
 }
 function renderStudy(b) {
   const P = G.P;
-  if (!P.yangban && !P.teacher) { b.append(h('div', { class: 'big', style: 'margin:18px 0' }, '글공부는 양반만 하는 게 아니오만, 과거는 양반만 보오.'), h('div', { class: 'btns' }, btn('확인', () => closePanel()))); return; }
+  // 평민도 글공부·과거를 봄(전시에 붙으면 양반이 됨)
   if (G.rd16) return renderRead(b);
   if (G.ex16) return renderExam(b);
   if (G.sj16) return renderSijo(b);
@@ -6836,8 +6842,8 @@ function renderStudy(b) {
     own.forEach(x => s.append(row(iconEl(x.id), nm(x.name), h('span', { class: 'pr' }, `공부 +${x.hak}`),
       g.rd[x.id] === today ? h('span', { class: 'chip g', style: CH16 }, '오늘 읽음') : btn('읽기', () => startRead(x.id), 'sm green'))));
     const qn = g.qzD === today ? (g.qzN || 0) : 0;
-    b.append(s, sec('김선비 문제 (여러 번 풀 수 있음)', row(iconEl('ic_pet'), nm('O/X 5문제 — 맞힌 만큼 공부 점수'), h('span', { class: 'pr', style: 'width:96px' }, `오늘 ${qn}/10`),
-      btn(qn >= 10 ? '내일 다시' : '풀기', () => startExam(4), qn >= 10 ? 'sm' : 'sm green', qn >= 10))));
+    b.append(s, sec('김선비 문제 (여러 번 풀 수 있음)', row(iconEl('ic_pet'), nm('수학·영어 5문제 — 맞히면 공부 +2'), h('span', { class: 'pr', style: 'width:96px' }, `오늘 ${qn}/${QZ_MAX}`),
+      btn(qn >= QZ_MAX ? '내일 다시' : '풀기', () => startExam(4), qn >= QZ_MAX ? 'sm' : 'sm green', qn >= QZ_MAX))));
   } else if (G.stTab === 'gwa') {
     const s = sec('과거 시험 (하루 한 번)');
     GWA_ST.forEach((st, i) => {
@@ -6859,38 +6865,40 @@ function renderStudy(b) {
 // 책 읽기: 그 책의 문제 하나(맞히면 학식 모두, 틀려도 절반)
 function startRead(id) {
   const g = G16(); if (g.rd[id] === dayOf(G.T)) return;
-  const pool = BOOK_Q[id]; G.rd16 = { id, q: pool[Math.floor(Math.random() * pool.length)], res: null }; refreshPanel();
+  G.rd16 = { id, q: bank18('mix'), res: null }; refreshPanel();
 }
 function renderRead(b) {
   const st = G.rd16, bk = BOOKS.find(x => x.id === st.id);
-  b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, bk.name), h('div', { class: 'gwq' }, st.q[0]),
-    st.res ? h('div', { class: 'mgres', style: st.res.ok ? 'color:#3f6b3a' : 'color:#a3262a' }, st.res.ok ? `맞았소! 공부 점수 +${st.res.n}` : `틀렸소. 답은 ${st.q[1] ? 'O' : 'X'} · 공부 점수 +${st.res.n}`) : null,
+  b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, bk.name), h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (st.q.s === '수학' ? 'b' : 'g') }, st.q.s)), h('div', { class: 'gwq q18q' }, st.q.q),
+    st.q.say && !st.res ? h('div', { class: 'btns' }, btn('듣기', () => say18(st.q.say), 'sm')) : null,
+    st.res ? h('div', { class: 'mgres', style: st.res.ok ? 'color:#3f6b3a' : 'color:#a3262a' }, st.res.ok ? `맞았소! 공부 점수 +${st.res.n}` : `틀렸소. 답은 ${st.q.a} · 공부 점수 +${st.res.n}`) : null,
     st.res ? h('div', { class: 'btns' }, btn('확인', () => { G.rd16 = null; refreshPanel(); }, 'green'))
-      : h('div', { class: 'btns gwox' }, btn('O', () => pickRead(1), 'green'), btn('X', () => pickRead(0), 'red'))));
+      : h('div', { class: 'btns q18o' }, ...st.q.opts.map(v => btn(v, () => pickRead(v), 'gold')))));
 }
 function pickRead(v) {
   const st = G.rd16, g = G16(); if (!st || st.res) return;
-  const bk = BOOKS.find(x => x.id === st.id), ok = v === st.q[1], n = ok ? bk.hak : Math.ceil(bk.hak / 2);
+  const bk = BOOKS.find(x => x.id === st.id), ok = v === st.q.a, n = ok ? bk.hak : Math.ceil(bk.hak / 2); tally18(ok); if (st.q.sayAfter) say18(st.q.sayAfter);
   g.rd[st.id] = dayOf(G.T); g.hak += n; st.res = { ok, n }; sfx(ok ? 'good' : 'bad'); save(true); if (ok && myRk() >= 0) addMerit(2); refreshPanel();
 }
 // 과거: 초시 → 복시 → 전시(게임 하루에 한 번), 급제 뒤에는 별시(하루 한 번 공적)
 const GWA_ST = [
-  { name: '초시', hak: 40, n: 10, pass: 7, pay: 100 },
-  { name: '복시', hak: 120, n: 10, pass: 8, pay: 200 },
-  { name: '전시', hak: 240, n: 10, pass: 9, pay: 400 }
+  { name: '초시', hak: 40, n: 10, pass: 6, pay: 100 },
+  { name: '복시', hak: 120, n: 10, pass: 7, pay: 200 },
+  { name: '전시', hak: 240, n: 10, pass: 8, pay: 400 }
 ];
 function startExam(i) {
-  const g = G16(), today = dayOf(G.T), Q = ALL_Q16();
+  const g = G16(), today = dayOf(G.T);
   if (i < 3 && (g.gwa !== i || g.hak < GWA_ST[i].hak || g.exD === today)) return;
   if (i === 3 && (g.bsD === today || myRk() < 0)) return;
-  if (i === 4 && g.qzD === today && (g.qzN || 0) >= 10) return;
+  if (i === 4 && g.qzD === today && (g.qzN || 0) >= QZ_MAX) return;
   if (i < 3) g.exD = today; else if (i === 3) g.bsD = today;
   const n = i < 3 ? GWA_ST[i].n : 5;
-  G.ex16 = { st: i, qs: Q.map((q, k) => k).sort(() => Math.random() - 0.5).slice(0, n), i: 0, ok: 0, res: [], last: null, n };
+  G.ex16 = { st: i, qs: Array.from({ length: n }, () => bank18('mix')), i: 0, ok: 0, res: [], last: null, n };   // 수학·영어 문제
   save(true); if (i < 4) misAdd('gwageo'); refreshPanel();
 }
+const QZ_MAX = 40;   // 김선비 문제: 게임 하루에 공부 점수 40점까지(맞힐 때마다 +2)
 function renderExam(b) {
-  const st = G.ex16, Q = ALL_Q16(), name = st.st < 3 ? GWA_ST[st.st].name : st.st === 3 ? '별시' : '김선비 문제';
+  const st = G.ex16, name = st.st < 3 ? GWA_ST[st.st].name : st.st === 3 ? '별시' : '김선비 문제';
   if (st.i >= st.n) {
     const S = GWA_ST[st.st], pass = st.st < 3 ? st.ok >= S.pass : true, top = st.st === 2 && st.ok === st.n;
     b.append(h('div', { class: 'mg' }, h('div', { class: 'big', style: 'margin:6px 0 10px' }, st.st >= 3 ? `${st.n}문제 중 ${st.ok}문제` : top ? '장원 급제!' : pass ? `${name} 합격!` : `${name} 떨어졌소. 내일 다시!`),
@@ -6898,31 +6906,38 @@ function renderExam(b) {
       h('div', { class: 'btns' }, btn('확인', () => { G.ex16 = null; refreshPanel(); }, 'green'))));
     return;
   }
-  const [q, ans] = Q[st.qs[st.i]];
+  const Q = st.qs[st.i];
   const dots = h('div', { class: 'mgdots' }); for (let k = 0; k < st.n; k++) dots.append(h('span', { class: k < st.i ? (st.res[k] ? 'o' : 'x') : '' }, k < st.i ? (st.res[k] ? '○' : '✕') : ''));
-  b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, name), dots, h('div', { class: 'gwq' }, q),
+  b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, name), dots, h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s)), h('div', { class: 'gwq q18q' }, Q.q),
+    Q.say && !st.last ? h('div', { class: 'btns' }, btn(Q.listen ? '다시 듣기' : '듣기', () => say18(Q.say), 'sm')) : null,
     st.last ? h('div', { class: 'mgres', style: st.res[st.i] ? 'color:#3f6b3a' : 'color:#a3262a' }, st.last)
-      : h('div', { class: 'btns gwox' }, btn('O', () => pickExam(1), 'green'), btn('X', () => pickExam(0), 'red'))));
+      : h('div', { class: 'btns q18o' }, ...Q.opts.map(v => btn(v, () => pickExam(v), 'gold')))));
 }
 function pickExam(v) {
   const st = G.ex16; if (!st || st.lock || st.i >= st.n) return; st.lock = 1;
-  const ans = ALL_Q16()[st.qs[st.i]][1], ok = v === ans; st.res[st.i] = ok; if (ok) st.ok++;
-  sfx(ok ? 'good' : 'bad'); st.last = ok ? '맞았소!' : `틀렸소. 답은 ${ans ? 'O' : 'X'}`; refreshPanel();
+  const Q = st.qs[st.i], ok = v === Q.a; st.res[st.i] = ok; if (ok) st.ok++;
+  const ex = tally18(ok); if (Q.sayAfter) say18(Q.sayAfter);
+  sfx(ok ? 'good' : 'bad'); st.last = (ok ? '맞았소!' : `틀렸소. 답은 ${Q.a}`) + (ex ? ` · ${ex}` : ''); save(true); refreshPanel();
   setTimeout(() => {
     st.lock = 0; st.i++; st.last = null;
     if (st.i >= st.n) examEnd(st);
     if (G.modal === 'study' && G.ex16 === st) refreshPanel();
-  }, 850);
+  }, st.res[st.i] ? 900 : 1600);
 }
 function examEnd(st) {
   const g = G16(), P = G.P;
   if (st.st === 3) { giveIncome(st.ok * 10, '별시'); addMerit(st.ok * 4); return; }
-  if (st.st === 4) { const today = dayOf(G.T); if (g.qzD !== today) { g.qzD = today; g.qzN = 0; } st.gain = Math.min(st.ok, 10 - g.qzN); g.qzN += st.gain; g.hak += st.gain; save(true); return; }
+  if (st.st === 4) { const today = dayOf(G.T); if (g.qzD !== today) { g.qzD = today; g.qzN = 0; } st.gain = Math.max(0, Math.min(st.ok * 2, QZ_MAX - g.qzN)); g.qzN += st.gain; g.hak += st.gain; save(true); return; }
   const S = GWA_ST[st.st];
   if (st.ok < S.pass) { save(true); return; }
   g.gwa = st.st + 1; giveIncome(S.pay, `${S.name} 합격`);
   if (st.st < 2) { pushFeed(`${P.nick}님 ${S.name} 합격!`); return; }
-  // 전시 급제 → 참봉
+  // 전시 급제 → (평민이면 양반이 되고) 참봉
+  if (!P.yangban) {
+    P.yangban = true; if (P.bill) P.bill.gun = 0; if (P.milseo) P.milseo.gun = false;
+    syncPlotMeta(); if (ME.avatar) ME.avatar.setKind(riderKind(ridingKind(), true, P.fem, P.dye));
+    pushFeed(`${P.nick}님 과거 급제로 양반이 되었습니다!`);
+  }
   const top = st.ok === st.n;
   if (top) { P.gwaTop = (P.gwaTop || 0) + 1; addItem('hongpae', 1, true); }
   addItem('gyoji', 1, true); g.rk = 0; P.merit = Math.max(P.merit || 0, 0); g.duty = null;
@@ -6982,7 +6997,7 @@ function openOffice(tab) {
 }
 function renderOffice(b) {
   const P = G.P, rk = myRk();
-  if (!P.yangban) { b.append(h('div', { class: 'gwq' }, '"양반이 되어 과거 시험에 붙으면 벼슬을 받을 수 있지요."'), h('div', { class: 'btns' }, btn('확인', () => closePanel()))); return; }
+  if (!P.yangban) { b.append(h('div', { class: 'gwq' }, '"김선비에게 공부해서 과거에 붙으면 양반이 되고 벼슬도 받지요."'), h('div', { class: 'btns' }, btn('확인', () => closePanel()))); return; }
   if (rk < 0) { b.append(rankSec16(), h('div', { class: 'gwq' }, '"주막의 김선비에게서 과거 시험에 붙으시면 벼슬을 드리지요."'), h('div', { class: 'btns' }, btn('확인', () => closePanel()))); return; }
   if (G.calc16) return renderCalc(b);
   if (G.case16) return renderCase(b);
@@ -7826,6 +7841,318 @@ INTER.push(IJ17, IB17);
 { const s = sec16; sec16 = function () { s(); try { sec17(); } catch (e) { if (!sec17.err) { sec17.err = 1; console.error(e); } } }; }
 
 /* =========================================================
+   18단계: 수학·영어 전체 복습 — 문제은행 · 문제 창 · 공부 상 · 흥정 · 외국 상인 · 연속 정답 · 정답왕
+   수학: 5-1(혼합 계산·약수와 배수·규칙과 대응·약분과 통분·분수의 덧셈과 뺄셈·다각형의 둘레와 넓이)
+         5-2(수의 범위와 어림·분수의 곱셈·합동과 대칭·소수의 곱셈·직육면체·평균과 가능성) — 숫자는 매번 새로 만듦
+   영어: 초등 5학년 낱말·표현(뜻 고르기 · 낱말 고르기 · 듣고 고르기 · 상황에 맞는 말)
+   ========================================================= */
+const R18 = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pk18 = arr => arr[Math.floor(Math.random() * arr.length)];
+const sh18 = arr => arr.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
+const gcd18 = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+const lcm18 = (a, b) => a / gcd18(a, b) * b;
+// 받침 따라 조사 고르기: 한글·숫자·분수(분자로 읽음)
+function pj18(w, a, b) {
+  w = String(w).trim(); const c = w.charCodeAt(w.length - 1);
+  if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 ? a : b;
+  const m = w.match(/([\d,]+)\/\d+$/) || w.match(/([\d,]+)$/); if (!m) return b;
+  const n = +m[1].replace(/,/g, ''); return n % 10 === 0 || [1, 3, 6, 7, 8].includes(n % 10) ? a : b;
+}
+const jo18 = (w, a, b) => String(w) + pj18(w, a, b);
+// 분수 글자: 기약분수, 가분수는 대분수로(1과 2/3)
+const fr18 = (n, d) => { const g = gcd18(n, d); n /= g; d /= g; if (d === 1) return String(n); const w = Math.floor(n / d), r = n % d; return w ? `${w}과 ${r}/${d}` : `${n}/${d}`; };
+const dc18 = (num, places) => { const s = (num / 10 ** places).toFixed(places); return s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s; };
+const fmtN18 = v => typeof v === 'number' ? v.toLocaleString('ko-KR') : v;
+// 오답 채우기: 정답과 다르고 서로 다른 것 2개
+function opts18(a, ws, gen) {
+  const out = [], A = String(a);
+  for (const w of ws) { const s = String(w); if (s !== A && !out.includes(s) && !(typeof w === 'number' && w < 0)) out.push(s); if (out.length >= 2) break; }
+  let k = 0; while (out.length < 2 && k++ < 40) { const s = String(gen ? gen() : (typeof a === 'number' ? a + R18(-5, 5) : a)); if (s !== A && !out.includes(s) && !s.startsWith('-')) out.push(s); }
+  return sh18([A, ...out]);
+}
+const MQ = {
+  mix() {
+    const a = R18(2, 20), b = R18(2, 9), c = R18(2, 9);
+    if (Math.random() < 0.5) { const ans = a + b * c; return [`${a} + ${b} × ${c} = ?`, ans, [(a + b) * c, ans + b, ans - 1]]; }
+    const ans = (a + b) * c; return [`(${a} + ${b}) × ${c} = ?`, ans, [a + b * c, ans + c, ans - c]];
+  },
+  mixDiv() {
+    const c = R18(2, 6), q = R18(2, 9), b = c * q, d = R18(2, 5), a = q * d + R18(1, 30);
+    const ans = a - q * d; return [`${a} - ${b} ÷ ${c} × ${d} = ?`, ans, [a - b / (c * d) | 0, (a - b) / c * d | 0, ans + d]];
+  },
+  divCount() { const n = pk18([12, 16, 18, 20, 24, 28, 30, 36, 40, 15]); let k = 0; for (let i = 1; i <= n; i++) if (n % i === 0) k++; return [`${n}의 약수는 모두 몇 개일까요?`, `${k}개`, [`${k - 1}개`, `${k + 1}개`, `${k + 2}개`]]; },
+  gcd() { const [x, y] = pk18([[2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [3, 7], [5, 6]]), k = R18(2, 9); return [`${jo18(k * x, '과', '와')} ${k * y}의 최대공약수는?`, k, [k * x, k * y, k * 2 === k * x ? k + 1 : k * 2, 1]]; },
+  lcm() { const [a, b] = pk18([[4, 6], [6, 8], [3, 5], [4, 10], [6, 9], [8, 12], [5, 10], [3, 4], [6, 15]]), l = lcm18(a, b); return [`${jo18(a, '과', '와')} ${b}의 최소공배수는?`, l, [a * b === l ? l * 2 : a * b, gcd18(a, b), l + a]]; },
+  rule() {
+    const k = R18(2, 9), mul = Math.random() < 0.6, x = R18(6, 12), f = t => mul ? t * k : t + k;
+    return [`□가 1, 2, 3일 때 ○는 ${f(1)}, ${f(2)}, ${f(3)}입니다. □가 ${x}이면 ○는?`, f(x), [mul ? x + k : x * k, f(x) + 1, f(x) - k]];
+  },
+  reduce() {
+    const [n, d] = pk18([[1, 2], [2, 3], [3, 4], [2, 5], [3, 5], [4, 5], [5, 6], [3, 7], [5, 8], [7, 9]]), k = R18(2, 6);
+    return [`${jo18(`${n * k}/${d * k}`, '을', '를')} 기약분수로 나타내면?`, `${n}/${d}`, [`${n}/${d * k}`, `${n * k}/${d}`.length < 6 && n * k < d ? `${n * k}/${d}` : `${n + 1}/${d + 1}`, `${d}/${n + d}`]];
+  },
+  common() { const [a, b] = pk18([[2, 3], [3, 4], [4, 6], [6, 8], [2, 5], [5, 6], [3, 8], [4, 10]]), l = lcm18(a, b); return [`분모 ${jo18(a, '과', '와')} ${jo18(b, '을', '를')} 통분할 때 가장 작은 공통분모는?`, l, [a * b === l ? l * 2 : a * b, a + b, l + a]]; },
+  compare() {
+    let a, b, c, d; do { b = R18(3, 9); d = R18(3, 9); a = R18(1, b - 1); c = R18(1, d - 1); } while (a * d === b * c || b === d);
+    const big = a * d > b * c ? `${a}/${b}` : `${c}/${d}`; return [`${jo18(`${a}/${b}`, '과', '와')} ${c}/${d} 중 더 큰 수는?`, big, [big === `${a}/${b}` ? `${c}/${d}` : `${a}/${b}`, '둘이 같다']];
+  },
+  fadd() {
+    let b, d; do { b = pk18([2, 3, 4, 5, 6, 8, 10, 12]); d = pk18([2, 3, 4, 5, 6, 8, 10, 12]); } while (b === d);
+    const a = R18(1, b - 1), c = R18(1, d - 1), sub = Math.random() < 0.45 && a * d > c * b;
+    const N = sub ? a * d - c * b : a * d + c * b, D = b * d, ans = fr18(N, D);
+    return [`${a}/${b} ${sub ? '-' : '+'} ${c}/${d} = ?`, ans, [`${sub ? Math.abs(a - c) : a + c}/${sub ? Math.abs(b - d) || b : b + d}`, fr18(N + 1, D), fr18(N + D, D * 2) === ans ? fr18(N + 2, D) : fr18(N + D, D * 2)]];
+  },
+  area() {
+    const t = R18(0, 5), a = R18(3, 15), b = R18(2, 12), hh = R18(2, 10);
+    if (t === 0) return [`가로 ${a}cm, 세로 ${b}cm인 직사각형의 넓이는?`, `${a * b}cm²`, [`${2 * (a + b)}cm²`, `${a * b + a}cm²`, `${a + b}cm²`]];
+    if (t === 1) return [`한 변이 ${a}cm인 정사각형의 둘레는?`, `${4 * a}cm`, [`${a * a}cm`, `${2 * a}cm`, `${4 * a + 4}cm`]];
+    if (t === 2) { const B = a % 2 ? a + 1 : a; return [`밑변 ${B}cm, 높이 ${hh}cm인 삼각형의 넓이는?`, `${B * hh / 2}cm²`, [`${B * hh}cm²`, `${B + hh}cm²`, `${B * hh / 2 + hh}cm²`]]; }
+    if (t === 3) return [`밑변 ${a}cm, 높이 ${hh}cm인 평행사변형의 넓이는?`, `${a * hh}cm²`, [`${a * hh / 2}cm²`, `${2 * (a + hh)}cm²`, `${a * hh + a}cm²`]];
+    if (t === 4) { let x = R18(2, 9), y = R18(x + 1, 14); if ((x + y) * hh % 2) y++; return [`윗변 ${x}cm, 아랫변 ${y}cm, 높이 ${hh}cm인 사다리꼴의 넓이는?`, `${(x + y) * hh / 2}cm²`, [`${(x + y) * hh}cm²`, `${x * y * hh / 2 | 0}cm²`, `${(x + y) * hh / 2 + hh}cm²`]]; }
+    const p = R18(2, 8) * 2, q = R18(3, 12); return [`두 대각선이 ${p}cm, ${q}cm인 마름모의 넓이는?`, `${p * q / 2}cm²`, [`${p * q}cm²`, `${p + q}cm²`, `${p * q / 2 + 2}cm²`]];
+  },
+  round() {
+    let n; do { n = R18(1000, 9999); } while (n % 100 === 0);
+    const up = Math.ceil(n / 100) * 100, down = Math.floor(n / 100) * 100, rd = Math.round(n / 100) * 100, k = R18(0, 2);
+    const nm = ['올림', '버림', '반올림'][k], ans = [up, down, rd][k], alt = [up, down, rd, Math.round(n / 1000) * 1000, Math.round(n / 10) * 10];
+    return [`${jo18(n.toLocaleString('ko-KR'), '을', '를')} ${nm}하여 백의 자리까지 나타내면?`, ans, alt.filter(v => v !== ans)];
+  },
+  range() {
+    const a = R18(10, 40), b = a + R18(5, 9), k = R18(0, 1);
+    const [nm, inn, outs] = k ? [`${a} 이상 ${b} 미만`, R18(a, b - 1), [b, a - 1, b + 1]] : [`${a} 초과 ${b} 이하`, R18(a + 1, b), [a, b + 1, a - 1]];
+    return [`${nm}인 수는 어느 것일까요?`, inn, outs];
+  },
+  fmul() {
+    const t = R18(0, 2), b = R18(2, 9), a = R18(1, b - 1), n = R18(2, 12), d = R18(2, 9), c = R18(1, d - 1);
+    if (t === 0) return [`${a}/${b} × ${n} = ?`, fr18(a * n, b), [fr18(a * n, b * n), fr18(a, b * n), fr18(a * n + 1, b)]];
+    if (t === 1) return [`${n} × ${a}/${b} = ?`, fr18(a * n, b), [fr18(n, a * b), fr18(a + n, b), fr18(a * n + b, b)]];
+    return [`${a}/${b} × ${c}/${d} = ?`, fr18(a * c, b * d), [fr18(a * d, b * c), `${a + c}/${b + d}`, fr18(a * c + 1, b * d)]];
+  },
+  dmul() {
+    const t = R18(0, 2);
+    if (t === 0) { const x = R18(11, 99), n = R18(2, 9); return [`${dc18(x, 1)} × ${n} = ?`, dc18(x * n, 1), [dc18(x * n, 2), dc18(x * n, 0), dc18(x * n + 10, 1)]]; }
+    if (t === 1) { const x = R18(2, 9), y = R18(2, 9); return [`0.${x} × 0.${y} = ?`, dc18(x * y, 2), [dc18(x * y, 1), dc18(x * y, 3), dc18(x * y + 1, 2)]]; }
+    const n = R18(2, 15), y = R18(11, 39); return [`${n} × ${dc18(y, 1)} = ?`, dc18(n * y, 1), [dc18(n * y, 2), dc18(n * y, 0), dc18(n * y + 10, 1)]];
+  },
+  box() {
+    const L = [['직육면체의 면은 모두 몇 개일까요?', '6개', ['8개', '12개', '4개']], ['직육면체의 모서리는 모두 몇 개일까요?', '12개', ['8개', '6개', '10개']], ['직육면체의 꼭짓점은 모두 몇 개일까요?', '8개', ['6개', '12개', '4개']],
+      ['직육면체에서 서로 평행한 면은 모두 몇 쌍일까요?', '3쌍', ['2쌍', '4쌍', '6쌍']], ['직육면체에서 한 면과 수직인 면은 몇 개일까요?', '4개', ['2개', '3개', '5개']],
+      ['직육면체의 겨냥도에서 보이지 않는 모서리는 몇 개일까요?', '3개', ['4개', '2개', '9개']], ['직육면체의 겨냥도에서 보이는 면은 몇 개일까요?', '3개', ['2개', '4개', '6개']],
+      ['정사각형 6개로 둘러싸인 도형은?', '정육면체', ['직사각형', '삼각기둥', '원기둥']]];
+    if (Math.random() < 0.4) { const a = R18(2, 12); return [`한 모서리가 ${a}cm인 정육면체의 모든 모서리 길이의 합은?`, `${a * 12}cm`, [`${a * 6}cm`, `${a * 8}cm`, `${a * a * 6}cm`]]; }
+    if (Math.random() < 0.3) { const a = R18(2, 9), b = R18(2, 9), c = R18(2, 9); return [`가로 ${a}cm, 세로 ${b}cm, 높이 ${c}cm인 직육면체의 모든 모서리 길이의 합은?`, `${4 * (a + b + c)}cm`, [`${a + b + c}cm`, `${2 * (a + b + c)}cm`, `${a * b * c}cm`]]; }
+    return pk18(L);
+  },
+  sym() {
+    return pk18([
+      ['모양과 크기가 같아서 포개면 완전히 겹치는 두 도형은?', '합동', ['평행', '대칭축']],
+      ['서로 합동인 두 도형에서 대응변의 길이는?', '같다', ['다르다', '두 배다']],
+      ['서로 합동인 두 도형에서 대응각의 크기는?', '같다', ['다르다', '합이 90도']],
+      ['선대칭도형을 대칭축으로 접으면?', '완전히 겹친다', ['겹치지 않는다', '반만 겹친다']],
+      ['점대칭도형을 대칭의 중심으로 몇 도 돌리면 처음과 겹칠까요?', '180도', ['90도', '45도']],
+      ['정사각형의 대칭축은 몇 개일까요?', '4개', ['2개', '1개']],
+      ['정삼각형의 대칭축은 몇 개일까요?', '3개', ['1개', '6개']],
+      ['정사각형이 아닌 직사각형의 대칭축은 몇 개일까요?', '2개', ['4개', '1개']],
+      ['원의 대칭축은 몇 개일까요?', '셀 수 없이 많다', ['1개', '4개']],
+      ['선대칭도형에서 대응점을 이은 선분과 대칭축은?', '수직으로 만난다', ['평행하다', '만나지 않는다']],
+      ['점대칭도형에서 대칭의 중심은 대응점을 이은 선분을?', '똑같이 둘로 나눈다', ['셋으로 나눈다', '나누지 않는다']],
+      ['다음 중 점대칭도형인 것은?', '평행사변형', ['정삼각형', '이등변삼각형']],
+      ['다음 중 선대칭도형인 것은?', '이등변삼각형', ['직사각형이 아닌 평행사변형', '모양이 다 다른 삼각형']]
+    ]);
+  },
+  avg() {
+    const m = R18(5, 40), x = R18(1, 4), y = R18(1, 4), L = sh18([m + x, m - x, m + y, m - y]);
+    return [`${L.join(', ')}의 평균은?`, m, [m + 1, m - 1, m * 4]];
+  },
+  chance() {
+    return pk18([
+      ['주사위를 굴려 7이 나올 가능성은?', '불가능하다', ['반반이다', '확실하다']],
+      ['동전을 던져 그림 면이 나올 가능성은?', '반반이다', ['불가능하다', '확실하다']],
+      ['내일 아침 해가 동쪽에서 뜰 가능성은?', '확실하다', ['반반이다', '불가능하다']],
+      ['빨간 공만 든 주머니에서 빨간 공을 꺼낼 가능성은?', '확실하다', ['반반이다', '불가능하다']],
+      ['주사위를 굴려 짝수가 나올 가능성을 수로 나타내면?', '1/2', ['1', '0']],
+      ['흰 공만 든 주머니에서 검은 공을 꺼낼 가능성을 수로 나타내면?', '0', ['1/2', '1']],
+      ['1부터 6까지 주사위를 굴려 6 이하가 나올 가능성을 수로 나타내면?', '1', ['1/2', '0']]
+    ]);
+  }
+};
+const MQ_LIST = Object.keys(MQ);
+// 영어 낱말 [영어, 뜻, 갈래]
+const EW = (() => {
+  const T = {
+    학교: 'school 학교|teacher 선생님|student 학생|classroom 교실|library 도서관|book 책|pencil 연필|eraser 지우개|desk 책상|chair 의자|bag 가방|notebook 공책|ruler 자|homework 숙제|math 수학|science 과학|music 음악|art 미술',
+    사람: 'mother 엄마|father 아빠|grandmother 할머니|grandfather 할아버지|friend 친구|baby 아기|doctor 의사|nurse 간호사|farmer 농부|police officer 경찰관|firefighter 소방관|singer 가수|pilot 비행기 조종사|scientist 과학자|writer 작가|cook 요리사|vet 수의사|dancer 무용가',
+    음식: 'apple 사과|banana 바나나|grape 포도|strawberry 딸기|watermelon 수박|bread 빵|milk 우유|water 물|juice 주스|rice 쌀·밥|egg 달걀|pizza 피자|salad 샐러드|cake 케이크|cookie 쿠키|carrot 당근|potato 감자|tomato 토마토|onion 양파|corn 옥수수|noodles 국수|sandwich 샌드위치',
+    동물: 'dog 개|cat 고양이|bird 새|horse 말|cow 소|pig 돼지|sheep 양|rabbit 토끼|tiger 호랑이|lion 사자|bear 곰|monkey 원숭이|elephant 코끼리|duck 오리|frog 개구리|snake 뱀|chicken 닭|fish 물고기',
+    장소: 'park 공원|hospital 병원|bank 은행|post office 우체국|museum 박물관|zoo 동물원|market 시장|store 가게|restaurant 식당|bus stop 버스 정류장|station 역|bakery 빵집|theater 극장|library 도서관|playground 놀이터|farm 농장',
+    날씨: 'sunny 맑은|rainy 비가 오는|cloudy 흐린|snowy 눈이 오는|windy 바람이 부는|hot 더운|cold 추운|warm 따뜻한|cool 시원한|spring 봄|summer 여름|fall 가을|winter 겨울',
+    몸: 'head 머리|eye 눈|nose 코|mouth 입|ear 귀|hand 손|foot 발|arm 팔|leg 다리|headache 두통|stomachache 배앓이|fever 열|toothache 치통',
+    기분: 'happy 행복한|sad 슬픈|angry 화난|tired 피곤한|hungry 배고픈|thirsty 목마른|sleepy 졸린|scared 무서운|excited 신이 난|bored 지루한',
+    동작: 'run 달리다|swim 수영하다|jump 뛰어오르다|dance 춤추다|sing 노래하다|read 읽다|write 쓰다|draw 그리다|study 공부하다|clean 청소하다|wash 씻다|sleep 자다|eat 먹다|drink 마시다|ride 타다|walk 걷다|fly 날다|climb 오르다|help 돕다|open 열다|close 닫다|buy 사다|sell 팔다|watch 보다|listen 듣다',
+    때: 'Monday 월요일|Tuesday 화요일|Wednesday 수요일|Thursday 목요일|Friday 금요일|Saturday 토요일|Sunday 일요일|morning 아침|afternoon 오후|evening 저녁|night 밤|today 오늘|tomorrow 내일|yesterday 어제|weekend 주말|January 1월|March 3월|May 5월|July 7월|October 10월|December 12월',
+    수: 'eleven 11|twelve 12|thirteen 13|fifteen 15|twenty 20|thirty 30|forty 40|fifty 50|hundred 100|first 첫 번째|second 두 번째|third 세 번째',
+    운동: 'soccer 축구|baseball 야구|basketball 농구|tennis 테니스|badminton 배드민턴|piano 피아노|guitar 기타|camping 캠핑|hiking 산 오르기|swimming 수영',
+    물건: 'computer 컴퓨터|phone 전화기|cap 야구 모자|hat 모자|shoes 신발|socks 양말|shirt 셔츠|pants 바지|jacket 재킷|umbrella 우산|ball 공|clock 시계|window 창문|door 문|bed 침대|bike 자전거|bus 버스|car 자동차|train 기차|ship 배|airplane 비행기',
+    꾸밈: 'big 큰|small 작은|tall 키가 큰|short 짧은|long 긴|fast 빠른|slow 느린|new 새로운|old 오래된|beautiful 아름다운|kind 친절한|strong 힘센|red 빨간색|blue 파란색|yellow 노란색|green 초록색|black 검은색|white 흰색|purple 보라색|brown 갈색'
+  };
+  const out = [];
+  for (const [g, s] of Object.entries(T)) for (const it of s.split('|')) { const k = it.search(/ [가-힣0-9]/); out.push([it.slice(0, k), it.slice(k + 1), g]); }
+  return out;
+})();
+// 표현 [상황(뜻), 영어]
+const EX = [
+  ['이름을 물을 때', "What's your name?"], ['어디에서 왔는지 물을 때', 'Where are you from?'], ['나이를 물을 때', 'How old are you?'], ['안부를 물을 때', 'How are you?'],
+  ['고마울 때', 'Thank you.'], ['미안할 때', "I'm sorry."], ['헤어질 때', 'See you later.'], ['무엇을 하고 있는지 물을 때', 'What are you doing?'],
+  ['어디가 아픈지 물을 때', "What's wrong?"], ['값을 물을 때', 'How much is it?'], ['몇 시인지 물을 때', 'What time is it?'], ['날씨를 물을 때', "How's the weather?"],
+  ['생일을 물을 때', 'When is your birthday?'], ['장래 희망을 물을 때', 'What do you want to be?'], ['좋아하는 과목을 물을 때', 'What subject do you like?'], ['들어가도 되는지 물을 때', 'May I come in?'],
+  ['같이 축구하자고 할 때', "Let's play soccer."], ['누구 모자인지 물을 때', 'Whose cap is this?'], ['우체국이 어디인지 물을 때', 'Where is the post office?'], ['수영할 수 있는지 물을 때', 'Can you swim?'],
+  ['주말에 무엇을 했는지 물을 때', 'What did you do last weekend?'], ['몇 시에 일어나는지 물을 때', 'What time do you get up?'], ['도와줄지 물을 때', 'Can I help you?'], ['칭찬할 때', 'Good job!'],
+  ['축하할 때', 'Congratulations!'], ['조심하라고 할 때', 'Be careful!'], ['어느 것이 더 큰지 물을 때', 'Which is bigger?'], ['좋아하는 음식을 물을 때', 'What food do you like?'],
+  ['그 사람의 직업을 물을 때', 'What does he do?'], ['학교에 어떻게 오는지 물을 때', 'How do you go to school?'], ['나도 그렇다고 할 때', 'Me, too.'], ['좋다고 대답할 때', 'Sounds good.'],
+  ['배가 고플 때', "I'm hungry."], ['머리가 아플 때', 'I have a headache.'], ['파티에 올 수 있는지 물을 때', 'Can you come to my party?'], ['쭉 가라고 길을 알려 줄 때', 'Go straight.'],
+  ['오른쪽으로 돌라고 할 때', 'Turn right.'], ['방학에 무엇을 할지 물을 때', 'What will you do this vacation?'], ['어제 무엇을 했는지 물을 때', 'What did you do yesterday?'], ['무엇을 잃어버렸는지 물을 때', 'What did you lose?'],
+  ['얼마나 자주 운동하는지 물을 때', 'How often do you exercise?'], ['세 시에 만나자고 할 때', "Let's meet at three."], ['창문을 열어도 되는지 물을 때', 'Can I open the window?'], ['무엇을 원하는지 물을 때', 'What do you want?'],
+  ['이것이 무엇인지 물을 때', 'What is this?'], ['누구인지 물을 때', 'Who is he?'], ['키가 몇인지 물을 때', 'How tall are you?'], ['처음 만나 반가울 때', 'Nice to meet you.']
+];
+// 영어 소리(크롬북 내장 음성)
+function say18(t) { try { if (!t || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.85; speechSynthesis.speak(u); } catch (e) { } }
+function engQ18() {
+  const t = Math.random();
+  if (t < 0.62) {
+    const w = pk18(EW), same = EW.filter(x => x[2] === w[2] && x[0] !== w[0] && x[1] !== w[1]), pool = same.length >= 3 ? same : EW.filter(x => x[0] !== w[0] && x[1] !== w[1]);
+    const ds = sh18(pool).slice(0, 2), k = t < 0.25 ? 0 : t < 0.47 ? 1 : 2;
+    if (k === 0) return { s: '영어', q: `「${w[0]}」의 뜻은?`, a: w[1], opts: sh18([w[1], ...ds.map(x => x[1])]), say: w[0] };
+    if (k === 1) return { s: '영어', q: `「${w[1]}」${pj18(w[1], '을', '를')} 영어로?`, a: w[0], opts: sh18([w[0], ...ds.map(x => x[0])]), say: null, sayAfter: w[0] };
+    return { s: '영어', q: '들리는 낱말은?', a: w[0], opts: sh18([w[0], ...ds.map(x => x[0])]), say: w[0], listen: true };
+  }
+  const e = pk18(EX), ds = sh18(EX.filter(x => x !== e)).slice(0, 2);
+  if (t < 0.84) return { s: '영어', q: `${e[0]} 하는 말은?`, a: e[1], opts: sh18([e[1], ...ds.map(x => x[1])]), say: null, sayAfter: e[1] };
+  return { s: '영어', q: `「${e[1]}」 어떤 때 하는 말일까요?`, a: e[0], opts: sh18([e[0], ...ds.map(x => x[0])]), say: e[1] };
+}
+function mathQ18(key) {
+  const [q, a, ws] = MQ[key || pk18(MQ_LIST)]();
+  return { s: '수학', q, a: String(a), opts: opts18(a, ws) };
+}
+// 문제 하나 만들기: 'mix' | 'math' | 'eng'
+function bank18(subj) {
+  const s = subj === 'math' ? 'm' : subj === 'eng' ? 'e' : Math.random() < 0.5 ? 'm' : 'e';
+  let Q; for (let k = 0; k < 6; k++) { Q = s === 'm' ? mathQ18() : engQ18(); if (Q.opts.length >= 3 && new Set(Q.opts).size === Q.opts.length && Q.opts.includes(Q.a)) break; }
+  const nf = v => /^\d{4,}$/.test(String(v)) ? (+v).toLocaleString('ko-KR') : String(v);   // 큰 수는 쉼표
+  Q.opts = Q.opts.map(nf); Q.a = nf(Q.a);
+  return Q;
+}
+
+/* ---------- 연속 정답 · 정답왕 ---------- */
+function stat18() { const P = G.P; P.q18 = P.q18 || { ok: 0, n: 0, st: 0, best: 0 }; return P.q18; }
+function tally18(ok) {
+  const s = stat18(); s.n++;
+  if (!ok) { s.st = 0; return null; }
+  s.ok++; s.st++; s.best = Math.max(s.best, s.st);
+  if (typeof misAdd === 'function') misAdd('quiz');
+  if (s.st % 10 === 0) { giveIncome(60, `${s.st}문제 연속 정답`); pushFeed(`${G.nick}님 ${s.st}문제 연속 정답!`); return `${s.st}연속! +60냥`; }
+  if (s.st % 5 === 0) { giveIncome(20, '5문제 연속 정답'); return `${s.st}연속! +20냥`; }
+  if (s.st % 3 === 0) { addItem('fert', 1, true); return `${s.st}연속! 웃거름 +1`; }
+  return null;
+}
+RANKS.push({ k: 'quiz18', name: '정답왕', v: P => P?.q18?.ok || 0, f: v => v + '문제' });
+
+/* ---------- 문제 창 ---------- */
+// o: { title, subj, n(문제 수, 0이면 계속), make()(직접 만든 문제), each(ok, Q) → 덧붙일 말, end(ok, n), back() }
+function quiz18(o) {
+  G.q18 = { o, i: 0, ok: 0, cur: o.make ? o.make() : bank18(o.subj), last: null, lock: 0, msgs: [] };
+  openPanel('q18', o.title, renderQ18);
+  if (G.q18.cur.say && !G.q18.cur.sayAfter) setTimeout(() => say18(G.q18?.cur?.say), 250);
+}
+function renderQ18(b) {
+  const st = G.q18; if (!st) return;
+  const o = st.o, s = stat18();
+  if (st.done) {
+    b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, st.endTitle || `${st.i}문제 중 ${st.ok}문제 맞힘`), st.endSub ? h('div', { class: 'mgq' }, st.endSub) : null,
+      h('div', { class: 'btns' }, btn('확인', () => { const bk = o.back; G.q18 = null; if (bk) bk(); else closePanel(); }, 'green'))));
+    return;
+  }
+  const Q = st.cur;
+  const head = h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s), o.n > 1 ? h('span', { class: 'chip' }, `${st.i + 1} / ${o.n}`) : null, s.st >= 2 ? h('span', { class: 'chip r' }, `연속 ${s.st}`) : null);
+  const box = h('div', { class: 'mg' }, head, h('div', { class: 'gwq q18q' }, Q.q));
+  if (Q.say) box.append(h('div', { class: 'btns' }, btn(Q.listen ? '다시 듣기' : '듣기', () => say18(Q.say), 'sm')));
+  if (st.last) box.append(h('div', { class: 'mgres', style: st.lastOk ? 'color:#3f6b3a' : 'color:#a3262a' }, st.last));
+  else box.append(h('div', { class: 'btns q18o' }, ...Q.opts.map(v => btn(v, () => pickQ18(v), 'gold'))));
+  if (!o.n && !st.last) box.append(h('div', { class: 'btns', style: 'margin-top:4px' }, btn('그만하기', () => endQ18(), 'sm')));
+  b.append(box);
+}
+function pickQ18(v) {
+  const st = G.q18; if (!st || st.lock || st.done) return; st.lock = 1;
+  const Q = st.cur, ok = v === Q.a; if (ok) st.ok++;
+  const extra = [tally18(ok), st.o.each ? st.o.each(ok, Q) : null].filter(Boolean).join(' · ');
+  st.lastOk = ok; st.last = (ok ? '맞았어요!' : `정답: ${Q.a}`) + (extra ? ` · ${extra}` : '');
+  sfx(ok ? 'good' : 'bad'); if (Q.sayAfter) say18(Q.sayAfter);
+  save(true); refreshPanel();
+  setTimeout(() => {
+    if (G.q18 !== st) return;
+    st.lock = 0; st.i++; st.last = null;
+    if (st.o.n && st.i >= st.o.n) return endQ18();
+    st.cur = st.o.make ? st.o.make() : bank18(st.o.subj);
+    if (G.modal === 'q18') { refreshPanel(); if (st.cur.say && !st.cur.sayAfter) setTimeout(() => say18(st.cur.say), 200); }
+  }, ok ? 900 : 1700);
+}
+function endQ18() {
+  const st = G.q18; if (!st || st.done) return;
+  const r = st.o.end ? st.o.end(st.ok, st.i) : null;
+  if (r === 'close') { const bk = st.o.back; G.q18 = null; if (bk) bk(); else closePanel(); return; }
+  st.done = true; if (r) { st.endTitle = r.title; st.endSub = r.sub; }
+  if (G.modal === 'q18') refreshPanel();
+}
+
+/* ---------- 우리 집 공부 상: 언제든, 맞히면 공부 점수 · 두 문제마다 웃거름 ---------- */
+const DESK_HAK = 20, DESK_FERT = 10;   // 게임 하루에 공부 점수 20점, 웃거름 10개까지
+function openDesk() {
+  const P = G.P, d = dayOf(G.T); P.dk18 = P.dk18 && P.dk18.d === d ? P.dk18 : { d, hak: 0, f: 0, ok: 0 };
+  quiz18({
+    title: '공부 상', subj: 'mix', n: 0,
+    each(ok) {
+      if (!ok) return null; const k = P.dk18, g = typeof G16 === 'function' ? G16() : null; const out = [];
+      k.ok++;
+      if (g && k.hak < DESK_HAK) { g.hak += 1; k.hak++; out.push('공부 +1'); }
+      if (k.ok % 2 === 0 && k.f < DESK_FERT) { addItem('fert', 1, true); k.f++; out.push('웃거름 +1'); }
+      return out.join(' · ');
+    },
+    end(ok, n) { return { title: `${n}문제 중 ${ok}문제 맞힘`, sub: `오늘 웃거름 ${P.dk18.f}/${DESK_FERT} · 공부 점수 ${P.dk18.hak}/${DESK_HAK}` }; },
+    back: () => openHouse()
+  });
+}
+
+/* ---------- 수매상 흥정: 수학 한 문제, 맞히면 20% 더 ---------- */
+function haggle18(id, n) {
+  if (!ITEMS[id]) return; n = Math.min(n, G.P.inv[id] || 0); if (n <= 0) return;
+  const p = ITEMS[id].lux ? luxPrice(id) : priceOf(id), name = ITEMS[id].name;
+  quiz18({
+    title: '흥정', n: 1,
+    make() {
+      if (Math.random() < 0.5 || p * 12 % 10) { const a = p * n; return { s: '수학', q: `${name} ${n}개를 한 개에 ${fmt(p)}냥씩 팔면 모두 몇 냥?`, a: fmt(a), opts: opts18(a, [a + p, a - p, p * (n + 1), a + 10]).map(v => fmt(+v)) }; }
+      const a = p * 12 / 10; return { s: '수학', q: `한 개에 ${fmt(p)}냥인 ${jo18(name, '을', '를')} 1.2배 값으로 팔면 한 개에 몇 냥?`, a: String(a), opts: opts18(a, [p + 12, p * 12, p + 1.2, a + 1]).map(String) };
+    },
+    end(ok) {
+      const before = G.P.money; sellTo(id, n); const got = G.P.money - before;
+      if (ok && got > 0) { const bonus = Math.floor(got * 0.2); giveIncome(bonus, '흥정 성공'); return { title: '흥정 성공!', sub: `${fmt(got)}냥 + 덤 ${fmt(bonus)}냥` }; }
+      return { title: '흥정 실패', sub: `제값 ${fmt(got)}냥만 받았어요` };
+    },
+    back: () => openMerchant()
+  });
+}
+
+/* ---------- 외국 상인: 영어 한 문제, 맞히면 20% 깎아 줌 ---------- */
+{ const bf = buyForeign; buyForeign = function (id, pr) {
+  const d = dayOf(G.T), luxDone = ITEMS[id]?.lux && (G.P.luxDay || {})[id] === d, seedOut = /^seed_/.test(id) && !foreignLeft(id);
+  if (luxDone || seedOut || G.P.money < Math.ceil(pr * 0.8)) return bf(id, pr);   // 못 사는 경우는 문제 없이 바로 알려 줌
+  quiz18({
+    title: '외국 상인과 흥정', subj: 'eng', n: 1,
+    end(ok) { const before = G.P.money; bf(id, ok ? Math.ceil(pr * 0.8) : pr); const paid = before - G.P.money;
+      return paid > 0 ? { title: ok ? 'Good! 20% 깎았어요' : '제값에 샀어요', sub: `${ITEMS[id].name} · ${fmt(paid)}냥` } : { title: '사지 못했어요', sub: '돈이 모자라거나 오늘은 다 팔렸어요' }; },
+    back: () => openForeign()
+  });
+}; }
+
+/* =========================================================
    13. 화면(HUD)
    ========================================================= */
 function toast(msg, type = '') {
@@ -8209,7 +8536,7 @@ function openMerchant() {
     const sell = h('div', { class: 'col' }, h('div', { class: 'stitle' }, '팔기'));
     const ids = Object.keys(G.P.inv).filter(k => ITEMS[k]?.sell && !ITEMS[k].buyer && G.P.inv[k] > 0);
     if (!ids.length) sell.append(h('div', { class: 'empty' }, '팔 물건이 없습니다'));
-    ids.forEach(id => sell.append(row(iconEl(id), nm(ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'))));
+    ids.forEach(id => sell.append(row(iconEl(id), nm(ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'), btn('흥정', () => haggle18(id, G.P.inv[id]), 'sm gold'))));
     buy.append(h('div', { class: 'stitle', style: 'margin-top:8px' }, '묘목'), ...treeShopRows());
     b.append(sec(`${sjName(G.T)} 곡식 시세`, marketGrid()), h('div', { class: 'cols' }, buy, sell));
   });
@@ -8266,7 +8593,7 @@ function openGwana() {
 function openHouse() {
   openPanel('house', '내 집', b => {
     const P = G.P, lv = P.houseLv;
-    b.append(h('div', { class: 'btns' }, btn('잠자기', () => { closePanel(); goSleep(); }, 'green', !canSleepNow()), btn('비밀 창고', () => openCellar()), btn('부엌·절구', () => openJang()), btn('마당 꾸미기', () => openYard())));
+    b.append(h('div', { class: 'btns' }, btn('공부 상', () => openDesk(), 'gold'), btn('잠자기', () => { closePanel(); goSleep(); }, 'green', !canSleepNow()), btn('비밀 창고', () => openCellar()), btn('부엌·절구', () => openJang()), btn('마당 꾸미기', () => openYard())));
     const s = sec(`${HOUSE_NAME[lv]} (Lv${lv})`, kv('신분', statusName(P)), kv('전정에 붙는 집 세금', fmt(lv * 100) + '냥'));
     if (lv < 4) {
       const req = HOUSE_UP[lv + 1], okM = P.money >= req.money, okT = has('material', req.mat);
@@ -8802,7 +9129,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215032831';
+const BUILD_ID = '1215091717';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
