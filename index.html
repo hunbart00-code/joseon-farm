@@ -197,7 +197,7 @@ body.touch #prompt .key{font-size:0}body.touch #prompt .key::after{content:'✋'
 .mbtn:hover{filter:brightness(1.15)}.mbtn.on{filter:brightness(1.25) drop-shadow(0 0 6px #ffd65a)}
 #studyBtn{right:14px;bottom:96px;width:58px;height:58px;background:none;border:none;box-shadow:none}
 body.touch #studyBtn{right:40px;bottom:330px;transform:scale(1.35);transform-origin:right bottom}
-.mi.q{pointer-events:auto;cursor:pointer}.mi.q:hover .mt2{color:#ffe7a6}
+.mi.q{pointer-events:auto;cursor:pointer}.btns.tgl{flex-wrap:wrap;gap:6px;justify-content:center}.mi.q:hover .mt2{color:#ffe7a6}
 
 
 /* 알림·안내·채팅·도구 칸·창 머리 */
@@ -307,7 +307,7 @@ body.uiimg .tile.dexoff{filter:saturate(.3)}
 .cols{display:flex;gap:20px}
 .cols>.col{width:370px;flex:none}
 .row{display:flex;align-items:center;gap:6px;height:42px;padding:0 8px;border-radius:8px;background:rgba(255,250,235,.55);margin-bottom:5px}
-.row .nm{flex:1;min-width:0;font:500 14px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm{flex:1;min-width:0;font:500 14px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .nm.nm2{white-space:normal;font-size:12.5px;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;max-height:2.4em}
 .row .pr{width:64px;flex:none;text-align:right;font:700 13px 'Noto Sans KR',sans-serif;white-space:nowrap;color:#6b4f2e}
 .row .ow{width:44px;flex:none;text-align:right;font:500 12px 'Noto Sans KR',sans-serif;white-space:nowrap;color:#5b4630}
 .row .nd{width:200px;flex:none;font:500 12px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#5b4630}
@@ -637,7 +637,7 @@ const CROPS = [
 const TIME_SCALE = 4;         // 현실 1초 = 게임 4분 (현실 6분 = 게임 1일)
 const WET_DUR = 800;          // (옛 값) 지금은 성장 단계마다 흙이 말라 다시 물을 줘야 함 — wetUntil 참고
 const HELP_PAY = 25;          // 품앗이 1회 보수
-const HELP_MAX = 6;           // 품앗이 하루 최대 횟수
+const HELP_MAX = 10;          // 품앗이 보수: 실제 하루 최대 횟수
 const TAX_DAYS = 4;           // 4일마다 세금(현실 약 24분)
 const PATROL_R = 58, PATROL_SPEED = 1.1;   // 아전 순찰로 반지름, 속도(m/게임분)
 const EOHSA_DUR = 3 * 1440;
@@ -1310,7 +1310,7 @@ class Avatar {
 const COLS = [];                         // 충돌체
 const INTER = [];                        // 상호작용 지점
 const PLOTS = [];                        // 구획(집 자리): 0~19는 둥글게, 20~24는 들어올 때 빈 땅을 찾아 집터를 정함
-const NPLOT = 25;
+const NPLOT = 26;   // 0~24 학생, 25 선생님
 const NODES = [];                        // 채집물
 const LANTERNS = [];
 const WORLD_R = 194, HOME_R = 80, LAND_MIN = 66, LAND_MAX = 150;
@@ -1966,6 +1966,7 @@ function normalizeP(P) {
   return P;
 }
 const TEACHER_KEY = 'n_오승헌';   // 교사 계정
+const TEACHER_PINH = 'vu14vx';     // 교사 PIN 확인값(12/14 지우기 전 계정과 같은 PIN)
 const statusName = P => P.teacher ? '훈장님' : P.yangban ? (rankOf(P)?.name || '양반') : P.houseLv >= 2 ? '평민' : '소작농';
 // 연장·기름은 가방 칸을 차지하지 않음
 const invCount = () => Object.entries(G.P.inv).reduce((a, [k, v]) => a + (ITEMS[k] && !ITEMS[k].noInv && ITEMS[k].kind !== 'tool' && k !== 'fuel' && k !== 'bait' ? v : 0), 0);
@@ -2145,7 +2146,7 @@ async function harvest(pi, tk, helper) {
   else { addItem(id, 1, true); sfx('coin'); G.P.harvestN = (G.P.harvestN || 0) + 1; misAdd('harvest'); farmXp(cropXp(crop)); basketBonus(id); burnFuel('sickle'); if (CROPS[crop].id === 'byeo' && Math.random() < 0.5) addItem('straw', 1, true); }
 }
 function payHelp(pd, why) {
-  const d = dayOf(G.T);
+  const d = misDate();   // 게임 하루(6분)가 아니라 실제 하루
   if (G.P.help.d !== d) G.P.help = { d, n: 0 };
   if (G.P.help.n >= HELP_MAX) { toast('오늘 품앗이 보수는 다 받았습니다'); return; }
   G.P.help.n++;
@@ -2546,6 +2547,8 @@ function stallLabel(i) {
 async function stallPut(i, id, q, price) {
   q = Math.floor(q); price = Math.floor(price);
   if (!id || !(q >= 1) || !(price >= 1) || !has(id, q)) { toast('수량과 가격을 확인하세요', 'bad'); return; }
+  const maxP = Math.max(30, Math.round((ITEMS[id]?.lux ? ITEMS[id].sell : (priceOf(id) || ITEMS[id]?.sell || 10)) * 3));
+  if (price > maxP) { toast(`한 개에 ${fmt(maxP)}냥까지 받을 수 있습니다`, 'bad'); return; }
   const slots = G.stalls['s' + i]?.slots || {}; let k = -1;
   for (let j = 0; j < 4; j++) if (!slots['s' + j]) { k = j; break; }
   if (k < 0) { toast('진열대가 가득 찼습니다', 'bad'); return; }
@@ -6882,7 +6885,7 @@ function renderRead(b) {
 }
 function pickRead(v) {
   const st = G.rd16, g = G16(); if (!st || st.res) return;
-  const bk = BOOKS.find(x => x.id === st.id), ok = v === st.q.a, n = ok ? bk.hak : Math.ceil(bk.hak / 2); tally18(ok); if (st.q.sayAfter) say18(st.q.sayAfter);
+  const bk = BOOKS.find(x => x.id === st.id), ok = v === st.q.a, n = ok ? bk.hak : Math.ceil(bk.hak / 2); tally18(ok, st.q); if (st.q.sayAfter) say18(st.q.sayAfter);
   g.rd[st.id] = dayOf(G.T); g.hak += n; st.res = { ok, n }; sfx(ok ? 'good' : 'bad'); save(true); if (ok && myRk() >= 0) addMerit(2); refreshPanel();
 }
 // 과거: 초시 → 복시 → 전시(게임 하루에 한 번), 급제 뒤에는 별시(하루 한 번 공적)
@@ -6921,7 +6924,7 @@ function renderExam(b) {
 function pickExam(v) {
   const st = G.ex16; if (!st || st.lock || st.i >= st.n) return; st.lock = 1;
   const Q = st.qs[st.i], ok = v === Q.a; st.res[st.i] = ok; if (ok) st.ok++;
-  const ex = tally18(ok); if (Q.sayAfter) say18(Q.sayAfter);
+  const ex = tally18(ok, Q); if (Q.sayAfter) say18(Q.sayAfter);
   sfx(ok ? 'good' : 'bad'); st.last = (ok ? '맞았소!' : `틀렸소. 답은 ${Q.a}`) + (ex ? ` · ${ex}` : ''); save(true); refreshPanel();
   setTimeout(() => {
     st.lock = 0; st.i++; st.last = null;
@@ -8038,23 +8041,51 @@ function mathQ18(key) {
   const [q, a, ws] = MQ[key || pk18(MQ_LIST)]();
   return { s: '수학', q, a: String(a), opts: opts18(a, ws) };
 }
+// 단원(선생님이 끌 수 있음): world.q18u.off = ['a1', 'el', …]
+const U18 = [
+  { k: 'a1', name: '5-1 혼합 계산', q: ['mix', 'mixDiv'] }, { k: 'a2', name: '5-1 약수와 배수', q: ['divCount', 'gcd', 'lcm'] },
+  { k: 'a3', name: '5-1 규칙과 대응', q: ['rule'] }, { k: 'a4', name: '5-1 약분과 통분', q: ['reduce', 'common', 'compare'] },
+  { k: 'a5', name: '5-1 분수 덧셈·뺄셈', q: ['fadd'] }, { k: 'a6', name: '5-1 다각형 넓이', q: ['area'] },
+  { k: 'b1', name: '5-2 수의 범위·어림', q: ['round', 'range'] }, { k: 'b2', name: '5-2 분수의 곱셈', q: ['fmul'] },
+  { k: 'b3', name: '5-2 합동과 대칭', q: ['sym'] }, { k: 'b4', name: '5-2 소수의 곱셈', q: ['dmul'] },
+  { k: 'b5', name: '5-2 직육면체', q: ['box'] }, { k: 'b6', name: '5-2 평균과 가능성', q: ['avg', 'chance'] }
+];
+const E18 = [{ k: 'ew', name: '영어 낱말' }, { k: 'ex', name: '영어 표현' }, { k: 'el', name: '영어 듣기' }];
+const off18 = () => { const o = G.world?.q18u?.off; return Array.isArray(o) ? o : []; };
+const mathKeys18 = () => { const off = off18(); return U18.filter(u => !off.includes(u.k)).flatMap(u => u.q); };
+const engKinds18 = () => { const off = off18(); return E18.filter(e => !off.includes(e.k)).map(e => e.k); };
+function engQ18Of(kinds) {
+  for (let t = 0; t < 20; t++) { const Q = engQ18(); const k = Q.listen ? 'el' : EX.some(e => e[0] === Q.a || e[1] === Q.a) ? 'ex' : 'ew'; if (kinds.includes(k)) return Q; }
+  return engQ18();
+}
 // 문제 하나 만들기: 'mix' | 'math' | 'eng'
 function bank18(subj) {
-  const s = subj === 'math' ? 'm' : subj === 'eng' ? 'e' : Math.random() < 0.5 ? 'm' : 'e';
-  let Q; for (let k = 0; k < 6; k++) { Q = s === 'm' ? mathQ18() : engQ18(); if (Q.opts.length >= 3 && new Set(Q.opts).size === Q.opts.length && Q.opts.includes(Q.a)) break; }
+  const mk = mathKeys18(), ek = engKinds18();
+  let s = subj === 'math' ? 'm' : subj === 'eng' ? 'e' : Math.random() < 0.5 ? 'm' : 'e';
+  if (s === 'm' && !mk.length && ek.length && subj !== 'math') s = 'e';
+  if (s === 'e' && !ek.length && mk.length && subj !== 'eng') s = 'm';
+  const wr = (G.P?.q18?.wr || []).filter(x => x && x.s === (s === 'm' ? '수학' : '영어'));
+  if (wr.length && Math.random() < 0.3) { const W = pk18(wr); return Object.assign({}, W, { opts: sh18(W.opts.slice()), re: 1 }); }   // 틀렸던 문제 다시
+  let Q; for (let k = 0; k < 6; k++) { Q = s === 'm' ? mathQ18(mk.length ? pk18(mk) : null) : engQ18Of(ek.length ? ek : ['ew', 'ex', 'el']); if (Q.opts.length >= 3 && new Set(Q.opts).size === Q.opts.length && Q.opts.includes(Q.a)) break; }
   const nf = v => /^\d{4,}$/.test(String(v)) ? (+v).toLocaleString('ko-KR') : String(v);   // 큰 수는 쉼표
   Q.opts = Q.opts.map(nf); Q.a = nf(Q.a);
   return Q;
 }
 
-/* ---------- 연속 정답 · 정답왕 ---------- */
+/* ---------- 연속 정답 · 정답왕 · 틀린 문제 ---------- */
 function stat18() { const P = G.P; P.q18 = P.q18 || { ok: 0, n: 0, st: 0, best: 0 }; return P.q18; }
-function tally18(ok) {
+const qid18 = Q => Q.q + '|' + Q.a;
+function tally18(ok, Q) {
   const s = stat18(); s.n++;
   try {   // 날짜별 기록(선생님 화면에서 봄): days['2026-12-15'] = [푼 수, 맞힌 수], 최근 14일
     const d = misDate(); s.days = s.days || {}; const r = s.days[d] = s.days[d] || [0, 0]; r[0]++; if (ok) r[1]++;
     const ks = Object.keys(s.days).sort(); while (ks.length > 14) delete s.days[ks.shift()];
   } catch (e) { }
+  if (Q && Q.q) {   // 틀린 문제는 모아 두었다가 다시 냄, 맞히면 뺌
+    s.wr = Array.isArray(s.wr) ? s.wr : []; const id = qid18(Q), at = s.wr.findIndex(x => x && qid18(x) === id);
+    if (!ok && at < 0) { s.wr.push({ s: Q.s, q: Q.q, a: Q.a, opts: Q.opts.slice(), say: Q.say || null, listen: Q.listen ? 1 : 0, sayAfter: Q.sayAfter || null }); if (s.wr.length > 30) s.wr.shift(); }
+    if (ok && at >= 0) s.wr.splice(at, 1);
+  }
   if (!ok) { s.st = 0; return null; }
   s.ok++; s.st++; s.best = Math.max(s.best, s.st);
   if (typeof misAdd === 'function') misAdd('quiz');
@@ -8064,13 +8095,29 @@ function tally18(ok) {
   return null;
 }
 RANKS.push({ k: 'quiz18', name: '정답왕', v: P => P?.q18?.ok || 0, f: v => v + '문제' });
+RANKS.push({ k: 'quizDay', name: '오늘 정답', v: P => (P?.q18?.days?.[misDate()] || [0, 0])[1], f: v => v + '문제' });
 
 /* ---------- 문제 창 ---------- */
-// o: { title, subj, n(문제 수, 0이면 계속), make()(직접 만든 문제), each(ok, Q) → 덧붙일 말, end(ok, n), back() }
+// o: { title, subj, n(문제 수, 0이면 계속), key(안 푼 문제를 기억할 이름), make(i)(직접 만든 문제), each(ok, Q) → 덧붙일 말, end(ok, n), back() }
+// 안 푼 문제는 창을 닫았다 열어도 그대로(골라 풀기 막기), 틀린 뒤 쉬는 시간도 기억
+function next18(o, i) {
+  const s = stat18(); s.pend = s.pend || {};
+  if (o.key && s.pend[o.key]) return s.pend[o.key];
+  const Q = o.make ? (o.make(i) || bank18(o.subj)) : bank18(o.subj);
+  if (o.key) s.pend[o.key] = Q;
+  return Q;
+}
 function quiz18(o) {
-  G.q18 = { o, i: 0, ok: 0, cur: o.make ? o.make() : bank18(o.subj), last: null, lock: 0, msgs: [] };
+  G.q18 = { o, i: 0, ok: 0, cur: next18(o, 0), last: null, lock: 0, msgs: [] };
+  save(true);
   openPanel('q18', o.title, renderQ18);
+  wait18();
   if (G.q18.cur.say && !G.q18.cur.sayAfter) setTimeout(() => say18(G.q18?.cur?.say), 250);
+}
+function wait18() {   // 쉬는 시간이 남았으면 끝날 때 다시 그림
+  const left = (stat18().lk || 0) - Date.now(); if (left <= 0) return;
+  clearTimeout(wait18.t); wait18.t = setTimeout(() => { if (G.modal === 'q18') refreshPanel(); }, left + 30);
+  clearInterval(wait18.iv); wait18.iv = setInterval(() => { if (G.modal !== 'q18' || Date.now() > (stat18().lk || 0)) { clearInterval(wait18.iv); return; } refreshPanel(); }, 1000);
 }
 function renderQ18(b) {
   const st = G.q18; if (!st) return;
@@ -8080,19 +8127,26 @@ function renderQ18(b) {
       h('div', { class: 'btns' }, btn('확인', () => { const bk = o.back; G.q18 = null; if (bk) bk(); else closePanel(); }, 'green'))));
     return;
   }
-  const Q = st.cur;
-  const head = h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s), o.n > 1 ? h('span', { class: 'chip' }, `${st.i + 1} / ${o.n}`) : null, s.st >= 2 ? h('span', { class: 'chip r' }, `연속 ${s.st}`) : null);
+  const Q = st.cur, rest = Math.ceil(((s.lk || 0) - Date.now()) / 1000);
+  const head = h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s), Q.re ? h('span', { class: 'chip off' }, '복습') : null, o.n > 1 ? h('span', { class: 'chip' }, `${st.i + 1} / ${o.n}`) : null, s.st >= 2 ? h('span', { class: 'chip r' }, `연속 ${s.st}`) : null);
   const box = h('div', { class: 'mg' }, head, h('div', { class: 'gwq q18q' }, Q.q));
   if (Q.say) box.append(h('div', { class: 'btns' }, btn(Q.listen ? '다시 듣기' : '듣기', () => say18(Q.say), 'sm')));
   if (st.last) box.append(h('div', { class: 'mgres', style: st.lastOk ? 'color:#3f6b3a' : 'color:#a3262a' }, st.last));
-  else box.append(h('div', { class: 'btns q18o' }, ...Q.opts.map(v => btn(v, () => pickQ18(v), 'gold'))));
+  else {
+    box.append(h('div', { class: 'btns q18o' }, ...Q.opts.map(v => btn(v, () => pickQ18(v), 'gold', rest > 0))));
+    if (rest > 0) box.append(h('div', { class: 'mgres', style: 'color:#a3262a' }, `${rest}초 뒤에 풀 수 있어요`));
+  }
   if (!o.n && !st.last) box.append(h('div', { class: 'btns', style: 'margin-top:4px' }, btn('그만하기', () => endQ18(), 'sm')));
   b.append(box);
 }
 function pickQ18(v) {
-  const st = G.q18; if (!st || st.lock || st.done) return; st.lock = 1;
+  const st = G.q18; if (!st || st.lock || st.done) return;
+  const s = stat18(); if (Date.now() < (s.lk || 0)) return;
+  st.lock = 1;
   const Q = st.cur, ok = v === Q.a; if (ok) st.ok++;
-  const extra = [tally18(ok), st.o.each ? st.o.each(ok, Q) : null].filter(Boolean).join(' · ');
+  if (st.o.key && s.pend) delete s.pend[st.o.key];
+  if (!ok && !st.o.n) s.lk = Date.now() + 3000;   // 계속 푸는 곳은 틀리면 3초 쉼(찍기 막기)
+  const extra = [tally18(ok, Q), st.o.each ? st.o.each(ok, Q) : null].filter(Boolean).join(' · ');
   st.lastOk = ok; st.last = (ok ? '맞았어요!' : `정답: ${Q.a}`) + (extra ? ` · ${extra}` : '');
   sfx(ok ? 'good' : 'bad'); if (Q.sayAfter) say18(Q.sayAfter);
   save(true); refreshPanel();
@@ -8100,9 +8154,9 @@ function pickQ18(v) {
     if (G.q18 !== st) return;
     st.lock = 0; st.i++; st.last = null;
     if (st.o.n && st.i >= st.o.n) return endQ18();
-    st.cur = st.o.make ? st.o.make() : bank18(st.o.subj);
-    if (G.modal === 'q18') { refreshPanel(); if (st.cur.say && !st.cur.sayAfter) setTimeout(() => say18(st.cur.say), 200); }
-  }, ok ? 900 : st.o.n ? 1700 : 3000);   // 계속 푸는 곳은 틀리면 3초 쉼(찍기 막기)
+    st.cur = next18(st.o, st.i); save(true);
+    if (G.modal === 'q18') { refreshPanel(); wait18(); if (st.cur.say && !st.cur.sayAfter) setTimeout(() => say18(st.cur.say), 200); }
+  }, ok ? 900 : st.o.n ? 1700 : 3000);
 }
 function endQ18() {
   const st = G.q18; if (!st || st.done) return;
@@ -8117,7 +8171,7 @@ const DESK_HAK = 20, DESK_FERT = 10;   // 게임 하루에 공부 점수 20점, 
 function openDesk(from) {
   const P = G.P, d = dayOf(G.T); P.dk18 = P.dk18 && P.dk18.d === d ? P.dk18 : { d, hak: 0, f: 0, ok: 0 };
   quiz18({
-    title: from === 'house' ? '공부 상' : '공부', subj: 'mix', n: 0,
+    title: from === 'house' ? '공부 상' : '공부', subj: 'mix', n: 0, key: 'desk',
     each(ok) {
       if (!ok) return null; const k = P.dk18, g = typeof G16 === 'function' ? G16() : null; const out = [];
       k.ok++;
@@ -8132,36 +8186,60 @@ function openDesk(from) {
   });
 }
 
-/* ---------- 수매상 흥정: 수학 한 문제, 맞히면 20% 더 ---------- */
+/* ---------- 수매상 흥정: 수학 3문제, 맞힌 문제마다 7% 더 (사치품은 흥정 없음) ---------- */
+const HG_PER = 0.07;
 function haggle18(id, n) {
-  if (!ITEMS[id]) return; n = Math.min(n, G.P.inv[id] || 0); if (n <= 0) return;
-  const p = ITEMS[id].lux ? luxPrice(id) : priceOf(id), name = ITEMS[id].name;
+  if (!ITEMS[id] || ITEMS[id].lux) return; n = Math.min(n, G.P.inv[id] || 0); if (n <= 0) return;
+  const p = priceOf(id), name = ITEMS[id].name;
   quiz18({
-    title: '흥정', n: 1,
-    make() {
+    title: '흥정', n: 3, key: 'h:' + id,
+    make(i) {
+      if (i > 0) return bank18('math');
       if (Math.random() < 0.5 || p * 12 % 10) { const a = p * n; return { s: '수학', q: `${name} ${n}개를 한 개에 ${fmt(p)}냥씩 팔면 모두 몇 냥?`, a: fmt(a), opts: opts18(a, [a + p, a - p, p * (n + 1), a + 10]).map(v => fmt(+v)) }; }
       const a = p * 12 / 10; return { s: '수학', q: `한 개에 ${fmt(p)}냥인 ${jo18(name, '을', '를')} 1.2배 값으로 팔면 한 개에 몇 냥?`, a: String(a), opts: opts18(a, [p + 12, p * 12, p + 1.2, a + 1]).map(String) };
     },
-    end(ok) {
+    end(ok, k) {
       const before = G.P.money; sellTo(id, n); const got = G.P.money - before;
-      if (ok && got > 0) { const bonus = Math.floor(got * 0.2); giveIncome(bonus, '흥정 성공'); return { title: '흥정 성공!', sub: `${fmt(got)}냥 + 덤 ${fmt(bonus)}냥` }; }
+      if (ok > 0 && got > 0) { const bonus = Math.floor(got * HG_PER * ok); giveIncome(bonus, '흥정 성공'); return { title: `${k}문제 중 ${ok}문제 · 덤 ${Math.round(HG_PER * ok * 100)}%`, sub: `${fmt(got)}냥 + 덤 ${fmt(bonus)}냥` }; }
       return { title: '흥정 실패', sub: `제값 ${fmt(got)}냥만 받았어요` };
     },
     back: () => openMerchant()
   });
 }
 
-/* ---------- 외국 상인: 영어 한 문제, 맞히면 20% 깎아 줌 ---------- */
+/* ---------- 외국 상인: 씨앗을 살 때 영어 3문제, 맞힌 문제마다 7% 깎음 (사치품은 제값) ---------- */
 { const bf = buyForeign; buyForeign = function (id, pr) {
-  const d = dayOf(G.T), luxDone = ITEMS[id]?.lux && (G.P.luxDay || {})[id] === d, seedOut = /^seed_/.test(id) && !foreignLeft(id);
-  if (luxDone || seedOut || G.P.money < Math.ceil(pr * 0.8)) return bf(id, pr);   // 못 사는 경우는 문제 없이 바로 알려 줌
+  const seedOut = /^seed_/.test(id) && !foreignLeft(id);
+  if (ITEMS[id]?.lux || seedOut || G.P.money < Math.ceil(pr * (1 - HG_PER * 3))) return bf(id, pr);   // 사치품·못 사는 경우는 문제 없이
   quiz18({
-    title: '외국 상인과 흥정', subj: 'eng', n: 1,
-    end(ok) { const before = G.P.money; bf(id, ok ? Math.ceil(pr * 0.8) : pr); const paid = before - G.P.money;
-      return paid > 0 ? { title: ok ? 'Good! 20% 깎았어요' : '제값에 샀어요', sub: `${ITEMS[id].name} · ${fmt(paid)}냥` } : { title: '사지 못했어요', sub: '돈이 모자라거나 오늘은 다 팔렸어요' }; },
+    title: '외국 상인과 흥정', subj: 'eng', n: 3, key: 'f:' + id,
+    end(ok) { const cut = HG_PER * ok, before = G.P.money; bf(id, Math.ceil(pr * (1 - cut))); const paid = before - G.P.money;
+      return paid > 0 ? { title: ok ? `Good! ${Math.round(cut * 100)}% 깎았어요` : '제값에 샀어요', sub: `${ITEMS[id].name} · ${fmt(paid)}냥` } : { title: '사지 못했어요', sub: '돈이 모자라거나 오늘은 다 팔렸어요' }; },
     back: () => openForeign()
   });
 }; }
+
+/* ---------- 문제 창 키보드: 1·2·3으로 답 고르기 ---------- */
+addEventListener('keydown', e => {
+  const m = /^(?:Digit|Numpad)([1-3])$/.exec(e.code); if (!m || !G.modal) return;
+  const ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+  const bs = [...document.querySelectorAll('#modal .q18o .btn')]; if (!bs.length) return;
+  e.preventDefault(); e.stopPropagation(); const b = bs[+m[1] - 1]; if (b && !b.disabled) b.click();
+}, true);
+
+/* ---------- 매일 자동 백업(서버 담당 한 명이 하루 한 번, 최근 3일) ---------- */
+async function backupTick() {
+  try {
+    if (DB.mode !== 'online' || !G.key || G.phase !== 'play' || !isClockHost()) return;
+    const d = misDate(); if (G.world?.bk === d) return;
+    await DB.update('world', { bk: d });
+    const players = await DB.get('players'); if (!players) return;
+    await DB.set('backup/' + d, { t: DB.serverNow(), players });
+    const all = await DB.get('backupList') || {}; all[d] = 1;
+    const ks = Object.keys(all).sort(); while (ks.length > 3) { const k = ks.shift(); delete all[k]; await DB.remove('backup/' + k); }
+    await DB.set('backupList', all);
+  } catch (e) { console.warn('백업 건너뜀', e); }
+}
 
 /* =========================================================
    13. 화면(HUD)
@@ -8547,7 +8625,7 @@ function openMerchant() {
     const sell = h('div', { class: 'col' }, h('div', { class: 'stitle' }, '팔기'));
     const ids = Object.keys(G.P.inv).filter(k => ITEMS[k]?.sell && !ITEMS[k].buyer && G.P.inv[k] > 0);
     if (!ids.length) sell.append(h('div', { class: 'empty' }, '팔 물건이 없습니다'));
-    ids.forEach(id => sell.append(row(iconEl(id), nm(ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'), btn('흥정', () => haggle18(id, G.P.inv[id]), 'sm gold'))));
+    ids.forEach(id => sell.append(row(iconEl(id), h('span', { class: 'nm' + (ITEMS[id].name.length >= 5 ? ' nm2' : '') }, ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'), ITEMS[id].lux ? null : btn('흥정', () => haggle18(id, G.P.inv[id]), 'sm gold'))));
     buy.append(h('div', { class: 'stitle', style: 'margin-top:8px' }, '묘목'), ...treeShopRows());
     b.append(sec(`${sjName(G.T)} 곡식 시세`, marketGrid()), h('div', { class: 'cols' }, buy, sell));
   });
@@ -8718,7 +8796,27 @@ async function openTeacher() {
       if (armed.has('l' + k)) { const L = (p.mlog || []).slice().reverse(); if (!L.length) list.append(h('div', { class: 'empty' }, '기록 없음')); L.forEach(([t, n, why]) => list.append(kv(`${t} · ${why}`, `+${fmt(n)}냥`))); }
     });
     b.append(list);
+    // 문제 범위(진도 맞춤): 끈 단원은 문제로 안 나옴
+    const off = off18(), tg = async k => { const o = off18().slice(), at = o.indexOf(k); if (at >= 0) o.splice(at, 1); else o.push(k); await DB.update('world/q18u', { off: o }); G.world.q18u = { off: o }; refreshPanel(); };
+    const ub = (k, n) => btn(n, () => tg(k), off.includes(k) ? 'sm' : 'sm green');
+    b.append(sec('문제 범위 (초록 = 나옴)', h('div', { class: 'btns tgl' }, ...U18.map(u => ub(u.k, u.name))), h('div', { class: 'btns tgl' }, ...E18.map(e => ub(e.k, e.name)))));
+    // 새 계정: 기본은 막음(부캐 막기)
+    const nn = G.world?.noNew !== false;
+    b.append(sec('새 이름으로 들어오기', row(nm(nn ? '막음 — 이미 있는 이름만 들어올 수 있음' : '받음 — 새 이름이면 새 계정이 생김'), btn(nn ? '받기' : '막기', async () => { await DB.set('world/noNew', !nn); G.world.noNew = !nn; refreshPanel(); }, nn ? 'sm' : 'sm red'))));
+    // 백업 되돌리기: 날마다 자동 백업(최근 3일)
+    const bks = Object.keys(G.bkList || {}).sort().reverse();
+    const bsec = sec(`백업 (${bks.length ? bks.join(', ') : '아직 없음'})`);
+    if (bks.length) Object.keys(P).sort((a, c) => (P[a].nick || a).localeCompare(P[c].nick || c)).forEach(k => {
+      const p = P[k] || {}; if (k === G.key) return; const on = !!G.online[k];
+      bsec.append(row(nm(p.nick || k.slice(2)), ...bks.slice(0, 3).map(d => btn(armed.has('r' + k + d) ? '정말?' : d.slice(5).replace('-', '/') + '로', async () => {
+        if (!armed.has('r' + k + d)) { armed.add('r' + k + d); refreshPanel(); return; }
+        const v = await DB.get('backup/' + d + '/players/' + k); if (!v) { toast('그날 백업에 없는 학생입니다', 'bad'); return; }
+        await DB.set('players/' + k, v); P[k] = v; armed.delete('r' + k + d); toast(`${p.nick || k} → ${d} 기록으로 되돌림`); refreshPanel();
+      }, 'sm', on))));
+    });
+    b.append(bsec);
   });
+  DB.get('backupList').then(v => { G.bkList = v || {}; if (G.modal === 'teacher') refreshPanel(); }).catch(() => { });
 }
 function openBoard() {
   openPanel('board', '마을 게시판', b => {
@@ -8942,15 +9040,17 @@ async function join() {
     let P = await DB.get('players/' + key), plot = -1;
     const now = DB.serverNow ? DB.serverNow() : Date.now(), lk = (await DB.get('pinLock/' + key)) || {};
     if (lk.until && lk.until > now) { msg(`PIN을 여러 번 틀려 잠겼습니다 (${Math.ceil((lk.until - now) / 60000)}분 뒤)`); jb.disabled = false; return; }
-    if (P && P.pinH && P.pinH !== pinH) {
+    const isT = key === TEACHER_KEY;
+    if ((P && P.pinH && P.pinH !== pinH) || (isT && !(P && P.pinH) && pinH !== TEACHER_PINH)) {   // 선생님 계정은 아무 PIN으로 새로 못 만듦
       const n = (lk.n || 0) + 1;
       await DB.update('pinLock/' + key, n >= 5 ? { n: 0, until: now + 10 * 60000 } : { n, until: 0 });
       msg(n >= 5 ? 'PIN을 여러 번 틀려 10분 동안 잠겼습니다' : `PIN이 맞지 않습니다 (${n}/5)`); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return;
     }
     if (lk.n) await DB.update('pinLock/' + key, { n: 0, until: 0 });
+    if (!P && !isT && DB.mode === 'online' && (await DB.get('world/noNew')) !== false) { msg('새 이름으로는 들어올 수 없습니다'); jb.disabled = false; return; }   // 부캐 막기(선생님 화면에서 풀 수 있음)
     const plots = (await DB.get('plots')) || {};
     if (P && typeof P.plot === 'number' && plots['p' + P.plot]?.owner === key) plot = P.plot;
-    if (plot < 0) for (let i = 0; i < PLOTS.length; i++) {
+    if (plot < 0) for (const i of isT ? [PLOTS.length - 1, ...PLOTS.map((p, k) => k).slice(0, -1)] : PLOTS.map((p, k) => k).slice(0, -1)) {   // 마지막 집터는 선생님 것
       if (plots['p' + i]?.owner && plots['p' + i].owner !== key) continue;
       const r = await DB.txn('plots/p' + i + '/owner', cur => (cur && cur !== key) ? undefined : key);
       if (r.committed && r.value === key) { plot = i; break; }
@@ -8963,7 +9063,7 @@ async function join() {
     }
     if (!P) P = newPlayer(nick, plot);
     else if (P.plot !== plot) { P.plot = plot; P.houseLv = 1; P.seized = false; P.debt = 0; }
-    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; G.P.teacher = key === TEACHER_KEY; G.P.fem = heroFemFor(P); setHeroFem(G.P.fem); SEX_PICKED = false; teacherFill();
+    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; if (G.P.q18) { G.P.q18.st = 0; } G.P.teacher = key === TEACHER_KEY; G.P.fem = heroFemFor(P); setHeroFem(G.P.fem); SEX_PICKED = false; teacherFill();
     if (G.P.seized || G.P.debt) { G.P.seized = false; G.P.debt = 0; G.P.bill = null; }   // 예전 압류·빚은 모두 풀어 줌
     $('#tchBtn').style.display = G.P.teacher ? '' : 'none';
     await DB.update('plots/p' + plot, { owner: key, nick, houseLv: G.P.houseLv, seized: !!G.P.seized, yangban: !!G.P.yangban });
@@ -9058,6 +9158,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC') { openCraft(); return; }
   if (e.code === 'KeyR') { toggleRide(); return; }
   if (e.code === 'KeyI') { openBag(); return; }
+  if (e.code === 'KeyQ') { if (menuOk() && !G.P.teacher) openDesk(); return; }
   const dg = /^Digit([1-9])$/.exec(e.code);
   if (dg) { const i = +dg[1] - 1; if (G.build) { if (i < PIECES.length) G.bsel = i; } else if (i < CROPS.length) G.qs = i; renderQuick(); return; }
   if (e.code === 'KeyE' || e.code === 'KeyF') { G.eHeld = true; if (!e.repeat) { G.target = findTarget(); tryInteract(false); } return; }
@@ -9144,7 +9245,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215101237';
+const BUILD_ID = '1215105107';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -9165,7 +9266,7 @@ let idleAt = Date.now(), idleWarned = false;
 }, { capture: true, passive: true }));
 function idleTesting() {
   const e = G.ex16, q = G.q18;
-  return !!((e && e.i < e.n) || (q && !q.done && G.modal === 'q18') || (G.rd16 && !G.rd16.res) || G.rd17);
+  return !!((e && e.i < e.n && G.modal === 'study') || (q && !q.done && G.modal === 'q18') || (G.rd16 && !G.rd16.res && G.modal === 'study') || (G.rd17 && G.modal === 'dok17'));
 }
 function idleTick() {
   if (G.phase !== 'play' || !G.key || !G.P || G.P.teacher || G.reloading) { idleAt = Date.now(); return; }
@@ -9211,7 +9312,7 @@ function autoRelog() {
   $('#nickIn').addEventListener('change', () => { try { localStorage.setItem('joseonFarm_lastNick', $('#nickIn').value.trim()); } catch (e) { } });
   $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 4); if (p.value !== v) p.value = v; });
   $('#nickIn').focus();
-  autoRelog(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000);
+  autoRelog(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
 })();
 </script>
 </body>
