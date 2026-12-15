@@ -1422,11 +1422,18 @@ function buildMarket() {
   box(2.8, 1.6, 0.12, colMat(0xefe2c0), -7, 1.75, -12); box(3.2, 0.25, 0.5, texMat('giwaRoof', 2, 1, 0x4a4f57), -7, 2.7, -12);
   }
   const bl = makeLabel('게시판', '#f3d48a', 2.4); bl.position.set(-7, 3.3, -12); scene.add(bl);
+  // 계급표 게시판(게시판 왼쪽 옆)
+  if (!billCard('objs', 3, 0, 3.4, null, -10.8, -12)) {
+  cyl(0.1, 0.1, 2.6, 6, wood, -12.1, 1.3, -12); cyl(0.1, 0.1, 2.6, 6, wood, -9.5, 1.3, -12);
+  box(2.8, 1.6, 0.12, colMat(0xefe2c0), -10.8, 1.75, -12); box(3.2, 0.25, 0.5, texMat('giwaRoof', 2, 1, 0x4a4f57), -10.8, 2.7, -12);
+  }
+  const rl = makeLabel('계급표', '#ffe08a', 2.4); rl.position.set(-10.8, 3.3, -12); scene.add(rl);
   // 의원(약방): 약재 좌판
   if (billCard('more', 0, 0, 3.6, null, 13.4, -11.4)) addC(13.4, -11.4, 1.3);
   const dl = makeLabel('약방', '#f3d48a', 2.4); dl.position.set(13.4, ARTOK('more') ? 3.9 : 2.4, -11.4); scene.add(dl);
-  addC(-7, -12, 1.2);
+  addC(-7, -12, 1.2); addC(-10.8, -12, 1.2);
   INTER.push({ x: -7, z: -10.6, reach: 3.0, label: () => '게시판', act: () => openBoard() });
+  INTER.push({ x: -10.8, z: -10.6, reach: 3.0, label: () => '계급표', act: () => openRankBoard() });
   // 등롱
   LANTERN_MAT = new THREE.MeshLambertMaterial({ color: 0xf4d9a0, emissive: 0xffa640, emissiveIntensity: 0 });
   for (let k = 0; k < 8; k++) {
@@ -8970,7 +8977,6 @@ function openBoard() {
     b.append(sec('민심 게이지', gauge, h('div', { class: 'big', style: 'margin:4px 0 10px' }, ms + '%'), h('div', { class: 'btns' }, btn(today ? '오늘은 투서함' : '투서하기 (+6%)', tuso, 'red', today))));
     if (eohsaActive()) b.append(sec('암행어사', kv('세금 50% 감면', `${dayOf(G.world.eohsa.until)}일차 ${clockStr(G.world.eohsa.until)}까지`)));
     if (G.P.milseo) b.append(milseoSection());
-    b.append(rankTable18());
     const f = h('div', { class: 'feed' });
     const items = G.feed.slice().reverse();
     if (!items.length) f.append(h('div', {}, '아직 소식이 없습니다'));
@@ -8989,8 +8995,9 @@ function rankTable18() {
   ];
   const t = h('div', { class: 'rk18' });
   rows.forEach(([n, how, good]) => t.append(h('div', { class: 'rk18r' + (n === me || (n === '양반' && me === '양반') ? ' me' : '') }, h('b', {}, n), h('span', { class: 'how' }, how), h('span', { class: 'good' }, good))));
-  return sec('계급표', t);
+  return t;
 }
+function openRankBoard() { openPanel('rankboard', '계급표', b => b.append(rankTable18())); }
 function milseoSection() {
   const m = G.P.milseo;
   return sec(`관아 밀서 — ${m.k * TAX_DAYS}일차 세금`, kv('전정', '있음'), kv('환곡', m.hwan ? '있음 (썩은 쌀 + 300냥 상환)' : '없음'), kv('군포', m.gun ? `있음 — "${m.reason}"` : '없음'));
@@ -9402,7 +9409,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215123411';
+const BUILD_ID = '1215125940';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
