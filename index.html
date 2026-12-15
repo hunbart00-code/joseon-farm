@@ -8618,8 +8618,12 @@ function updateRemotes(dt) {
     updateRide(r, dt);
   }
 }
+// 접속 기록: 60초 넘게 신호가 없으면 나간 사람으로 봄(창을 닫거나 크롬북을 덮어 남은 기록), 3분 넘으면 서버에서도 지움
+const ONLINE_STALE = 60, ONLINE_SWEEP = 180;
 function applyOnline(v) {
-  G.online = v || {};
+  G.onlineRaw = v || {};
+  const nowS = DB.serverNow() / 1000;
+  G.online = Object.fromEntries(Object.entries(G.onlineRaw).filter(([k, s]) => k === G.key || (s && nowS - (s.t || 0) < ONLINE_STALE)));
   for (const [k, s] of Object.entries(G.online)) {
     if (k === G.key || !s || typeof s.x !== 'number') continue;
     let r = G.remote.get(k);
@@ -9409,7 +9413,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215125940';
+const BUILD_ID = '1215161653';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -9477,6 +9481,13 @@ function autoRelog() {
   $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 4); if (p.value !== v) p.value = v; });
   $('#nickIn').focus();
   autoRelog(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
+  setInterval(() => {   // 남은 접속 기록 정리
+    if (G.phase !== 'play' || !G.onlineRaw) return;
+    applyOnline(G.onlineRaw);
+    if (DB.mode !== 'online' || !isClockHost()) return;
+    const nowS = DB.serverNow() / 1000;
+    for (const [k, s] of Object.entries(G.onlineRaw)) if (k !== G.key && (!s || nowS - (s.t || 0) > ONLINE_SWEEP)) DB.remove('online/' + k).catch(() => { });
+  }, 15000);
 })();
 </script>
 </body>
