@@ -9130,7 +9130,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215094612';
+const BUILD_ID = '1215100307';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -9142,7 +9142,32 @@ function checkVersion() {
     setTimeout(() => location.replace(location.pathname + '?v=' + v.id), 1500);
   }).catch(() => { });
 }
+/* ---------- 오래 가만히 있으면 나가기 (시험·문제 푸는 중은 15분까지 기다림) ---------- */
+const IDLE_SEC = 300, IDLE_TEST_SEC = 900, IDLE_WARN = 30;
+let idleAt = Date.now(), idleWarned = false;
+['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, e => {
+  if (ev === 'pointermove' && !e.buttons) return;   // 마우스를 누른 채 끌 때만(그냥 올려 둔 건 빼고)
+  idleAt = Date.now(); idleWarned = false;
+}, { capture: true, passive: true }));
+function idleTesting() {
+  const e = G.ex16, q = G.q18;
+  return !!((e && e.i < e.n) || (q && !q.done && G.modal === 'q18') || (G.rd16 && !G.rd16.res) || G.rd17);
+}
+function idleTick() {
+  if (G.phase !== 'play' || !G.key || !G.P || G.P.teacher || G.reloading) { idleAt = Date.now(); return; }
+  if (ME && ME.moving) idleAt = Date.now();
+  const lim = idleTesting() ? IDLE_TEST_SEC : IDLE_SEC, left = lim - (Date.now() - idleAt) / 1000;
+  if (left <= IDLE_WARN && !idleWarned) { idleWarned = true; toast('움직이지 않으면 30초 뒤에 나갑니다', 'bad'); sfx('bad'); }
+  if (left <= 0) idleOut();
+}
+async function idleOut() {
+  if (G.reloading) return; G.reloading = true;
+  try { save(true); await new Promise(r => setTimeout(r, 900)); if (DB.mode === 'online') await DB.set('online/' + G.key, null); } catch (e) { }
+  try { sessionStorage.removeItem('jf_relog'); sessionStorage.setItem('jf_idle', '1'); } catch (e) { }
+  location.replace(location.pathname);
+}
 function autoRelog() {
+  try { if (sessionStorage.getItem('jf_idle')) { sessionStorage.removeItem('jf_idle'); $('#joinMsg').textContent = '오래 움직이지 않아서 나갔습니다'; } } catch (e) { }
   let r = null; try { r = JSON.parse(sessionStorage.getItem('jf_relog') || 'null'); sessionStorage.removeItem('jf_relog'); } catch (e) { }
   if (!r || !r.nick || !/^\d{4}$/.test(r.pin || '')) return;
   $('#nickIn').value = r.nick; $('#pinIn').value = r.pin; setTimeout(() => join(), 300);
@@ -9172,7 +9197,7 @@ function autoRelog() {
   $('#nickIn').addEventListener('change', () => { try { localStorage.setItem('joseonFarm_lastNick', $('#nickIn').value.trim()); } catch (e) { } });
   $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 4); if (p.value !== v) p.value = v; });
   $('#nickIn').focus();
-  autoRelog(); setInterval(checkVersion, 60000);
+  autoRelog(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000);
 })();
 </script>
 </body>
