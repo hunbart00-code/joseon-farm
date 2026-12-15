@@ -318,6 +318,7 @@ canvas.map18{display:block;width:680px;height:680px;margin:0;border-radius:50%;b
 .cols>.col{width:370px;flex:none}
 .row{display:flex;align-items:center;gap:6px;height:42px;padding:0 8px;border-radius:8px;background:rgba(255,250,235,.55);margin-bottom:5px}
 .row .nm{flex:1;min-width:0;font:500 14px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .nm.nm2{white-space:normal;font-size:12.5px;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;max-height:2.4em}
+.row.pinrow{gap:8px}.row .pinset{width:120px;height:32px;border-radius:6px;border:2px solid #6b4f2e;background:#fff7e6;color:#2a1d12;font:700 16px 'Noto Sans KR',sans-serif;text-align:center;letter-spacing:4px;padding:0 8px}
 .row .pr{width:64px;flex:none;text-align:right;font:700 13px 'Noto Sans KR',sans-serif;white-space:nowrap;color:#6b4f2e}
 .row .ow{width:44px;flex:none;text-align:right;font:500 12px 'Noto Sans KR',sans-serif;white-space:nowrap;color:#5b4630}
 .row .nd{width:200px;flex:none;font:500 12px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#5b4630}
@@ -8897,7 +8898,7 @@ function renderStall(b, i) {
 // 훈장님(교사) 관리: 학생 계정 지우기 · PIN 초기화 · PIN 잠금 풀기
 async function openTeacher() {
   const [players, plots, locks] = await Promise.all([DB.get('players'), DB.get('plots'), DB.get('pinLock')]);
-  const P = players || {}, PL = plots || {}, LK = locks || {}, armed = new Set();
+  const P = players || {}, PL = plots || {}, LK = locks || {}, armed = new Set(); const SHOWN = {};   // 이번에 정해 보여 주는 PIN(저장 안 함)
   openPanel('teacher', '훈장님 관리', b => {
     const used = Object.values(PL).filter(v => v && v.owner).length;
     const td = misDate(), qd = p => (p && p.q18 && p.q18.days && p.q18.days[td]) || [0, 0];
@@ -8914,13 +8915,25 @@ async function openTeacher() {
       }, 'sm red', on || me);
       const reset = btn(armed.has('p' + k) ? '정말 초기화' : 'PIN 초기화', async () => {
         if (!armed.has('p' + k)) { armed.add('p' + k); refreshPanel(); return; }
-        await DB.update('players/' + k, { pinH: null }); await DB.remove('pinLock/' + k); armed.delete('p' + k); delete LK[k];
-        toast(`${p.nick || k}: 다음 입장 때 새 PIN`); refreshPanel();
+        await DB.update('players/' + k, { pinH: null }); await DB.remove('pinLock/' + k); armed.delete('p' + k); delete LK[k]; delete SHOWN[k];
+        toast(`${p.nick || k}: 다음 입장 때 새 PIN을 정합니다`); refreshPanel();
       }, 'sm', me);
       const unlock = locked ? btn('잠금 풀기', async () => { await DB.remove('pinLock/' + k); delete LK[k]; toast('잠금을 풀었습니다'); refreshPanel(); }, 'sm green') : null;
       const logB = btn(armed.has('l' + k) ? '닫기' : '돈 기록', () => { armed.has('l' + k) ? armed.delete('l' + k) : armed.add('l' + k); refreshPanel(); }, 'sm');
-      list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(`${p.nick || k.slice(2)} · ${fmt(p.money || 0)}냥 · 오늘 ${qd(p)[0]}문제 · 맞힘 ${qd(p)[1]}`), logB, unlock, reset, del));
+      const pinB = me ? null : btn(armed.has('n' + k) ? '닫기' : 'PIN 정하기', () => { armed.has('n' + k) ? armed.delete('n' + k) : armed.add('n' + k); refreshPanel(); }, 'sm gold');
+      list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(`아이디 ${p.nick || k.slice(2)}${SHOWN[k] ? ` · PIN ${SHOWN[k]}` : ''} · ${fmt(p.money || 0)}냥 · 오늘 ${qd(p)[0]}문제·맞힘 ${qd(p)[1]}`), logB, pinB, unlock, reset, del));
       if (armed.has('l' + k)) { const L = (p.mlog || []).slice().reverse(); if (!L.length) list.append(h('div', { class: 'empty' }, '기록 없음')); L.forEach(([t, n, why]) => list.append(kv(`${t} · ${why}`, `+${fmt(n)}냥`))); }
+      if (armed.has('n' + k)) {   // PIN 정하기: 숫자 4자리를 적어 정하면 그 PIN이 되고 선생님에게 보임
+        const inp = h('input', { class: 'pinset', maxlength: '4', inputmode: 'numeric', placeholder: '숫자 4자리', value: SHOWN[k] || '' });
+        inp.addEventListener('input', () => { inp.value = inp.value.replace(/\\D/g, '').slice(0, 4); });
+        const put = async () => {
+          const pin = inp.value.trim(); if (!/^\\d{4}$/.test(pin)) { toast('숫자 4자리를 적으세요', 'bad'); return; }
+          await DB.update('players/' + k, { pinH: hashStr(k + ':' + pin + ':joseonFarm').toString(36) });
+          await DB.remove('pinLock/' + k); delete LK[k]; SHOWN[k] = pin; p.pinH = 1;
+          toast(`${p.nick || k}의 PIN을 ${pin}(으)로 정했습니다`, 'good'); refreshPanel();
+        };
+        list.append(h('div', { class: 'row pinrow' }, h('span', { class: 'nm', style: 'flex:0 0 auto;color:#bfa86a' }, `${p.nick || k.slice(2)} 새 PIN`), inp, btn('정하기', put, 'sm green')));
+      }
     });
     b.append(list);
     // 문제 범위(진도 맞춤): 끈 단원은 문제로 안 나옴
@@ -9374,7 +9387,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215105852';
+const BUILD_ID = '1215110523';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
