@@ -197,7 +197,8 @@ body.touch #prompt .key{font-size:0}body.touch #prompt .key::after{content:'✋'
 .mbtn:hover{filter:brightness(1.15)}.mbtn{isolation:isolate}.mbtn.on{filter:brightness(1.25) drop-shadow(0 0 6px #ffd65a)}
 #studyBtn{right:14px;bottom:96px;width:58px;height:58px;background:none;border:none;box-shadow:none}
 body.touch #studyBtn{right:40px;bottom:320px;transform:scale(1.25);transform-origin:right bottom}
-.mi.q{pointer-events:auto;cursor:pointer}.btns.tgl{flex-wrap:wrap;gap:6px;justify-content:center}.mi.q:hover .mt2{color:#ffe7a6}
+.mi.q{pointer-events:auto;cursor:pointer}.btns.tgl{flex-wrap:wrap;gap:6px;justify-content:center}
+.rk18{display:flex;flex-direction:column;gap:3px}.rk18r{display:grid;grid-template-columns:64px 150px 1fr;gap:8px;align-items:center;padding:5px 10px;border-radius:6px;background:rgba(107,79,46,.08);font:500 13.5px 'Noto Sans KR',sans-serif;color:#3a2a1a}.rk18r b{font:700 15px 'Gowun Batang',serif;color:#5a2e12;white-space:nowrap}.rk18r .how{color:#7a5a32;font-size:12.5px;word-break:keep-all}.rk18r .good{word-break:keep-all;line-height:1.3}.rk18r.me{background:rgba(201,162,39,.28);box-shadow:inset 0 0 0 2px #c9a227}.mi.q:hover .mt2{color:#ffe7a6}
 
 
 /* 알림·안내·채팅·도구 칸·창 머리 */
@@ -8969,12 +8970,26 @@ function openBoard() {
     b.append(sec('민심 게이지', gauge, h('div', { class: 'big', style: 'margin:4px 0 10px' }, ms + '%'), h('div', { class: 'btns' }, btn(today ? '오늘은 투서함' : '투서하기 (+6%)', tuso, 'red', today))));
     if (eohsaActive()) b.append(sec('암행어사', kv('세금 50% 감면', `${dayOf(G.world.eohsa.until)}일차 ${clockStr(G.world.eohsa.until)}까지`)));
     if (G.P.milseo) b.append(milseoSection());
+    b.append(rankTable18());
     const f = h('div', { class: 'feed' });
     const items = G.feed.slice().reverse();
     if (!items.length) f.append(h('div', {}, '아직 소식이 없습니다'));
     items.slice(0, 8).forEach(v => f.append(h('div', {}, v.m)));
     b.append(sec('소식', f));
   });
+}
+// 계급표: 신분·벼슬마다 되는 길과 좋은 점(지금 내 자리는 금색)
+function rankTable18() {
+  const P = G.P, me = statusName(P), rows = [
+    ['소작농', '처음', '—'],
+    ['평민', '초가집 이상', '집이 커짐'],
+    ['양반', '전시 급제 · 공명첩', '걸음 1.3배 · 군포 없음 · 갓과 도포'],
+    ...GWAN.map((r, i) => [r.name, i ? `벼슬 점수 ${fmt(r.m)}` : '양반이 되면', perkText(r)]),
+    [P.fem ? '여왕' : '왕', `정승 중 1등 · 점수 ${fmt(KING_R.m)}`, perkText(KING_R) + ' · 마을 정책']
+  ];
+  const t = h('div', { class: 'rk18' });
+  rows.forEach(([n, how, good]) => t.append(h('div', { class: 'rk18r' + (n === me || (n === '양반' && me === '양반') ? ' me' : '') }, h('b', {}, n), h('span', { class: 'how' }, how), h('span', { class: 'good' }, good))));
+  return sec('계급표', t);
 }
 function milseoSection() {
   const m = G.P.milseo;
@@ -9387,7 +9402,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215110523';
+const BUILD_ID = '1215123411';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
