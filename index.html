@@ -106,7 +106,7 @@ body.touch #tbtns{display:block;position:absolute;right:30px;bottom:30px;width:3
 .tb.big{width:136px;height:136px;font-size:62px;right:0;bottom:0;background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9902e)}
 #tbAtk{right:197px;bottom:22px;background:radial-gradient(circle at 40% 35%,#ffd0c0,#c0503a)}
 #tbBag{right:169px;bottom:117px}#tbCraft{right:93px;bottom:182px}#tbBuild{right:0;bottom:195px}#tbRide{right:214px;bottom:214px;display:none}
-#hud.dlgOpen #chat,#hud.dlgOpen #joy,#hud.dlgOpen #tbtns,#hud.dlgOpen #quick,#hud.dlgOpen #keys,#hud.dlgOpen #prompt,#hud.dlgOpen #moveCancel{display:none}
+#hud.dlgOpen #studyBtn,#hud.dlgOpen #chat,#hud.dlgOpen #joy,#hud.dlgOpen #tbtns,#hud.dlgOpen #quick,#hud.dlgOpen #keys,#hud.dlgOpen #prompt,#hud.dlgOpen #moveCancel{display:none}
 #moveCancel{position:absolute;left:calc(50% + 160px);bottom:116px;width:88px;display:none}#moveCancel.on{display:inline-flex}
 #prompt .key{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin-right:8px;border-radius:5px;background:#f2e6c9;color:#2b2118;font:700 13px 'Noto Sans KR',sans-serif;flex:none}
 #prompt.dis{color:#bfb3a0}
@@ -195,6 +195,9 @@ body.touch #prompt .key{font-size:0}body.touch #prompt .key::after{content:'✋'
 .mbtn .uic,.mbtn .ic{width:38px;height:38px}
 .mbtn b{position:absolute;right:-4px;bottom:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#6b2a1a;border:2px solid #e6cf9a;color:#fff3dc;font:700 11px 'Noto Sans KR',sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap;z-index:1}
 .mbtn:hover{filter:brightness(1.15)}.mbtn.on{filter:brightness(1.25) drop-shadow(0 0 6px #ffd65a)}
+#studyBtn{right:14px;bottom:96px;width:58px;height:58px;background:none;border:none;box-shadow:none}
+body.touch #studyBtn{right:40px;bottom:330px;transform:scale(1.35);transform-origin:right bottom}
+.mi.q{pointer-events:auto;cursor:pointer}.mi.q:hover .mt2{color:#ffe7a6}
 
 
 /* 알림·안내·채팅·도구 칸·창 머리 */
@@ -419,6 +422,7 @@ body.touch #placeBar{bottom:auto;top:54px}
     <div id="joy"><div id="joyKnob"></div></div>
     <div id="tbtns"><button id="tbBuild" class="tb">🏠</button><button id="tbCraft" class="tb">🔨</button><button id="tbBag" class="tb">🎒</button><button id="tbAtk" class="tb">⚔️</button><button id="tbRide" class="tb">🐴</button><button id="tbAct" class="tb big">✋</button></div>
     <div id="keys" class="box"><button class="mbtn" id="mbBag"><i class="uic u0"></i><b>I</b></button><button class="mbtn" id="mbCraft"><i class="uic u1"></i><b>C</b></button><button class="mbtn" id="mbBuild"><i class="uic u2"></i><b>B</b></button><button class="mbtn" id="mbDex"><i class="uic dexic"></i><b>도감</b></button><button class="mbtn" id="mbRank"><i class="uic rkic"></i><b>순위</b></button></div>
+    <div id="studyBtn" class="box"><button class="mbtn" id="mbStudy"><i class="uic stic"></i><b>공부</b></button></div>
     <div id="chat" class="box"><div id="chatLog"></div><input id="chatIn" maxlength="60" autocomplete="off" spellcheck="false"></div>
   </div>
 
@@ -1989,7 +1993,7 @@ const MIS = {
   eat:     { t: n => `음식 ${n}번 먹기`, g: [2], pay: 20 },
   help:    { t: () => '친구 밭 품앗이 1번', g: [1], pay: 40 },
   hunt:    { t: () => '산적·맹수 1마리 물리치기', g: [1], pay: 50 },
-  quiz:    { t: n => `문제 ${n}개 맞히기`, g: [10, 15], pay: 50 }
+  quiz:    { t: n => `문제 ${n}개 맞히기`, g: [30, 40, 50], pay: 100 }
 };
 const MIS_BONUS = 50;
 const misDate = () => new Date((DB.serverNow ? DB.serverNow() : Date.now()) + 9 * 3600e3).toISOString().slice(0, 10);
@@ -2016,7 +2020,7 @@ function renderMis(force) {
   const M = G.P.teacher ? null : misToday(), sig = M ? JSON.stringify(M) : 'x';
   if (!force && box.dataset.sig === sig) return; box.dataset.sig = sig; box.innerHTML = '';
   document.getElementById('mis').style.display = M ? '' : 'none'; if (!M) return;
-  M.l.forEach(m => { const ok = m.n >= m.goal; box.append(h('div', { class: 'mi' + (ok ? ' ok' : '') }, h('span', { class: 'mck' }, ok ? '✓' : ''), h('span', { class: 'mt2' }, MIS[m.id].t(m.goal)), h('span', { class: 'mn' }, ok ? '' : `${m.id === 'sell' ? fmt(m.n) : m.n}/${m.id === 'sell' ? fmt(m.goal) : m.goal}`))); });
+  M.l.forEach(m => { const ok = m.n >= m.goal; box.append(h('div', { class: 'mi' + (ok ? ' ok' : '') + (m.id === 'quiz' ? ' q' : '') }, h('span', { class: 'mck' }, ok ? '✓' : ''), h('span', { class: 'mt2' }, MIS[m.id].t(m.goal)), h('span', { class: 'mn' }, ok ? '' : `${m.id === 'sell' ? fmt(m.n) : m.n}/${m.id === 'sell' ? fmt(m.goal) : m.goal}`))); });
 }
 
 /* ---------- 도감: 처음 얻은 물건 모으기, 10종마다 보상 ---------- */
@@ -8047,6 +8051,10 @@ function bank18(subj) {
 function stat18() { const P = G.P; P.q18 = P.q18 || { ok: 0, n: 0, st: 0, best: 0 }; return P.q18; }
 function tally18(ok) {
   const s = stat18(); s.n++;
+  try {   // 날짜별 기록(선생님 화면에서 봄): days['2026-12-15'] = [푼 수, 맞힌 수], 최근 14일
+    const d = misDate(); s.days = s.days || {}; const r = s.days[d] = s.days[d] || [0, 0]; r[0]++; if (ok) r[1]++;
+    const ks = Object.keys(s.days).sort(); while (ks.length > 14) delete s.days[ks.shift()];
+  } catch (e) { }
   if (!ok) { s.st = 0; return null; }
   s.ok++; s.st++; s.best = Math.max(s.best, s.st);
   if (typeof misAdd === 'function') misAdd('quiz');
@@ -8094,7 +8102,7 @@ function pickQ18(v) {
     if (st.o.n && st.i >= st.o.n) return endQ18();
     st.cur = st.o.make ? st.o.make() : bank18(st.o.subj);
     if (G.modal === 'q18') { refreshPanel(); if (st.cur.say && !st.cur.sayAfter) setTimeout(() => say18(st.cur.say), 200); }
-  }, ok ? 900 : 1700);
+  }, ok ? 900 : st.o.n ? 1700 : 3000);   // 계속 푸는 곳은 틀리면 3초 쉼(찍기 막기)
 }
 function endQ18() {
   const st = G.q18; if (!st || st.done) return;
@@ -8106,19 +8114,21 @@ function endQ18() {
 
 /* ---------- 우리 집 공부 상: 언제든, 맞히면 공부 점수 · 두 문제마다 웃거름 ---------- */
 const DESK_HAK = 20, DESK_FERT = 10;   // 게임 하루에 공부 점수 20점, 웃거름 10개까지
-function openDesk() {
+function openDesk(from) {
   const P = G.P, d = dayOf(G.T); P.dk18 = P.dk18 && P.dk18.d === d ? P.dk18 : { d, hak: 0, f: 0, ok: 0 };
   quiz18({
-    title: '공부 상', subj: 'mix', n: 0,
+    title: from === 'house' ? '공부 상' : '공부', subj: 'mix', n: 0,
     each(ok) {
       if (!ok) return null; const k = P.dk18, g = typeof G16 === 'function' ? G16() : null; const out = [];
       k.ok++;
+      const pay = Math.min(stat18().st, 10);   // 연속으로 맞힐수록 1냥 → 10냥
+      if (P.seized && P.debt > 0) giveIncome(pay, '공부'); else P.money += pay; out.push(`+${pay}냥`);
       if (g && k.hak < DESK_HAK) { g.hak += 1; k.hak++; out.push('공부 +1'); }
       if (k.ok % 2 === 0 && k.f < DESK_FERT) { addItem('fert', 1, true); k.f++; out.push('웃거름 +1'); }
       return out.join(' · ');
     },
     end(ok, n) { return { title: `${n}문제 중 ${ok}문제 맞힘`, sub: `오늘 웃거름 ${P.dk18.f}/${DESK_FERT} · 공부 점수 ${P.dk18.hak}/${DESK_HAK}` }; },
-    back: () => openHouse()
+    back: () => from === 'house' ? openHouse() : closePanel()
   });
 }
 
@@ -8594,7 +8604,7 @@ function openGwana() {
 function openHouse() {
   openPanel('house', '내 집', b => {
     const P = G.P, lv = P.houseLv;
-    b.append(h('div', { class: 'btns' }, btn('공부 상', () => openDesk(), 'gold'), btn('잠자기', () => { closePanel(); goSleep(); }, 'green', !canSleepNow()), btn('비밀 창고', () => openCellar()), btn('부엌·절구', () => openJang()), btn('마당 꾸미기', () => openYard())));
+    b.append(h('div', { class: 'btns' }, btn('공부 상', () => openDesk('house'), 'gold'), btn('잠자기', () => { closePanel(); goSleep(); }, 'green', !canSleepNow()), btn('비밀 창고', () => openCellar()), btn('부엌·절구', () => openJang()), btn('마당 꾸미기', () => openYard())));
     const s = sec(`${HOUSE_NAME[lv]} (Lv${lv})`, kv('신분', statusName(P)), kv('전정에 붙는 집 세금', fmt(lv * 100) + '냥'));
     if (lv < 4) {
       const req = HOUSE_UP[lv + 1], okM = P.money >= req.money, okT = has('material', req.mat);
@@ -8685,7 +8695,9 @@ async function openTeacher() {
   const P = players || {}, PL = plots || {}, LK = locks || {}, armed = new Set();
   openPanel('teacher', '훈장님 관리', b => {
     const used = Object.values(PL).filter(v => v && v.owner).length;
-    const list = sec(`학생 (${Object.keys(P).length}명 · 집 ${used}/${PLOTS.length})`);
+    const td = misDate(), qd = p => (p && p.q18 && p.q18.days && p.q18.days[td]) || [0, 0];
+    const qAll = Object.values(P).filter(p => p && !p.teacher).reduce((a, p) => a + qd(p)[0], 0);
+    const list = sec(`학생 (${Object.keys(P).length}명 · 집 ${used}/${PLOTS.length} · 오늘 푼 문제 ${fmt(qAll)})`);
     Object.keys(P).sort((a, c) => (P[a].nick || a).localeCompare(P[c].nick || c)).forEach(k => {
       const p = P[k] || {}, on = !!G.online[k], me = k === G.key, locked = LK[k] && LK[k].until > DB.serverNow();
       const del = btn(armed.has('d' + k) ? '정말 삭제' : '삭제', async () => {
@@ -8702,7 +8714,7 @@ async function openTeacher() {
       }, 'sm', me);
       const unlock = locked ? btn('잠금 풀기', async () => { await DB.remove('pinLock/' + k); delete LK[k]; toast('잠금을 풀었습니다'); refreshPanel(); }, 'sm green') : null;
       const logB = btn(armed.has('l' + k) ? '닫기' : '돈 기록', () => { armed.has('l' + k) ? armed.delete('l' + k) : armed.add('l' + k); refreshPanel(); }, 'sm');
-      list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(`${p.nick || k.slice(2)} · ${fmt(p.money || 0)}냥`), logB, unlock, reset, del));
+      list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(`${p.nick || k.slice(2)} · ${fmt(p.money || 0)}냥 · 오늘 ${qd(p)[0]}문제 · 맞힘 ${qd(p)[1]}`), logB, unlock, reset, del));
       if (armed.has('l' + k)) { const L = (p.mlog || []).slice().reverse(); if (!L.length) list.append(h('div', { class: 'empty' }, '기록 없음')); L.forEach(([t, n, why]) => list.append(kv(`${t} · ${why}`, `+${fmt(n)}냥`))); }
     });
     b.append(list);
@@ -9080,6 +9092,8 @@ $('#mbCraft').addEventListener('click', e => { e.stopPropagation(); if (menuOk()
 $('#mbBuild').addEventListener('click', e => { e.stopPropagation(); if (menuOk() && !G.moveMode) { G.build = !G.build; G.action = null; renderQuick(); } });
 $('#mbDex').addEventListener('click', e => { e.stopPropagation(); if (menuOk() && !G.P.teacher) openDex(); });
 $('#mbRank').addEventListener('click', e => { e.stopPropagation(); if (menuOk()) openRank(); });
+$('#mbStudy').addEventListener('click', e => { e.stopPropagation(); if (menuOk() && !G.P.teacher) openDesk(); });
+$('#misList').addEventListener('click', e => { if (e.target.closest('.mi.q') && menuOk() && !G.P.teacher) { e.stopPropagation(); openDesk(); } });
 $('#tchBtn').addEventListener('click', e => { e.stopPropagation(); if (G.P && G.P.teacher && G.phase === 'play') openTeacher(); });
 $('#dlgText').addEventListener('click', () => skipDlg());
 $('#joinBtn').addEventListener('click', () => { sfx('tap'); join(); });
@@ -9130,7 +9144,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215100307';
+const BUILD_ID = '1215101237';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -9191,7 +9205,7 @@ function autoRelog() {
   mb.textContent = DB.mode === 'online' ? '온라인 마을' : '로컬 모드 (이 기기에만 저장)';
   mb.classList.toggle('local', DB.mode !== 'online');
   $('#loading').style.display = 'none'; startParade();
-  { const d = $('#mbDex .dexic'); if (d) d.replaceWith(iconEl('dogam', 34)); const r = $('#mbRank .rkic'); if (r) r.replaceWith(iconEl('trophy', 34)); }
+  { const d = $('#mbDex .dexic'); if (d) d.replaceWith(iconEl('dogam', 34)); const r = $('#mbRank .rkic'); if (r) r.replaceWith(iconEl('trophy', 34)); const sb = $('#mbStudy .stic'); if (sb) sb.replaceWith(iconEl('bk_cj', 34)); }
   $('#joinBtn').disabled = false;
   try { const last = localStorage.getItem('joseonFarm_lastNick'); if (last) $('#nickIn').value = last; } catch (e) { }
   $('#nickIn').addEventListener('change', () => { try { localStorage.setItem('joseonFarm_lastNick', $('#nickIn').value.trim()); } catch (e) { } });
