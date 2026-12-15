@@ -9287,6 +9287,7 @@ async function join() {
     if (!plots['p' + plot]?.soil) await DB.update('plots/p' + plot + '/soil', Object.fromEntries(PLOTS[plot].field0.map(tk => [tk, 1])));
     else await fixOldField(plot, plots);
     save(true);
+    if (MATE && !isT) MATE.setKey('farm', JSON.stringify({ nick, pin }));
     enterGame();
   } catch (e) { console.error(e); msg('입장 실패: 다시 시도하세요'); jb.disabled = false; }
 }
@@ -9471,7 +9472,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215163859';
+const BUILD_ID = '1215210913';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -9507,6 +9508,14 @@ async function idleOut() {
   try { sessionStorage.removeItem('jf_relog'); sessionStorage.setItem('jf_idle', '1'); } catch (e) { }
   location.replace(location.pathname);
 }
+/* 메이트 통행증(12/15): 메이트 오락실에서 한 번 들어가면 다음부터 닉네임·PIN 없이 바로 입장 */
+const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE&&parent.MATE_BRIDGE.who())return parent.MATE_BRIDGE;}catch(e){}return null;})();
+function mateAuto() {
+  if (!MATE || $('#pinIn').value) return;
+  let k = null; try { k = JSON.parse(MATE.key('farm') || 'null'); } catch (e) { }
+  if (!k || !k.nick || !/^\d{4}$/.test(k.pin || '')) return;
+  $('#nickIn').value = k.nick; $('#pinIn').value = k.pin; setTimeout(() => join(), 300);
+}
 function autoRelog() {
   try { if (sessionStorage.getItem('jf_idle')) { sessionStorage.removeItem('jf_idle'); $('#joinMsg').textContent = '오래 움직이지 않아서 나갔습니다'; } } catch (e) { }
   let r = null; try { r = JSON.parse(sessionStorage.getItem('jf_relog') || 'null'); sessionStorage.removeItem('jf_relog'); } catch (e) { }
@@ -9538,7 +9547,7 @@ function autoRelog() {
   $('#nickIn').addEventListener('change', () => { try { localStorage.setItem('joseonFarm_lastNick', $('#nickIn').value.trim()); } catch (e) { } });
   $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 4); if (p.value !== v) p.value = v; });
   $('#nickIn').focus();
-  autoRelog(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
+  autoRelog(); mateAuto(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
   setInterval(() => {   // 남은 접속 기록 정리
     if (G.phase !== 'play' || !G.onlineRaw) return;
     applyOnline(G.onlineRaw);
