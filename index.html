@@ -351,6 +351,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 .tile .ic{width:44px;height:44px}
 .tile .tn{width:94px;text-align:center;font:500 12px 'Noto Sans KR',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .tc{font:700 12px 'Noto Sans KR',sans-serif;white-space:nowrap}
+.tile.bt{cursor:pointer}.tile.bt.on{outline:3px solid #c9a227;outline-offset:1px;box-shadow:0 0 8px 2px rgba(255,214,90,.8)}
 .bagtop{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:6px}
 .bagtop .stitle{margin:0}
 .dexg .tile{width:84px;height:80px}.dexg .tile .tn{width:80px}.dexg .tile .ic{width:40px;height:40px}
@@ -730,7 +731,7 @@ Object.assign(ITEMS, {
   guksu:     { name: '잔치국수', short: '국수', icon: 80, kind: 'meal', noInv: true },
   pajeon:    { name: '파전', short: '파전', icon: 81, kind: 'meal', noInv: true },
   baeksuk:   { name: '백숙', short: '백숙', icon: 83, kind: 'meal', noInv: true },
-  fert:    { name: '웃거름', short: '웃거름', icon: 44, kind: 'mat' },
+  fert:    { name: '웃거름', short: '웃거름', icon: 44, kind: 'mat', sell: 10 },
   chest:   { name: '보물상자', short: '보물', icon: 37, kind: 'craft', noInv: true },
   coinbag: { name: '엽전 꾸러미', short: '엽전', icon: 45, kind: 'mat', noInv: true },
   oxIcon:  { name: '황소', short: '황소', icon: 31, kind: 'tool', noInv: true },
@@ -9066,9 +9067,13 @@ function openBag() {
     const order = Object.keys(ITEMS);
     const ids = Object.keys(P.inv).filter(k => P.inv[k] > 0 && ITEMS[k]).sort((a, b) => order.indexOf(a) - order.indexOf(b));
     if (!ids.length) grid.append(h('div', { class: 'empty' }, '비어 있음'));
-    ids.forEach(id => grid.append(h('div', { class: 'tile' }, iconEl(id, 44), h('div', { class: 'tn' }, ITEMS[id].name), h('div', { class: 'tc' }, '×' + P.inv[id]))));
+    if (G.bagSel && !(P.inv[G.bagSel] > 0)) G.bagSel = null;
+    ids.forEach(id => { const t = h('div', { class: 'tile bt' + (G.bagSel === id ? ' on' : '') }, iconEl(id, 44), h('div', { class: 'tn' }, ITEMS[id].name), h('div', { class: 'tc' }, '×' + P.inv[id])); t.addEventListener('pointerdown', () => { G.bagSel = G.bagSel === id ? null : id; sfx('tap'); refreshPanel(); }); grid.append(t); });
     b.append(sec(null, grid));
     const acts = h('div', { class: 'btns', style: 'flex-wrap:wrap' });
+    // 칸을 누르면 고른 물건을 버릴 수 있음(연장·무기·강화 물건은 빼고)
+    const sel = G.bagSel, drop = k => { const n = Math.min(k, P.inv[sel] || 0); if (n <= 0) return; P.inv[sel] -= n; if (P.inv[sel] <= 0) delete P.inv[sel]; save(); sfx('tap'); refreshPanel(); };
+    if (sel && P.inv[sel] > 0 && !['tool', 'weapon'].includes(ITEMS[sel].kind) && !ITEMS[sel].stat) { acts.append(btn(`${ITEMS[sel].name} 1개 버리기`, () => drop(1), 'red')); if (P.inv[sel] > 1) acts.append(btn('전부 버리기', () => drop(P.inv[sel]), 'red')); }
     ids.filter(id => ITEMS[id].stat).forEach(id => acts.append(btn(`${ITEMS[id].name} 사용`, () => useUpgrade(id), 'green')));
     ids.filter(id => ITEMS[id].kind === 'deco').forEach(id => acts.append(btn(`${ITEMS[id].name.replace(' 묘목', '')} 놓기`, () => startPlace(id), 'green')));
     if (P.mount) acts.append(btn(P.walk ? `${MOUNT[P.mount].name} 타기` : `${MOUNT[P.mount].name}에서 내리기`, toggleRide, 'green'));
@@ -9472,7 +9477,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1215210913';
+const BUILD_ID = '1216144352';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
