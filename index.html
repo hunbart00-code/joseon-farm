@@ -9002,9 +9002,9 @@ async function openTeacher() {
       if (armed.has('l' + k)) { const L = (p.mlog || []).slice().reverse(); if (!L.length) list.append(h('div', { class: 'empty' }, '기록 없음')); L.forEach(([t, n, why]) => list.append(kv(`${t} · ${why}`, `+${fmt(n)}냥`))); }
       if (armed.has('n' + k)) {   // PIN 정하기: 숫자 4자리를 적어 정하면 그 PIN이 되고 선생님에게 보임
         const inp = h('input', { class: 'pinset', maxlength: '4', inputmode: 'numeric', placeholder: '숫자 4자리', value: SHOWN[k] || '' });
-        inp.addEventListener('input', () => { inp.value = inp.value.replace(/\\D/g, '').slice(0, 4); });
+        inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); });
         const put = async () => {
-          const pin = inp.value.trim(); if (!/^\\d{4}$/.test(pin)) { toast('숫자 4자리를 적으세요', 'bad'); return; }
+          const pin = inp.value.trim(); if (!/^\d{4}$/.test(pin)) { toast('숫자 4자리를 적으세요', 'bad'); return; }
           await DB.update('players/' + k, { pinH: hashStr(k + ':' + pin + ':joseonFarm').toString(36) });
           await DB.remove('pinLock/' + k); delete LK[k]; SHOWN[k] = pin; p.pinH = 1;
           toast(`${p.nick || k}의 PIN을 ${pin}(으)로 정했습니다`, 'good'); refreshPanel();
@@ -9491,7 +9491,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1216144930';
+const BUILD_ID = '1216144949';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
