@@ -5336,7 +5336,7 @@ function placeWhy(pi, tk, d) {
   for (const t of d.big ? around(tk) : [tk]) {
     if (OWN.get(t) !== pi) return '내 땅 아님';
     if (p.reserved.has(t)) return '집 자리';
-    if (pd.soil?.[t]) return '밭 자리';
+    if (pd.soil?.[t] && pd.cells?.[t]) return '작물 있음';   // 빈 밭은 메우고 놓음
     if (objBlocks(pi, t)) return '이미 있음';
     const cc = tkCenter(t); if (onRoad(cc.x, cc.z, 1.2)) return '길';
   }
@@ -5347,16 +5347,20 @@ function placeTarget() {
   const id = G.place.id, k = id.slice(3), d = OBJ[k];
   if (TRAPK[k]) return trapPlaceTarget(k);
   if (!d || !(G.P.inv[id] > 0) || G.myPlot < 0) { cancelPlace(); return null; }
-  const hx = Math.sin(ME.heading), hz = Math.cos(ME.heading), tk = tkOf(ME.x + hx * (d.big ? 3.2 : 1.6), ME.z + hz * (d.big ? 3.2 : 1.6)), c = tkCenter(tk);
+  const hx = Math.sin(ME.heading), hz = Math.cos(ME.heading), mt = typeof placeMouse18 === 'function' ? placeMouse18(d.big ? 7 : 4.5) : null;   // 마우스로 가리킨 칸, 없으면 바라보는 칸
+  const tk = mt || tkOf(ME.x + hx * (d.big ? 3.2 : 1.6), ME.z + hz * (d.big ? 3.2 : 1.6)), c = tkCenter(tk);
   const why = placeWhy(G.myPlot, tk, d);
   const wet = d.sprk && !why ? ` (밭 ${sprTiles(tk, d.sprk).filter(t => plotData(G.myPlot).soil?.[t]).length}칸)` : '';
-  return { x: c.x, z: c.z, tile: true, key: 'P' + tk, tk, lab: why ? `${d.name} · ${why}` : `${d.name} 놓기${wet}`, dis: !!why, act: () => placeObj(tk, k) };
+  const fill = why ? 0 : (d.big ? around(tk) : [tk]).filter(t => plotData(G.myPlot).soil?.[t]).length;
+  return { x: c.x, z: c.z, tile: true, key: 'P' + tk, tk, lab: why ? `${d.name} · ${why}` : `${d.name} 놓기${wet}${fill ? ` (빈 밭 ${fill}칸 메움)` : ''}`, dis: !!why, act: () => placeObj(tk, k) };
 }
 async function placeObj(tk, k) {
   const id = 'pl_' + k, d = OBJ[k];
   if (!(G.P.inv[id] > 0) || placeWhy(G.myPlot, tk, d)) return;
   G.P.inv[id]--; if (G.P.inv[id] <= 0) delete G.P.inv[id]; save(true);
   const no = { id: k, t: Math.floor(G.T) }, nob = d.sprk ? objsWith(G.myPlot, tk, no) : null;
+  const fill = (d.big ? around(tk) : [tk]).filter(t => plotData(G.myPlot).soil?.[t]);
+  if (fill.length) await DB.update('plots/p' + G.myPlot + '/soil', Object.fromEntries(fill.map(t => [t, null])));
   await DB.update('plots/p' + G.myPlot + '/obj', { [tk]: no }); sfx('chop');
   if (d.sprk) await resprinkle(G.myPlot, sprTiles(tk, d.sprk), nob);
   if (d.brag) pushFeed(`${G.nick}님이 마당에 ${josa(d.name, '을', '를')} 세웠습니다!`);
@@ -8413,6 +8417,16 @@ function homeArrow18() {
 const MOUSE18 = { x: 0, y: 0, at: 0, down: false };
 const MOUSE_REACH = 4.2;
 let RAY18 = null, PLANE18 = null, V18 = null;
+// 놓기: 마우스로 가리킨 칸(내 땅이 아니어도 칸 번호를 돌려줌 — 놓을 수 있는지는 placeWhy가 봄)
+function placeMouse18(reach) {
+  if (!G.P || typeof CV === 'undefined' || performance.now() - MOUSE18.at > 4000) return null;
+  if (ME.moving && performance.now() - MOUSE18.at > 300) return null;
+  if (!RAY18) { if (!THREE.Raycaster || !THREE.Plane) return null; RAY18 = new THREE.Raycaster(); PLANE18 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); V18 = new THREE.Vector3(); }
+  const r = CV.getBoundingClientRect(); if (!r.width) return null;
+  RAY18.setFromCamera({ x: ((MOUSE18.x - r.left) / r.width) * 2 - 1, y: -((MOUSE18.y - r.top) / r.height) * 2 + 1 }, camera);
+  const p = RAY18.ray.intersectPlane(PLANE18, V18); if (!p || Math.hypot(p.x - ME.x, p.z - ME.z) > reach) return null;
+  return tkOf(p.x, p.z);
+}
 function mouseTile18() {
   if (G.build || G.place || G.moveMode || !G.P || typeof CV === 'undefined') return null;
   if (!MOUSE18.down && performance.now() - MOUSE18.at > 4000) return null;          // 마우스를 한동안 안 움직였으면 바라보는 칸(키보드)
@@ -9477,7 +9491,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1216144352';
+const BUILD_ID = '1216144930';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
