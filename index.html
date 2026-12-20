@@ -10241,7 +10241,7 @@ RANKS.push({ k: 'pet41', name: '펫', v: P => { let m = 0; for (const s of Objec
 
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221060000';
+const BUILD_ID = '1221070000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -10323,6 +10323,7 @@ function autoRelog() {
   $('#nickIn').addEventListener('change', () => { try { localStorage.setItem('joseonFarm_lastNick', $('#nickIn').value.trim()); } catch (e) { } });
   $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 6); if (p.value !== v) p.value = v; });
   $('#nickIn').focus();
+  if (location.hash === '#teacher' && !G.tmode) { G.tmode = true; setTMode(); }   // 선생님 바로가기 주소
   autoRelog(); mateAuto(); mateTeach(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
   setInterval(() => {   // 남은 접속 기록 정리
     if (G.phase !== 'play' || !G.onlineRaw) return;
