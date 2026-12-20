@@ -394,7 +394,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 </style>
 <script src="/grimchingu/ban/gate.js?v=2"></script>
 <script src="/grimchingu/help/tpw.js?v=1"></script>
-<script src="/grimchingu/help/guide.js?v=1" defer></script>
+<script src="/grimchingu/help/guide.js?v=2" defer></script>
 </head>
 <body>
 <div id="gl"></div><div id="vig"></div>
@@ -6922,7 +6922,7 @@ function renderStudy(b) {
     own.forEach(x => s.append(row(iconEl(x.id), nm(x.name), h('span', { class: 'pr' }, `공부 +${x.hak}`),
       g.rd[x.id] === today ? h('span', { class: 'chip g', style: CH16 }, '오늘 읽음') : btn('읽기', () => startRead(x.id), 'sm green'))));
     const qn = g.qzD === today ? (g.qzN || 0) : 0;
-    b.append(s, sec('김선비 문제 (여러 번 풀 수 있음)', row(iconEl('ic_pet'), nm('수학·영어 10문제 — 맞히면 공부 +2'), h('span', { class: 'pr', style: 'width:96px' }, `오늘 ${qn}/${QZ_MAX}`),
+    b.append(s, sec('김선비 문제 (여러 번 풀 수 있음)', row(iconEl('ic_pet'), nm('수학·영어 5문제 — 맞히면 공부 +4'), h('span', { class: 'pr', style: 'width:96px' }, `오늘 ${qn}/${QZ_MAX}`),
       btn(qn >= QZ_MAX ? '내일 다시' : '풀기', () => startExam(4), qn >= QZ_MAX ? 'sm' : 'sm green', qn >= QZ_MAX))));
   } else if (G.stTab === 'gwa') {
     const s = sec('과거 시험 (하루 한 번)');
@@ -6932,7 +6932,7 @@ function renderStudy(b) {
       s.append(row(iconEl(i === 2 ? 'gyoji' : 'ic_pet'), nm(`${st.name}(${i + 1}단계) — ${st.n}문제 중 ${st.pass}개 맞히면 합격`), h('span', { class: 'pr' }, `공부 ${st.hak}`),
         done ? h('span', { class: 'chip g', style: CH16 }, '급제') : btn(why || '응시', () => startExam(i), cur && !why ? 'sm gold' : 'sm', !cur || !!why)));
     });
-    if (g.gwa >= 3) s.append(row(iconEl('hongpae'), nm('별시 — 벼슬아치 시험 10문제'), h('span', { class: 'pr', style: 'width:90px' }, '벼슬 점수'),
+    if (g.gwa >= 3) s.append(row(iconEl('hongpae'), nm('별시 — 벼슬아치 시험 5문제'), h('span', { class: 'pr', style: 'width:90px' }, '벼슬 점수'),
       g.bsD === today ? h('span', { class: 'chip g', style: CH16 }, '오늘 봄') : btn('응시', () => startExam(3), 'sm gold', myRk() < 0)));
     b.append(s);
   } else {
@@ -6972,7 +6972,7 @@ function startExam(i) {
   if (i === 3 && (g.bsD === today || myRk() < 0)) return;
   if (i === 4 && g.qzD === today && (g.qzN || 0) >= QZ_MAX) return;
   if (i < 3) g.exD = today; else if (i === 3) g.bsD = today;
-  const n = i < 3 ? GWA_ST[i].n : 10;
+  const n = i < 3 ? GWA_ST[i].n : 5;
   G.ex16 = { st: i, qs: Array.from({ length: n }, () => bank18('mix')), i: 0, ok: 0, res: [], last: null, n };   // 수학·영어 문제
   save(true); if (i < 4) misAdd('gwageo'); refreshPanel();
 }
@@ -6982,7 +6982,7 @@ function renderExam(b) {
   if (st.i >= st.n) {
     const S = GWA_ST[st.st], pass = st.st < 3 ? st.ok >= S.pass : true, top = st.st === 2 && st.ok === st.n;
     b.append(h('div', { class: 'mg' }, h('div', { class: 'big', style: 'margin:6px 0 10px' }, st.st >= 3 ? `${st.n}문제 중 ${st.ok}문제` : top ? '장원 급제!' : pass ? `${name} 합격!` : `${name} 떨어졌소. 내일 다시!`),
-      h('div', { class: 'mgq' }, st.st < 3 ? `${st.n}문제 중 ${st.ok}문제 맞힘` : st.st === 3 ? `벼슬 점수 +${st.ok * 2}` : `공부 점수 +${st.gain || 0}`),
+      h('div', { class: 'mgq' }, st.st < 3 ? `${st.n}문제 중 ${st.ok}문제 맞힘` : st.st === 3 ? `벼슬 점수 +${st.ok * 4}` : `공부 점수 +${st.gain || 0}`),
       h('div', { class: 'btns' }, btn('확인', () => { G.ex16 = null; refreshPanel(); }, 'green'))));
     return;
   }
@@ -7006,8 +7006,8 @@ function pickExam(v) {
 }
 function examEnd(st) {
   const g = G16(), P = G.P;
-  if (st.st === 3) { giveIncome(st.ok * 5, '별시'); addMerit(st.ok * 2); return; }
-  if (st.st === 4) { const today = dayOf(G.T); if (g.qzD !== today) { g.qzD = today; g.qzN = 0; } st.gain = Math.max(0, Math.min(st.ok * 2, QZ_MAX - g.qzN)); g.qzN += st.gain; g.hak += st.gain; save(true); return; }
+  if (st.st === 3) { giveIncome(st.ok * 10, '별시'); addMerit(st.ok * 4); return; }
+  if (st.st === 4) { const today = dayOf(G.T); if (g.qzD !== today) { g.qzD = today; g.qzN = 0; } st.gain = Math.max(0, Math.min(st.ok * 4, QZ_MAX - g.qzN)); g.qzN += st.gain; g.hak += st.gain; save(true); return; }
   const S = GWA_ST[st.st];
   if (st.ok < S.pass) { save(true); return; }
   g.gwa = st.st + 1; giveIncome(S.pay, `${S.name} 합격`);
@@ -9919,7 +9919,110 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1221030000';
+/* =========================================================
+   40. 벼슬길 손보기 (12/20) — 과거는 짧게·더 맞힐수록 덤, 무과·납속 길, 급제 알림 / 밤에도 집 창 열기
+   ========================================================= */
+// 과거: 단계마다 5문제 중 3개 합격(공부 점수도 낮춤). 더 맞힌 만큼 덤
+Object.assign(GWA_ST[0], { hak: 20, n: 5, pass: 3, pay: 300 });
+Object.assign(GWA_ST[1], { hak: 50, n: 5, pass: 3, pay: 600 });
+Object.assign(GWA_ST[2], { hak: 90, n: 5, pass: 3, pay: 1200 });
+{ const ee = examEnd; examEnd = function (st) {
+  const S = st.st < 3 ? GWA_ST[st.st] : null;
+  ee(st);
+  if (!S || st.ok < S.pass) return;
+  const more = st.ok - S.pass;
+  if (more > 0) { st.bonus = Math.round(S.pay * 0.5 * more); giveIncome(st.bonus, `${S.name} 덤`); save(true); }
+  celebrate16();
+}; }
+{ const re = renderExam; renderExam = function (b) {
+  re(b); const st = G.ex16;
+  if (st && st.i >= st.n && st.bonus) { const q = b.querySelector('.mgq'); if (q) q.textContent += ` · 덤 +${fmt(st.bonus)}냥`; }
+}; }
+function celebrate16() {
+  sfx('drum');
+  const w = h('div', { class: 'cf16' });
+  for (let i = 0; i < 48; i++) { const s = document.createElement('i'); s.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;background:${['#e94b3c', '#f5c542', '#3fa34d', '#2f6fd6', '#fff3dc'][i % 5]};animation-delay:${(Math.random() * 0.7).toFixed(2)}s;animation-duration:${(1.7 + Math.random() * 1.3).toFixed(2)}s`; w.append(s); }
+  document.body.append(w); setTimeout(() => w.remove(), 3800);
+}
+// 마을 전체에 큰 소식 띠(급제·참봉·왕)
+function bigNews16(m) {
+  let el = document.getElementById('news16');
+  if (!el) { el = h('div', { id: 'news16' }, h('span')); const z = document.getElementById('zoneBar'); (z ? z.parentElement : document.body).append(el); }
+  el.firstChild.textContent = m; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  clearTimeout(bigNews16.t); bigNews16.t = setTimeout(() => el.classList.remove('on'), 4500);
+}
+{ const ac = addChatLine; addChatLine = function (n, m, sys) { ac(n, m, sys); const t = String(m || ''); if (!n && !G.modal && G.P && !t.startsWith(G.P.nick + '님') && /급제|참봉이 되었|자리에 올랐/.test(t)) bigNews16(t); }; }   // 내 일은 임명장 창으로, 창이 떠 있으면 띠를 안 띄움(가림 방지)
+{ const st = document.createElement('style'); st.textContent = `
+.cf16{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.cf16 i{position:absolute;top:-24px;width:10px;height:15px;border-radius:2px;animation-name:cf16;animation-timing-function:linear;animation-fill-mode:forwards}
+@keyframes cf16{to{transform:translateY(112vh) rotate(760deg)}}
+#news16{position:absolute;left:calc(50% - 340px);width:680px;top:150px;height:58px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .5s;background:linear-gradient(90deg,rgba(60,20,8,0),rgba(60,20,8,.78) 18%,rgba(60,20,8,.78) 82%,rgba(60,20,8,0));z-index:30}
+#news16.on{opacity:1}
+#news16 span{font:800 24px 'Noto Sans KR',sans-serif;color:#ffd75e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:600px;text-shadow:0 2px 4px rgba(0,0,0,.8)}`; document.head.append(st); }
+// 김선비 문제·별시도 5문제로(맞힌 만큼 두 배)
+// (startExam·examEnd 본문에서 고침)
+
+// ---------- 무과 · 납속: 문과(과거) 말고도 참봉이 되는 길 (양반만) ----------
+const MUGWA = { beast: 12, bandit: 4 }, NAPSOK = { money: 30000, byeo: 60 };
+const MG_BEAST = ['deer', 'boar', 'wolf', 'bear', 'tiger', 'whiteTiger'];
+function mg16() { const g = G16(); return g.mg || (g.mg = { beast: 0, bandit: 0, bow: 0 }); }
+const wayOpen16 = () => !!G.P && G.P.yangban && !G.P.teacher && myRk() < 0;
+{ const fd = foeDown; foeDown = function (c) {
+  const kind = c && c.kind; fd(c);
+  try { if (!wayOpen16()) return; const m = mg16();
+    if (kind === 'bandit' || kind === 'banditBoss') m.bandit++; else if (MG_BEAST.includes(kind)) m.beast++; else return;
+    save(true);
+  } catch (e) { console.error(e); }
+}; }
+{ const be = bowEnd; bowEnd = function (pass) { be(pass); try { if (pass && wayOpen16()) { mg16().bow = 1; save(true); } } catch (e) { console.error(e); } }; }
+function becomeChambong16(msg) {
+  const P = G.P, g = G16(); if (!wayOpen16()) return;
+  g.gwa = 3; addItem('gyoji', 1, true); g.rk = 0; P.merit = Math.max(P.merit || 0, 0); g.duty = null;
+  pushFeed(`${P.nick}님 ${msg}`);
+  save(true); setRobe(true); newDuty(); G.cer16 = { name: '참봉' }; celebrate16(); closePanel();
+}
+function mugwa16() {
+  const m = mg16(); if (!(m.beast >= MUGWA.beast && m.bandit >= MUGWA.bandit && m.bow)) return;
+  becomeChambong16('무과 급제! 참봉이 되었습니다');
+}
+function napsok16() {
+  const P = G.P; if (P.money < NAPSOK.money || !has('byeo', NAPSOK.byeo)) return;
+  P.money -= NAPSOK.money; takeItem('byeo', NAPSOK.byeo); sfx('coin');
+  becomeChambong16('나라에 곡식을 바쳐 참봉이 되었습니다');
+}
+function wayRows16() {
+  const P = G.P, m = mg16(), done = myRk() >= 0, c = (a, b) => `${Math.min(a, b)}/${b}`;
+  const okM = m.beast >= MUGWA.beast && m.bandit >= MUGWA.bandit && m.bow;
+  const s1 = sec('무과');
+  s1.append(row(iconEl('ic_bow'), nm(`짐승 ${MUGWA.beast}마리 잡기`), h('span', { class: 'pr' }, c(m.beast, MUGWA.beast)), h('span', { class: 'chip' + (m.beast >= MUGWA.beast ? ' g' : ''), style: CH16 }, m.beast >= MUGWA.beast ? '✓' : '숲')));
+  s1.append(row(iconEl('ic_seal'), nm(`산적 ${MUGWA.bandit}명 잡기 (밤)`), h('span', { class: 'pr' }, c(m.bandit, MUGWA.bandit)), h('span', { class: 'chip' + (m.bandit >= MUGWA.bandit ? ' g' : ''), style: CH16 }, m.bandit >= MUGWA.bandit ? '✓' : '밤')));
+  s1.append(row(iconEl('ic_arrow'), nm('동쪽 활터에서 활쏘기 합격'), h('span', { class: 'pr' }, m.bow ? '1/1' : '0/1'), h('span', { class: 'chip' + (m.bow ? ' g' : ''), style: CH16 }, m.bow ? '✓' : '활터')));
+  s1.append(h('div', { class: 'btns' }, done ? h('span', { class: 'chip g', style: CH16 }, '이미 벼슬아치') : btn('무과 급제하기', mugwa16, okM ? 'gold' : '', !okM)));
+  const by = QSUF.reduce((a, x) => a + (P.inv['byeo' + x] || 0), 0), s2 = sec('납속 (나라에 곡식·돈 바치기)'), okN = P.money >= NAPSOK.money && by >= NAPSOK.byeo;
+  s2.append(row(iconEl('byeo'), nm(`벼 ${NAPSOK.byeo}개`), h('span', { class: 'pr' }, c(by, NAPSOK.byeo))));
+  s2.append(row(iconEl('ic_rice'), nm(`${fmt(NAPSOK.money)}냥`), h('span', { class: 'pr', style: 'width:96px' }, fmt(Math.min(P.money, NAPSOK.money)))));
+  s2.append(h('div', { class: 'btns' }, done ? h('span', { class: 'chip g', style: CH16 }, '이미 벼슬아치') : btn('바치고 참봉 되기', napsok16, okN ? 'gold' : '', !okN)));
+  return [s1, s2];
+}
+{ const rs = renderStudy; renderStudy = function (b) {
+  const way = G.stTab === 'way'; if (way) G.stTab = 'gwa';
+  rs(b); if (way) G.stTab = 'way';
+  if (G.rd16 || G.ex16 || G.sj16) return;
+  const P = G.P; if (!P || !P.yangban || P.teacher) return;
+  const tabs = b.querySelector('.tabs'); if (!tabs) return;
+  tabs.append(btn('무과·납속', () => { G.stTab = 'way'; refreshPanel(); }, way ? 'on' : ''));
+  if (!way) return;
+  for (const x of tabs.children) if (x.textContent === '과거 시험') x.classList.remove('on');
+  while (b.children.length > 2) b.lastChild.remove();
+  b.append(...wayRows16());
+}; }
+
+// ---------- 밤에도 집을 누르면 집 창(증축·공부 상)이 열림 — 잠은 집 창의 [잠자기] ----------
+houseAct = function () { openHouse(); };
+houseLabel = function (i) { if (G.myPlot !== i) return null; return `내 ${HOUSE_NAME[G.P.houseLv || 1]}`; };
+if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
+
+const BUILD_ID = '1221040000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
