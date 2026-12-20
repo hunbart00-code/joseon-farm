@@ -394,7 +394,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 </style>
 <script src="/grimchingu/ban/gate.js?v=2"></script>
 <script src="/grimchingu/help/tpw.js?v=1"></script>
-<script src="/grimchingu/help/guide.js?v=2" defer></script>
+<script src="/grimchingu/help/guide.js?v=3" defer></script>
 </head>
 <body>
 <div id="gl"></div><div id="vig"></div>
@@ -9095,8 +9095,8 @@ let lastPres = '';
 function presenceTick() {
   if (DB.mode !== 'online' || !G.key || G.reloading) return;
   const s = { n: G.nick, x: +ME.x.toFixed(2), z: +ME.z.toFixed(2), h: +ME.heading.toFixed(2), mv: ME.moving ? 1 : 0, y: G.P.yangban ? 1 : 0, f: G.P.fem ? 1 : 0, c: G.P.dye || 0, st: statusName(G.P), t: Math.floor(DB.serverNow() / 1000),
-    sv: SERV.map(o => o.maid ? [+o.x.toFixed(1), +o.z.toFixed(1), 1] : [+o.x.toFixed(1), +o.z.toFixed(1)]), ox: 0, sl: G.sleep ? 1 : 0, mt: ridingKind() || 0, dg: DOG ? [+DOG.x.toFixed(1), +DOG.z.toFixed(1), DOG.ki || 0] : 0 };
-  const sig = JSON.stringify([s.x, s.z, s.h, s.mv, s.y, s.f, s.c, s.st, s.sv, s.ox, s.sl, s.mt, s.dg]);
+    sv: SERV.map(o => o.maid ? [+o.x.toFixed(1), +o.z.toFixed(1), 1] : [+o.x.toFixed(1), +o.z.toFixed(1)]), ox: 0, sl: G.sleep ? 1 : 0, mt: ridingKind() || 0, dg: DOG ? [+DOG.x.toFixed(1), +DOG.z.toFixed(1), DOG.ki || 0, DOG.gr ? 1 : 0, DOG.lv || 1] : 0, dn: DOG ? (DOG.nm || '') : '' };
+  const sig = JSON.stringify([s.x, s.z, s.h, s.mv, s.y, s.f, s.c, s.st, s.sv, s.ox, s.sl, s.mt, s.dg, s.dn]);
   if (sig === lastPres && Date.now() - (presenceTick.t || 0) < 10000) return;
   lastPres = sig; presenceTick.t = Date.now();
   DB.set('online/' + G.key, s);
@@ -9951,7 +9951,7 @@ function bigNews16(m) {
   el.firstChild.textContent = m; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   clearTimeout(bigNews16.t); bigNews16.t = setTimeout(() => el.classList.remove('on'), 4500);
 }
-{ const ac = addChatLine; addChatLine = function (n, m, sys) { ac(n, m, sys); const t = String(m || ''); if (!n && !G.modal && G.P && !t.startsWith(G.P.nick + '님') && /급제|참봉이 되었|자리에 올랐/.test(t)) bigNews16(t); }; }   // 내 일은 임명장 창으로, 창이 떠 있으면 띠를 안 띄움(가림 방지)
+{ const ac = addChatLine; addChatLine = function (n, m, sys) { ac(n, m, sys); const t = String(m || ''); if (!n && !G.modal && G.P && !t.startsWith(G.P.nick + '님') && /급제|참봉이 되었|자리에 올랐|다 컸어요/.test(t)) bigNews16(t); }; }   // 내 일은 임명장 창으로, 창이 떠 있으면 띠를 안 띄움(가림 방지)
 { const st = document.createElement('style'); st.textContent = `
 .cf16{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
 .cf16 i{position:absolute;top:-24px;width:10px;height:15px;border-radius:2px;animation-name:cf16;animation-timing-function:linear;animation-fill-mode:forwards}
@@ -10020,9 +10020,228 @@ function wayRows16() {
 // ---------- 밤에도 집을 누르면 집 창(증축·공부 상)이 열림 — 잠은 집 창의 [잠자기] ----------
 houseAct = function () { openHouse(); };
 houseLabel = function (i) { if (G.myPlot !== i) return null; return `내 ${HOUSE_NAME[G.P.houseLv || 1]}`; };
+/* =========================================================
+   41. 펫 키우기 · 같이 싸우기 (12/20) — 아기 → 어른(한 수업 안), 먹이·애정, 주인을 도와 싸움, 쓰러지면 의원 치료
+   ========================================================= */
+const PETX = {
+  dog:     { food: { pfood: 30, dfish: 35, kkwong: 45, deermeat: 55, bearmeat: 60 }, atk: [0.35, 1.1], hp: [30, 90], sb: 0.72, sa: 1.15, cry: '멍멍!' },
+  cat:     { food: { pfood: 25, dfish: 50, fish1: 25, fish2: 30, fish3: 35, fish4: 40 }, atk: [0.25, 0.75], hp: [24, 70], sb: 0.85, sa: 1.25, cry: '캬악!' },
+  rabbit:  { food: { carrot: 50, pfood: 20, mu: 25, baechu: 25, kong: 20 }, atk: [0.2, 0.55], hp: [20, 60], sb: 0.85, sa: 1.25, cry: '쿵쿵!' },
+  neoguri: { food: { pfood: 30, dfish: 35, boksunga: 40, bam: 35, maesil: 30, seongnyu: 45, yuja: 40 }, atk: [0.25, 0.75], hp: [26, 75], sb: 0.85, sa: 1.25, cry: '끼익!' },
+  tigerc:  { food: { kkwong: 40, deermeat: 60, bearmeat: 70, pfood: 15 }, atk: [0.45, 1.7], hp: [35, 120], sb: 1.0, sa: 0.9, ka: 'tiger', cry: '어흥!' }
+};
+Object.assign(ITEMS, {
+  pfood:  { name: '펫 밥', short: '펫밥', icon: 332, kind: 'mat', sell: 6 },
+  dfish:  { name: '말린 생선', short: '말린생선', icon: 334, kind: 'mat', sell: 10 },
+  carrot: { name: '당근', short: '당근', icon: 335, kind: 'mat', sell: 6 },
+  pbell:  { name: '방울 목걸이', short: '방울', icon: 333, kind: 'mat', sell: 30 }
+});
+const PFOOD_SHOP = [['pfood', 15], ['dfish', 25], ['carrot', 15], ['pbell', 120]];
+const PG_FEED_CD = 40, PG_PET_CD = 25;
+function pg41(k) {
+  const P = G.P; P.pg = P.pg || {};
+  const s = P.pg[k] || (P.pg[k] = { g: 0, love: 30, full: 60, lv: 1, xp: 0, nm: '', gr: 0, ko: 0, hp: 0 });
+  if (s.lv == null) Object.assign(s, { g: 0, love: 30, full: 60, lv: 1, xp: 0 });
+  if (!s.hp && !s.ko) s.hp = pgMax41(k, s);
+  return s;
+}
+const PG_NM41 = { dog: ['강아지', '진돗개'], cat: ['아기 고양이', '고양이'], rabbit: ['아기 토끼', '토끼'], neoguri: ['아기 너구리', '너구리'], tigerc: ['아기 호랑이', '호랑이'] };
+const pgName41 = (k, s) => (s && s.nm) || PG_NM41[k][s && s.gr ? 1 : 0];
+const pgMax41 = (k, s) => Math.round(PETX[k].hp[s.gr ? 1 : 0] * (1 + 0.08 * (s.lv - 1)));
+const pgAtk41 = (k, s) => PETX[k].atk[s.gr ? 1 : 0] * (1 + 0.06 * (s.lv - 1)) * (s.full < 20 ? 0.5 : 1);
+const pgKind41 = (k, s) => s.gr && PETX[k].ka ? PETX[k].ka : PET[k].kind;
+const pgScale41 = (k, s) => s.gr ? PETX[k].sa : PETX[k].sb;
+// 쓰러진 펫은 의원에서 고칠 때까지 못 데리고 다님
+{ const cp = curPet; curPet = function () { const k = cp(); if (!k || !G.P) return k; return G.P.pg?.[k]?.ko ? null : k; }; }
+function pgLook41(av, k, s, nm) {
+  const kind = pgKind41(k, s); if (av.kind !== kind && av._want !== kind) av.setKind(kind);
+  av.g.scale.setScalar(pgScale41(k, s));
+  const lab = `Lv${s.lv} ${nm}`; if (av._lab41 !== lab) { av._lab41 = lab; av.setLabel(lab, '#ffe6a8'); }
+}
+// ---------- 내 펫: 따라다니기 + 같이 싸우기 ----------
+updateDog = function (dt) {
+  const k = petOut();
+  if (DOG && DOG.k !== k) { DOG.av.dispose(); DOG = null; }
+  if (!k) return;
+  const s = pg41(k);
+  if (!DOG) DOG = { av: new Avatar(pgKind41(k, s)), x: ME.x - 1.5, z: ME.z - 1.5, wait: 0, k, ki: PET_KEYS.indexOf(k), atkT: 0, hitT: 1, tick: 0 };
+  DOG.gr = s.gr; DOG.lv = s.lv; DOG.nm = pgName41(k, s);
+  pgLook41(DOG.av, k, s, DOG.nm);
+  pgTick41(k, s, dt);
+  // 싸울 상대: 주인을 때린 짐승·주인이 때린 짐승
+  let t = DOG.tg;
+  if (t && (t.hp <= 0 || !(G.creatures.includes(t) || G.boss === t) || Math.hypot(t.x - ME.x, t.z - ME.z) > 18)) t = DOG.tg = null;
+  let tx, tz, sp, near = 0.5;
+  if (t) {
+    const d = Math.hypot(t.x - DOG.x, t.z - DOG.z);
+    tx = t.x; tz = t.z; near = 1.2; sp = Math.max(5.5, playerSpeed() * 1.05);
+    if (d < 1.6) {
+      DOG.av.heading = Math.atan2(t.x - DOG.x, t.z - DOG.z);
+      DOG.atkT -= dt;
+      if (DOG.atkT <= 0) {
+        DOG.atkT = s.gr ? 0.85 : 1.1;
+        const n = pgAtk41(k, s), l = d || 1; G._petHit = true;
+        try { damageFoe(t, n, (t.x - DOG.x) / l, (t.z - DOG.z) / l); } finally { G._petHit = false; }
+        sfx('chop'); s.xp += Math.round(n * 10) + (t.hp <= 0 ? 30 : 0); pgLevel41(k, s);
+        if (t.hp <= 0) { DOG.tg = null; spawnFloat(DOG.nm + ' 승리!', '#ffd75e', DOG.x, DOG.z); }
+      }
+      const def = CRE[t.kind] || {};
+      if (t.hp > 0 && def.dmg > 0 && (!def.passive || def.kick)) {
+        DOG.hitT -= dt;
+        if (DOG.hitT <= 0) {
+          DOG.hitT = 1.3;
+          if (!def.passive || Math.random() < def.kick) {
+            const dm = Math.max(1, Math.round(def.dmg * 0.4 * (0.8 + Math.random() * 0.4)));
+            s.hp = Math.max(0, s.hp - dm); spawnFloat('-' + dm, '#ff6a5a', DOG.x, DOG.z);
+            if (s.hp <= 0) { pgKO41(k, s); return; }
+          }
+        }
+      }
+    }
+  } else {
+    // 평소엔 뒤에서 따라오고, 멈춰 서 있으면 쓰다듬을 수 있는 펫(배고프거나 쓰다듬기 차례)이 앞으로 옴
+    const hx = Math.sin(ME.heading), hz = Math.cos(ME.heading);
+    DOG.still = ME.moving ? 0 : (DOG.still || 0) + dt;
+    const front = DOG.still > 1.2 && (Date.now() / 1000 - (s.pc || 0) > PG_PET_CD || s.full < 20);
+    tx = front ? ME.x + hx * 1.25 - hz * 0.7 : ME.x - hx * 1.8 + hz * 1.0; tz = front ? ME.z + hz * 1.25 + hx * 0.7 : ME.z - hz * 1.8 - hx * 1.0;
+    near = front ? 0.15 : 0.5; sp = Math.max(front ? 2.5 : 4, playerSpeed() * 0.95); DOG.front = front;
+  }
+  const dx = tx - DOG.x, dz = tz - DOG.z, l = Math.hypot(dx, dz);
+  if (l > 14 && !t) { DOG.x = tx; DOG.z = tz; }
+  else if (l > near) { const v = Math.min(l, sp * dt * (l > 3 ? 1.3 : 1)); DOG.x += dx / l * v; DOG.z += dz / l * v; if (!t || l > 1.6) DOG.av.heading = Math.atan2(dx, dz); DOG.av.moving = true; }
+  else { DOG.av.moving = false; if (!t && DOG.front) DOG.av.heading = Math.atan2(ME.x - DOG.x, ME.z - DOG.z); }
+  DOG.av.g.visible = ME.avatar?.g.visible !== false;
+  DOG.av.setPos(DOG.x, DOG.z); DOG.av.update(dt, CAM.yaw);
+};
+function pgEngage41(c) {
+  if (!DOG || !c || c.hp <= 0 || DOG.tg === c) return;
+  const s = G.P?.pg?.[DOG.k]; if (!s || s.ko) return;
+  DOG.tg = c; DOG.atkT = 0.3; spawnFloat(PETX[DOG.k].cry, '#fff3dc', DOG.x, DOG.z);
+}
+{ const hp = hurtPlayer; hurtPlayer = function (c) { hp(c); try { if (c && c.kind && CRE[c.kind]) pgEngage41(c); } catch (e) { console.error(e); } }; }
+{ const df = damageFoe; damageFoe = function (c, n, nx, nz) { df(c, n, nx, nz); if (!G._petHit) try { pgEngage41(c); } catch (e) { console.error(e); } }; }
+// 시간이 지나면: 배고파지고, 잘 먹고 사랑받으면 자람 · 다친 몸은 천천히 회복
+function pgTick41(k, s, dt) {
+  s._a = (s._a || 0) + dt; if (s._a < 10) return; const n = Math.floor(s._a / 10); s._a -= n * 10;
+  for (let i = 0; i < n; i++) {
+    s.full = Math.max(0, s.full - 0.85);
+    if (s.full < 20) { s.love = Math.max(0, s.love - 0.3); }
+    else if (!s.gr && s.love >= 25) s.g = Math.min(100, s.g + 0.25);
+    if (!DOG?.tg) s.hp = Math.min(pgMax41(k, s), s.hp + 2);
+  }
+  if (s.full < 20 && Date.now() - (s._hf || 0) > 20000 && DOG) { s._hf = Date.now(); spawnFloat('배고파요', '#ffb36a', DOG.x, DOG.z); }
+  pgGrow41(k, s); save();
+}
+function pgLevel41(k, s) {
+  let up = false; while (s.lv < 20 && s.xp >= s.lv * 100) { s.xp -= s.lv * 100; s.lv++; up = true; }
+  if (up) { s.hp = pgMax41(k, s); if (DOG) spawnFloat(`Lv${s.lv}!`, '#ffd75e', DOG.x, DOG.z); sfx('good'); toast(`${pgName41(k, s)} 레벨 ${s.lv}!`, 'good'); save(true); }
+}
+function pgGrow41(k, s) {
+  if (s.gr || s.g < 100 || s.love < 50) return;
+  s.gr = 1; s.hp = pgMax41(k, s); save(true);
+  const nm = pgName41(k, s); toast(`${josa(nm, '이', '가')} 다 컸어요!`, 'good'); sfx('drum');
+  if (typeof celebrate16 === 'function') celebrate16();
+  pushFeed(`${G.nick}님의 ${josa(nm, '이', '가')} 다 컸어요!`);
+  if (DOG) spawnFloat('다 컸다!', '#ffd75e', DOG.x, DOG.z);
+}
+function pgKO41(k, s) {
+  s.ko = 1; s.hp = 0; DOG.tg = null; save(true); sfx('bad');
+  toast(`${josa(pgName41(k, s), '이', '가')} 쓰러졌어요! 의원에서 치료해 주세요`, 'bad');
+}
+// ---------- 돌보기 창 ----------
+function pgCare41() { const k = petOut(); if (!k) return; G.pgEdit = false; openPanel('petcare', pgName41(k, pg41(k)), renderCare41); }
+function pgBar41(label, v, max, col) {
+  const pct = Math.max(0, Math.min(100, v / max * 100));
+  return h('div', { class: 'pgb' }, h('span', { class: 'pgl' }, label), h('span', { class: 'pgt' }, h('i', { style: `width:${pct.toFixed(0)}%;background:${col}` })), h('span', { class: 'pgv' }, `${Math.floor(v)}/${max}`));
+}
+function renderCare41(b) {
+  const k = petOut(); if (!k) { b.append(h('div', { class: 'empty' }, '-')); return; }
+  const P = G.P, s = pg41(k), now = Date.now() / 1000, pcd = Math.ceil(PG_PET_CD - (now - (s.pc || 0))), fcd = Math.ceil(PG_FEED_CD - (now - (s.fc || 0)));
+  const top = h('div', { class: 'pgtop' }, iconEl(PET[k].item, 72), h('div', { class: 'pgnm' }, h('b', {}, pgName41(k, s)), h('span', { class: 'chip' + (s.gr ? ' g' : '') }, s.gr ? '어른' : '아기'), h('span', { class: 'chip' }, `Lv${s.lv}`)));
+  if (G.pgEdit) {
+    const inp = h('input', { class: 'pgin', maxlength: '6', value: s.nm || '' });
+    top.append(inp, btn('저장', () => { const v = inp.value.replace(/[<>\s]/g, '').slice(0, 6); s.nm = v; G.pgEdit = false; save(true); $('#pTitle').textContent = pgName41(k, s); refreshPanel(); }, 'sm green'));
+    setTimeout(() => inp.focus(), 50);
+  } else top.append(btn('이름 짓기', () => { G.pgEdit = true; refreshPanel(); }, 'sm'));
+  const bars = h('div', { class: 'pgbars' });
+  if (!s.gr) bars.append(pgBar41('성장', s.g, 100, '#7fbf4d'));
+  bars.append(pgBar41('애정', s.love, 100, '#ff8a9a'), pgBar41('배부름', s.full, 100, '#d98a2b'), pgBar41('체력', s.hp, pgMax41(k, s), '#c84a3a'), pgBar41('경험', s.xp, s.lv * 100, '#3a8fd0'));
+  b.append(top, bars);
+  b.append(h('div', { class: 'btns' }, btn(pcd > 0 ? `쓰다듬기 (${pcd}초)` : '쓰다듬기 ♥', () => pgPet41(k), pcd > 0 ? 'sm' : 'sm gold', pcd > 0)));
+  const fs = sec('먹이'), foods = Object.entries(PETX[k].food).filter(([id]) => (P.inv[id] || 0) > 0);
+  if (!foods.length) fs.append(h('div', { class: 'empty' }, '먹이가 없어요 · 목장'));
+  foods.forEach(([id, v]) => fs.append(row(iconEl(id), nm(ITEMS[id].name), h('span', { class: 'pr' }, `배부름 +${v}`), h('span', { class: 'ow' }, '×' + P.inv[id]),
+    btn(fcd > 0 ? `${fcd}초` : '주기', () => pgFeed41(k, id), fcd > 0 || s.full >= 95 ? 'sm' : 'sm green', fcd > 0 || s.full >= 95))));
+  if ((P.inv.pbell || 0) > 0 && !s.bell) fs.append(row(iconEl('pbell'), nm('방울 목걸이 걸어 주기'), h('span', { class: 'pr' }, '애정 +40'), h('span', { class: 'ow' }, '×' + P.inv.pbell), btn('걸기', () => { if (!takeItem('pbell', 1)) return; s.bell = 1; s.love = Math.min(100, s.love + 40); spawnFloat('♥♥', '#ff8a9a', DOG?.x, DOG?.z); sfx('good'); save(true); pgGrow41(k, s); refreshPanel(); }, 'sm gold')));
+  b.append(fs);
+  clearTimeout(renderCare41.t); if (pcd > 0 || fcd > 0) renderCare41.t = setTimeout(() => { if (G.modal === 'petcare' && !G.pgEdit) refreshPanel(); }, 1000);
+}
+function pgPet41(k) {
+  const P = G.P, s = pg41(k), now = Date.now() / 1000; if (now - (s.pc || 0) < PG_PET_CD) return;
+  s.pc = now; s.love = Math.min(100, s.love + 12); if (!s.gr) s.g = Math.min(100, s.g + 3);
+  spawnFloat('♥', '#ff8a9a', DOG?.x, DOG?.z); sfx('good');
+  const d = dayOf(G.T); P.pet = P.pet || {};
+  if (P.pet[k] !== d) { P.pet[k] = d; if (PET_GIFT[k]) { const g = PET_GIFT[k](); setTimeout(() => spawnFloat(g, '#ffd75e', DOG?.x, DOG?.z), 450); } }
+  pgGrow41(k, s); save(true); refreshPanel();
+}
+function pgFeed41(k, id) {
+  const s = pg41(k), v = PETX[k].food[id], now = Date.now() / 1000;
+  if (!v || now - (s.fc || 0) < PG_FEED_CD || s.full >= 95 || !takeItem(id, 1)) return;
+  s.fc = now; s.full = Math.min(100, s.full + v); s.love = Math.min(100, s.love + 4);
+  if (!s.gr) s.g = Math.min(100, s.g + v / 6);
+  s.hp = Math.min(pgMax41(k, s), s.hp + Math.round(v / 3));
+  spawnFloat('냠냠', '#ffd75e', DOG?.x, DOG?.z); sfx('good');
+  pgGrow41(k, s); save(true); refreshPanel();
+}
+// 펫 앞에서 E: 돌보기 창 (외양간 동물 쓰다듬기와 겹치지 않게 내 펫은 목록에서 뺌)
+{ const ub = updateBarns; updateBarns = function (dt) { ub(dt); if (DOG) for (let i = PETS.length - 1; i >= 0; i--) if (PETS[i].sp === DOG.k) PETS.splice(i, 1); }; }
+INTER.push({ get x() { return DOG?.x ?? 0; }, get z() { return DOG?.z ?? 0; }, reach: 1.9,
+  dist: () => DOG && !DOG.tg ? Math.hypot(DOG.x - ME.x, DOG.z - ME.z) : 99,
+  label: () => DOG ? `${DOG.nm || PET[DOG.k].name} 돌보기` : null, act: () => pgCare41() });
+// ---------- 의원: 펫 치료 ----------
+{ const op = openPanel; openPanel = function (id, title, render, opts) {
+  if (id === 'doctor') { const r0 = render; render = b => { r0(b); try { pgClinic41(b); } catch (e) { console.error(e); } }; }
+  return op(id, title, render, opts);
+}; }
+function pgClinic41(b) {
+  const P = G.P; if (!P.pg) return;
+  const list = PET_KEYS.filter(k => ownsPet(k) && P.pg[k] && (P.pg[k].ko || P.pg[k].hp < pgMax41(k, P.pg[k])));
+  if (!list.length) return;
+  const s0 = sec('펫 치료');
+  list.forEach(k => { const s = P.pg[k], fee = s.ko ? (s.gr ? 250 : 100) : (s.gr ? 60 : 30);
+    s0.append(row(iconEl(PET[k].item), nm(`${pgName41(k, s)} — ${s.ko ? '쓰러짐' : '다침'}`), h('span', { class: 'pr' }, fee + '냥'), btn('치료', () => {
+      if (P.money < fee) return; P.money -= fee; s.ko = 0; s.hp = pgMax41(k, s); save(true); sfx('good'); toast(`${josa(pgName41(k, s), '이', '가')} 다 나았어요`, 'good'); refreshPanel();
+    }, 'sm green', P.money < fee))); });
+  b.append(s0);
+}
+// ---------- 목장: 펫 먹이 사기 ----------
+{ const rr = rideRows; rideRows = function () {
+  const out = rr(), P = G.P;
+  out.push(h('div', { class: 'stitle', style: 'margin-top:8px' }, '펫 먹이'));
+  for (const [id, pr] of PFOOD_SHOP) out.push(row(iconEl(id), nm(ITEMS[id].name), h('span', { class: 'pr' }, pr + '냥'), h('span', { class: 'ow' }, '×' + (P.inv[id] || 0)),
+    btn('1개', () => pgBuy41(id, pr, 1), 'sm', P.money < pr), btn('5개', () => pgBuy41(id, pr, 5), 'sm green', P.money < pr * 5)));
+  return out;
+}; }
+function pgBuy41(id, pr, n) { const P = G.P; if (P.money < pr * n || !addItem(id, n, true)) return; P.money -= pr * n; sfx('coin'); save(true); refreshPanel(); }
+// ---------- 다른 사람 펫: 크기·이름·레벨 ----------
+{ const sr = syncRide; syncRide = function (r, s) {
+  sr(r, s);
+  if (r.dg && Array.isArray(s.dg)) { const k = r.dg.k, st = { gr: s.dg[3] ? 1 : 0, lv: s.dg[4] || 1 }; pgLook41(r.dg.av, k, st, s.dn || PET[k].name); }
+}; }
+// ---------- 마을 순위: 펫 ----------
+RANKS.push({ k: 'pet41', name: '펫', v: P => { let m = 0; for (const s of Object.values(P?.pg || {})) m = Math.max(m, (s.lv || 1) * 1000 + (s.gr ? 500 : 0) + Math.floor(s.g || 0)); return m; }, f: v => `Lv${Math.floor(v / 1000)}${v % 1000 >= 500 ? ' 어른' : ' 아기'}` });
+{ const st = document.createElement('style'); st.textContent = `
+.pgtop{display:flex;align-items:center;gap:12px;padding:4px 8px 10px}
+.pgnm{flex:1;display:flex;align-items:center;gap:8px;min-width:0}.pgnm b{font:800 22px 'Noto Sans KR',sans-serif;color:#4a3320;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgin{width:130px;height:30px;border-radius:6px;border:1px solid #b99a6a;padding:0 8px;font:600 15px 'Noto Sans KR',sans-serif}
+.pgbars{display:flex;flex-direction:column;gap:7px;padding:0 8px 8px}
+.pgb{display:flex;align-items:center;gap:10px}.pgl{width:56px;flex:none;font:700 14px 'Noto Sans KR',sans-serif;color:#5b4630}
+.pgt{flex:1;height:14px;border-radius:7px;background:rgba(107,79,46,.18);overflow:hidden}.pgt i{display:block;height:100%;border-radius:7px}
+.pgv{width:70px;flex:none;text-align:right;font:600 13px 'Noto Sans KR',sans-serif;color:#5b4630;white-space:nowrap}`; document.head.append(st); }
+
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221040000';
+const BUILD_ID = '1221050000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
