@@ -191,7 +191,7 @@ body.touch #prompt .key{font-size:0}body.touch #prompt .key::after{content:'✋'
 #hud .rbtn{width:46px;height:46px;padding:0;border:none;border-radius:50%;background:radial-gradient(circle,rgba(30,20,10,.85) 55%,rgba(30,20,10,0) 56%);pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #hud .rbtn::after{content:'';position:absolute;inset:0;background:var(--ui-ring,none) center/100% 100% no-repeat;pointer-events:none}
 #hud .rbtn .uic{width:28px;height:28px}
-#sndBtn{right:370px;top:12px}#tchBtn{right:370px;top:64px}
+#sndBtn{right:370px;top:12px}#helpBtnF{right:422px;top:12px}#helpBtnF .ghq{color:#ffe7a8;font:400 26px/1 'Jua',sans-serif}#tchBtn{right:370px;top:64px}
 #sndBtn.off .uic{filter:grayscale(1) brightness(.6)}
 #keys{right:14px;bottom:14px;width:300px;height:76px;display:flex;gap:10px;justify-content:flex-end;align-items:center;background:none}
 .mbtn{position:relative;width:66px;height:66px;flex:none;border:none;border-radius:50%;background:radial-gradient(circle,rgba(30,20,10,.85) 56%,rgba(30,20,10,0) 57%);pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -393,6 +393,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 </style>
 <script src="/grimchingu/ban/gate.js?v=2"></script>
+<script src="/grimchingu/help/help.js?v=3" defer></script>
 </head>
 <body>
 <div id="gl"></div><div id="vig"></div>
@@ -431,6 +432,7 @@ body.touch #placeBar{bottom:auto;top:54px}
       <div class="vbg" id="vb_fa" title="피로"><div class="vfl" id="vf_fa"></div><i class="uic u5"></i><span class="vn" id="vn_fa">0</span></div>
       <div class="vbg" id="vb_he" title="건강"><div class="vfl" id="vf_he"></div><i class="uic u6"></i><span class="vn" id="vn_he">100</span><span class="chip r" id="vSick">병</span><span class="chip r" id="vBleed">피</span></div>
     </div>
+    <button id="helpBtnF" class="box rbtn" data-ghelp aria-label="도움말"><b class="ghq">?</b></button>
     <button id="sndBtn" class="box rbtn" aria-label="소리"><i class="uic u10"></i></button>
     <button id="tchBtn" class="box rbtn" aria-label="관리" style="display:none"><i class="uic u11"></i></button>
     <div id="seal" class="box">관아 압류</div>
@@ -1340,7 +1342,7 @@ class Avatar {
 const COLS = [];                         // 충돌체
 const INTER = [];                        // 상호작용 지점
 const PLOTS = [];                        // 구획(집 자리): 0~19는 둥글게, 20~24는 들어올 때 빈 땅을 찾아 집터를 정함
-const NPLOT = 26;   // 0~24 학생, 25 선생님
+const NPLOT = 31;   // 0~29 학생(학교마다 30명), 30 선생님 (12/20 전에 만든 조천초 선생님 집터 25는 그대로)
 const NODES = [];                        // 채집물
 const LANTERNS = [];
 const WORLD_R = 194, HOME_R = 80, LAND_MIN = 66, LAND_MAX = 150;
@@ -9914,7 +9916,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220210000';
+const BUILD_ID = '1220230000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
