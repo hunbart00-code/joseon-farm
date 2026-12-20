@@ -9722,6 +9722,7 @@ async function join() {
     else await fixOldField(plot, plots);
     save(true);
     if (MATE && !isT) MATE.setKey('farm', JSON.stringify({ nick, pin }));
+    if (MATE_T && isT) MATE_T.setTKey('farm', pin);
     enterGame();
   } catch (e) { console.error(e); msg('입장 실패: 다시 시도하세요'); jb.disabled = false; }
 }
@@ -9913,7 +9914,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220200000';
+const BUILD_ID = '1220210000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -9957,6 +9958,12 @@ function mateAuto() {
   if (!k || !k.nick || !/^(\d{4}|\d{6})$/.test(k.pin || '')) return;
   $('#nickIn').value = k.nick; $('#pinIn').value = k.pin; setTimeout(() => join(), 300);
 }
+const MATE_T=(()=>{try{const B=window.parent!==window&&parent.location.origin===location.origin&&parent.MATE_BRIDGE;if(B&&B.teacher&&B.teacher())return B;}catch(e){}return null;})();   // 12/20 메이트 선생님: 선생님 로그인으로 바로, 처음 한 번 넣은 비밀번호는 이 컴퓨터의 메이트가 기억
+function mateTeach() {
+  if (!MATE_T || $('#pinIn').value) return;
+  G.tmode = true; setTMode();
+  const k = MATE_T.tKey('farm'); if (/^\d{6}$/.test(k || '')) { $('#pinIn').value = k; setTimeout(() => join(), 300); } else $('#pinIn').focus();
+}
 function autoRelog() {
   try { if (sessionStorage.getItem('jf_idle')) { sessionStorage.removeItem('jf_idle'); $('#joinMsg').textContent = '오래 움직이지 않아서 나갔습니다'; } } catch (e) { }
   let r = null; try { r = JSON.parse(sessionStorage.getItem('jf_relog') || 'null'); sessionStorage.removeItem('jf_relog'); } catch (e) { }
@@ -9989,7 +9996,7 @@ function autoRelog() {
   $('#nickIn').addEventListener('change', () => { try { localStorage.setItem('joseonFarm_lastNick', $('#nickIn').value.trim()); } catch (e) { } });
   $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 6); if (p.value !== v) p.value = v; });
   $('#nickIn').focus();
-  autoRelog(); mateAuto(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
+  autoRelog(); mateAuto(); mateTeach(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
   setInterval(() => {   // 남은 접속 기록 정리
     if (G.phase !== 'play' || !G.onlineRaw) return;
     applyOnline(G.onlineRaw);
