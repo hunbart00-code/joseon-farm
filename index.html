@@ -8848,7 +8848,7 @@ function addChatLine(n, m, sys) {
 function sendChat() {
   const inp = $('#chatIn'), m = inp.value.trim(); inp.value = ''; inp.blur();
   if (!m) return;
-  if (DB.mode === 'local') { addChatLine(G.nick, m); chatBubbleFor(G.nick, m); return; }
+  if (DB.mode === 'local') { addChatLine(G.nick, m); chatExpire(Date.now()); chatBubbleFor(G.nick, m); return; }
   DB.push('chat', { n: G.nick, m: m.slice(0, 60), t: DB.serverNow() });
 }
 function renderQuick() {
@@ -9774,7 +9774,7 @@ function enterGame() {
     DB.onDisconnectRemove('online/' + G.key);
     DB.on('online', applyOnline);
     DB.on('trade', trOnData);   // 학생끼리 교환
-    DB.onChildAdded('chat', 30, (k, v) => { if (!v || (v.t && DB.serverNow() - v.t > 15 * 60000)) return; addChatLine(v.n, v.m); if (v.t && DB.serverNow() - v.t < 10000) chatBubbleFor(v.n, v.m); });
+    DB.onChildAdded('chat', 30, (k, v) => { if (!v || (v.t && DB.serverNow() - v.t > CHAT_LIFE)) return; addChatLine(v.n, v.m); chatExpire(v.t); if (v.t && DB.serverNow() - v.t < 10000) chatBubbleFor(v.n, v.m); });
   }
   renderQuick(); updateHUD();
   addChatLine(null, DB.mode === 'online' ? `${G.nick}님 입장 · ${G.myPlot + 1}번 집` : `로컬 모드 · ${G.myPlot + 1}번 집`);
@@ -10254,9 +10254,24 @@ RANKS.push({ k: 'pet41', name: '펫', v: P => { let m = 0; for (const s of Objec
 .pgt{flex:1;height:14px;border-radius:7px;background:rgba(107,79,46,.18);overflow:hidden}.pgt i{display:block;height:100%;border-radius:7px}
 .pgv{width:70px;flex:none;text-align:right;font:600 13px 'Noto Sans KR',sans-serif;color:#5b4630;white-space:nowrap}`; document.head.append(st); }
 
+// 12/20: 채팅은 10분이 지나면 화면과 기록에서 사라짐
+const CHAT_LIFE = 10 * 60000;
+function chatExpire(t) {
+  const el = $('#chatLog')?.lastElementChild; if (!el || !t) return;
+  const now = DB.mode === 'online' ? DB.serverNow() : Date.now();
+  setTimeout(() => el.remove(), Math.max(0, CHAT_LIFE - (now - t)));
+}
+setInterval(async () => {   // 시계 담당 한 사람이 10분 지난 채팅을 지움
+  try {
+    if (G.phase !== 'play' || DB.mode !== 'online' || !isClockHost()) return;
+    const all = (await DB.get('chat')) || {}, now = DB.serverNow(), up = {};
+    for (const [k, v] of Object.entries(all)) if (!v || !v.t || now - v.t > CHAT_LIFE) up[k] = null;
+    if (Object.keys(up).length) await DB.update('chat', up);
+  } catch (e) { console.error(e); }
+}, 60000);
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221120000';
+const BUILD_ID = '1221130000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
