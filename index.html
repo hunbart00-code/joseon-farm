@@ -9695,6 +9695,7 @@ async function join() {
       if (!bad && pin.length === 4) { if (P.pv === 6) bad = true; else needNew = true; }
     } else if (pin.length !== 6) { msg('PIN은 숫자 6자리'); jb.disabled = false; $('#pinIn').focus(); return; }
     if (bad) {
+      if (tm && MATE_T) try { MATE_T.setTKey('farm', ''); } catch (e) { }   // 메이트가 기억한 번호가 틀리면 지워서 다음엔 직접 넣게
       const n = (lk.n || 0) + 1;
       await DB.update('pinLock/' + key, n >= 5 ? { n: 0, until: now + 10 * 60000 } : { n, until: 0 });
       msg(n >= 5 ? 'PIN을 여러 번 틀려 10분 동안 잠겼습니다' : `PIN이 맞지 않습니다 (${n}/5)`); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return;
@@ -10241,7 +10242,7 @@ RANKS.push({ k: 'pet41', name: '펫', v: P => { let m = 0; for (const s of Objec
 
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221070000';
+const BUILD_ID = '1221080000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -10289,7 +10290,10 @@ const MATE_T=(()=>{try{const B=window.parent!==window&&parent.location.origin===
 function mateTeach() {
   if (!MATE_T || $('#pinIn').value) return;
   G.tmode = true; setTMode();
-  const k = MATE_T.tKey('farm'); if (/^\d{6}$/.test(k || '')) { $('#pinIn').value = k; setTimeout(() => join(), 300); } else $('#pinIn').focus();
+  // 12/20: 아직 선생님 비밀번호가 없으면 000000으로 바로 들어가 새 비밀번호를 정함(메이트가 예전 번호를 기억해도 쓰지 않음)
+  const k = MATE_T.tKey('farm'), go = p => { $('#pinIn').value = p; setTimeout(() => join(), 300); };
+  Promise.resolve(DB.get('world/tchH6')).then(H => { if (!H) go(TPW.INIT); else if (/^\d{6}$/.test(k || '')) go(k); else $('#pinIn').focus(); })
+    .catch(() => { if (/^\d{6}$/.test(k || '')) go(k); else $('#pinIn').focus(); });
 }
 function autoRelog() {
   try { if (sessionStorage.getItem('jf_idle')) { sessionStorage.removeItem('jf_idle'); $('#joinMsg').textContent = '오래 움직이지 않아서 나갔습니다'; } } catch (e) { }
