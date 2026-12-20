@@ -9661,10 +9661,10 @@ async function join() {
     let P = await DB.get('players/' + key), plot = -1;
     const now = DB.serverNow ? DB.serverNow() : Date.now(), lk = (await DB.get('pinLock/' + key)) || {};
     if (lk.until && lk.until > now) { msg(`PIN을 여러 번 틀려 잠겼습니다 (${Math.ceil((lk.until - now) / 60000)}분 뒤)`); jb.disabled = false; return; }
-    let tk = TEACHER_KEY;
-    if (!BAN.home) tk = (await DB.get('world/tch')) || '';   // 다른 학교 훈장님(선생님) 닉네임은 관리자가 등록
+    let tk = TEACHER_KEY, tkH = TEACHER_PINH;
+    if (!BAN.home) { tk = (await DB.get('world/tch')) || ''; tkH = (await DB.get('world/tchH')) || ''; }   // 다른 학교 훈장님 닉네임·PIN 확인값은 관리자가 등록
     const isT = !!tk && key === tk; G.tkey = tk;
-    if ((P && P.pinH && P.pinH !== pinH) || (isT && BAN.home && !(P && P.pinH) && pinH !== TEACHER_PINH)) {   // 선생님 계정은 아무 PIN으로 새로 못 만듦
+    if ((P && P.pinH && P.pinH !== pinH) || (isT && !(P && P.pinH) && (!tkH || pinH !== tkH))) {   // 선생님 계정은 등록된 PIN으로만 처음 만듦   // 선생님 계정은 아무 PIN으로 새로 못 만듦
       const n = (lk.n || 0) + 1;
       await DB.update('pinLock/' + key, n >= 5 ? { n: 0, until: now + 10 * 60000 } : { n, until: 0 });
       msg(n >= 5 ? 'PIN을 여러 번 틀려 10분 동안 잠겼습니다' : `PIN이 맞지 않습니다 (${n}/5)`); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return;
@@ -9881,7 +9881,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220140000';
+const BUILD_ID = '1220150000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
