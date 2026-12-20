@@ -393,6 +393,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 </style>
 <script src="/grimchingu/ban/gate.js?v=2"></script>
+<script src="/grimchingu/help/tpw.js?v=1"></script>
 <script src="/grimchingu/help/help.js?v=3" defer></script>
 </head>
 <body>
@@ -9666,7 +9667,7 @@ async function join() {
     nick = $('#nickIn').value.trim().replace(/[.#$\[\]\/\\\s]/g, '').slice(0, 8);
     if (!nick) { msg('닉네임을 입력하세요'); return; }
   }
-  const key = 'n_' + nick, pinH = hashStr(key + ':' + pin + ':joseonFarm').toString(36); jb.disabled = true; msg(''); G.pin = pin;
+  const key = 'n_' + nick; let pinH = hashStr(key + ':' + pin + ':joseonFarm').toString(36); jb.disabled = true; msg(''); G.pin = pin;
   try {
     G.T = gmNow();
     if (DB.mode === 'online') { const on = await DB.get('online/' + key); if (on && DB.serverNow() / 1000 - (on.t || 0) < 40) { msg('이미 접속 중인 닉네임입니다'); jb.disabled = false; return; } }   // 40초 넘게 신호 없는 기록(꺼진 크롬북·닫힌 창)은 무시
@@ -9677,13 +9678,11 @@ async function join() {
     const isT = !!tk && key === tk; G.tkey = tk;
     if (isT && !tm) { msg('선생님 계정입니다'); jb.disabled = false; return; }
     let bad = false, needNew = false;
-    if (tm) {   // 선생님: 학교 선생님 비밀번호 6자리(world/tchH6). 조천초는 처음 한 번 두 번 넣어 정함, 다른 학교는 관리자가 등록
+    if (tm) {   // 선생님: 학교 선생님 비밀번호 6자리(world/tchH6). 12/20 초기 비밀번호 000000 → 새 비밀번호 정하는 창
       let H = await DB.get('world/tchH6');
-      if (!H) {
-        if (!BAN.home) { msg('선생님 계정이 없습니다'); jb.disabled = false; return; }
-        if (G.tFirst !== pin) { msg(G.tFirst ? '두 번이 달라요' : '한 번 더'); G.tFirst = G.tFirst ? null : pin; jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return; }
-        G.tFirst = null; H = (await DB.txn('world/tchH6', cur => cur || pinH)).value;
-      }
+      const newH = async () => { const np = await TPW.ask(); G.pin = np; return hashStr(key + ':' + np + ':joseonFarm').toString(36); };
+      if (!H && pin === TPW.INIT) { pinH = await newH(); H = (await DB.txn('world/tchH6', cur => cur || pinH)).value; }
+      else if (H && H === pinH && pin === TPW.INIT) { pinH = await newH(); await DB.set('world/tchH6', pinH); H = pinH; }
       bad = H !== pinH;
     } else if (G.newPin && G.newPin.key === key && Date.now() < G.newPin.until && pin.length === 6) {
       G.newPin = null;   // 예전 4자리로 확인한 뒤 새 6자리를 정하는 중
@@ -9724,7 +9723,7 @@ async function join() {
     else await fixOldField(plot, plots);
     save(true);
     if (MATE && !isT) MATE.setKey('farm', JSON.stringify({ nick, pin }));
-    if (MATE_T && isT) MATE_T.setTKey('farm', pin);
+    if (MATE_T && isT) MATE_T.setTKey('farm', G.pin);
     enterGame();
   } catch (e) { console.error(e); msg('입장 실패: 다시 시도하세요'); jb.disabled = false; }
 }
@@ -9916,7 +9915,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220230000';
+const BUILD_ID = '1220233000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
