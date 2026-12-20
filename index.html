@@ -466,7 +466,34 @@ const firebaseConfig = {               // 조선의 갈림길과 같은 Firebase
   messagingSenderId: "980444721210",
   appId: "1:980444721210:web:8c8d6db3383b56988b4503"
 };
-const DB_ROOT = 'joseonFarm';          // 다른 앱과 섞이지 않도록 이 경로 아래에만 저장
+/* 반 나누기 (12/20) — 주소 ?ban=학교-학년-반 (예: ?ban=함덕초-4-1)
+   · 주소에 반이 있으면 그 반으로 정하고 이 기기에 기억(같은 주소의 게임끼리 함께 씀)
+   · 주소에 없으면 기억한 반, 그것도 없으면 우리 반(조천초 5-2) = 예전 데이터 그대로
+   · ?ban=조천초-5-2 로 열면 기억을 지우고 우리 반으로 돌아옴
+   · MATE 안에서 열리면 늘 우리 반
+   · &t=1 : 그 반 선생님 주소(처음 들어온 선생님이 그 반 선생님이 됨) */
+const BAN = (() => {
+  const HOME = '조천초_5_2', LS = 'ban.v1';
+  const school = s => { s = String(s || '').normalize('NFC').replace(/[\s.#$\[\]\/\\'"<>&?=%+,;:|`~!@^*(){}]/g, ''); s = s.replace(/(초등학교|초교|초등|초)$/, ''); return s ? (s + '초').slice(0, 14) : ''; };
+  const parse = v => {
+    if (!v) return null; const p = String(v).split(/[-_]/); if (p.length < 3) return null;
+    const c = +p.pop(), g = +p.pop(), s = school(p.join(''));
+    if (!s || !(g >= 1 && g <= 6) || !(c >= 1 && c <= 30) || c % 1 || g % 1) return null;
+    return { s, g, c, key: s + '_' + g + '_' + c };
+  };
+  let inMate = false; try { inMate = window.parent !== window && !!parent.MATE_BRIDGE; } catch (e) { }
+  let cur = null, q = null, t = false;
+  try { const sp = new URLSearchParams(location.search); q = sp.get('ban'); t = sp.get('t') === '1'; } catch (e) { }
+  try {
+    const u = parse(q);
+    if (u) { if (u.key === HOME) localStorage.removeItem(LS); else localStorage.setItem(LS, u.key); cur = u; }
+    else cur = parse(localStorage.getItem(LS));
+  } catch (e) { }
+  if (inMate || (cur && cur.key === HOME)) cur = null;
+  return cur ? { home: false, key: cur.key, s: cur.s, g: cur.g, c: cur.c, name: `${cur.s} ${cur.g}학년 ${cur.c}반`, t }
+    : { home: true, key: HOME, s: '조천초', g: 5, c: 2, name: '', t: false };
+})();
+const DB_ROOT = BAN.home ? 'joseonFarm' : 'joseonFarm/x/' + BAN.key;   // 다른 앱과 섞이지 않도록 이 경로 아래에만 저장(다른 반은 x/반 아래)
 const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
 // 이미지 경로. 파일이 없거나 불러오지 못하면 기본 도형·색으로 자동 대체됩니다.
@@ -1051,7 +1078,7 @@ function iconEl(itemId, size) {
    ========================================================= */
 class LocalDB {
   constructor() {
-    this.key = 'joseonFarm_local_v2';
+    this.key = 'joseonFarm_local_v2' + (BAN.home ? '' : '_' + BAN.key);
     try { this.data = JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { this.data = {}; }
     this.ls = []; this.cls = []; this.saveT = null; this.mode = 'local';
   }
@@ -3279,7 +3306,7 @@ const RANKS = [
 ];
 function openRank() {
   G.rank = { tab: (G.rank && G.rank.tab) || 'money', list: null };
-  DB.get('players').then(v => { if (!G.rank) return; G.rank.list = Object.entries(v || {}).filter(([k, P]) => P && P.nick && k !== TEACHER_KEY && !/^테스트/.test(P.nick)).map(([k, P]) => ({ k, P })); if (G.modal === 'rank') refreshPanel(true); }).catch(() => { });
+  DB.get('players').then(v => { if (!G.rank) return; G.rank.list = Object.entries(v || {}).filter(([k, P]) => P && P.nick && k !== (G.tkey || TEACHER_KEY) && !/^테스트/.test(P.nick)).map(([k, P]) => ({ k, P })); if (G.modal === 'rank') refreshPanel(true); }).catch(() => { });
   openPanel('rank', '마을 순위', renderRank);
 }
 function renderRank(b) {
@@ -9650,13 +9677,16 @@ async function join() {
     let P = await DB.get('players/' + key), plot = -1;
     const now = DB.serverNow ? DB.serverNow() : Date.now(), lk = (await DB.get('pinLock/' + key)) || {};
     if (lk.until && lk.until > now) { msg(`PIN을 여러 번 틀려 잠겼습니다 (${Math.ceil((lk.until - now) / 60000)}분 뒤)`); jb.disabled = false; return; }
-    const isT = key === TEACHER_KEY;
-    if ((P && P.pinH && P.pinH !== pinH) || (isT && !(P && P.pinH) && pinH !== TEACHER_PINH)) {   // 선생님 계정은 아무 PIN으로 새로 못 만듦
+    let tk = TEACHER_KEY;   // 다른 반: 그 반 선생님 주소(&t=1)로 처음 들어온 사람이 선생님
+    if (!BAN.home) { tk = (await DB.get('world/tch')) || ''; if (!tk && BAN.t) { const r = await DB.txn('world/tch', cur => cur || key); tk = r.value || ''; } }
+    const isT = !!tk && key === tk; G.tkey = tk;
+    if ((P && P.pinH && P.pinH !== pinH) || (isT && BAN.home && !(P && P.pinH) && pinH !== TEACHER_PINH)) {   // 선생님 계정은 아무 PIN으로 새로 못 만듦
       const n = (lk.n || 0) + 1;
       await DB.update('pinLock/' + key, n >= 5 ? { n: 0, until: now + 10 * 60000 } : { n, until: 0 });
       msg(n >= 5 ? 'PIN을 여러 번 틀려 10분 동안 잠겼습니다' : `PIN이 맞지 않습니다 (${n}/5)`); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return;
     }
     if (lk.n) await DB.update('pinLock/' + key, { n: 0, until: 0 });
+    if (isT && !BAN.home && (await DB.get('world/noNew')) == null) await DB.set('world/noNew', false);   // 새 반: 선생님이 들어오면 학생도 새로 들어올 수 있게
     if (!P && !isT && DB.mode === 'online' && (await DB.get('world/noNew')) !== false) { msg('새 이름으로는 들어올 수 없습니다'); jb.disabled = false; return; }   // 부캐 막기(선생님 화면에서 풀 수 있음)
     const plots = (await DB.get('plots')) || {};
     if (P && typeof P.plot === 'number' && plots['p' + P.plot]?.owner === key) plot = P.plot;
@@ -9673,7 +9703,7 @@ async function join() {
     }
     if (!P) P = newPlayer(nick, plot);
     else if (P.plot !== plot) { P.plot = plot; P.houseLv = 1; P.seized = false; P.debt = 0; }
-    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; if (G.P.q18) { G.P.q18.st = 0; } G.P.teacher = key === TEACHER_KEY; G.P.fem = heroFemFor(P); setHeroFem(G.P.fem); SEX_PICKED = false; teacherFill();
+    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; if (G.P.q18) { G.P.q18.st = 0; } G.P.teacher = isT; G.P.fem = heroFemFor(P); setHeroFem(G.P.fem); SEX_PICKED = false; teacherFill();
     if (G.P.seized || G.P.debt) { G.P.seized = false; G.P.debt = 0; G.P.bill = null; }   // 예전 압류·빚은 모두 풀어 줌
     $('#tchBtn').style.display = G.P.teacher ? '' : 'none';
     await DB.update('plots/p' + plot, { owner: key, nick, houseLv: G.P.houseLv, seized: !!G.P.seized, yangban: !!G.P.yangban });
@@ -9867,7 +9897,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1216145120';
+const BUILD_ID = '1220110000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
@@ -9933,7 +9963,7 @@ function autoRelog() {
   WORLD_READY = true;
   G.T = gmNow();
   const mb = $('#modeBadge');
-  mb.textContent = DB.mode === 'online' ? '온라인 마을' : '로컬 모드 (이 기기에만 저장)';
+  mb.textContent = (BAN.home ? '' : BAN.name + ' · ') + (DB.mode === 'online' ? '온라인 마을' : '로컬 모드 (이 기기에만 저장)');
   mb.classList.toggle('local', DB.mode !== 'online');
   $('#loading').style.display = 'none'; startParade();
   { const d = $('#mbDex .dexic'); if (d) d.replaceWith(iconEl('dogam', 34)); const r = $('#mbRank .rkic'); if (r) r.replaceWith(iconEl('trophy', 34)); const sb = $('#mbStudy .stic'); if (sb) sb.replaceWith(iconEl('bk_cj', 34)); }
