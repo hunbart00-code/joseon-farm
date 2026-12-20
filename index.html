@@ -10039,6 +10039,8 @@ Object.assign(ITEMS, {
 });
 const PFOOD_SHOP = [['pfood', 15], ['dfish', 25], ['carrot', 15], ['pbell', 120]];
 const PG_FEED_CD = 40, PG_PET_CD = 25;
+const pgT41 = () => !!G.P?.teacher;   // 선생님 계정: 기다리지 않고 바로 쓰다듬기·먹이 주기
+TEACHER_STOCK.push(['pfood', 99], ['dfish', 99], ['carrot', 99], ['pbell', 5], ['kkwong', 99], ['deermeat', 99], ['bearmeat', 99]);
 function pg41(k) {
   const P = G.P; P.pg = P.pg || {};
   const s = P.pg[k] || (P.pg[k] = { g: 0, love: 30, full: 60, lv: 1, xp: 0, nm: '', gr: 0, ko: 0, hp: 0 });
@@ -10157,7 +10159,7 @@ function pgBar41(label, v, max, col) {
 }
 function renderCare41(b) {
   const k = petOut(); if (!k) { b.append(h('div', { class: 'empty' }, '-')); return; }
-  const P = G.P, s = pg41(k), now = Date.now() / 1000, pcd = Math.ceil(PG_PET_CD - (now - (s.pc || 0))), fcd = Math.ceil(PG_FEED_CD - (now - (s.fc || 0)));
+  const P = G.P, s = pg41(k), now = Date.now() / 1000, T = pgT41(), pcd = T ? 0 : Math.ceil(PG_PET_CD - (now - (s.pc || 0))), fcd = T ? 0 : Math.ceil(PG_FEED_CD - (now - (s.fc || 0)));
   const top = h('div', { class: 'pgtop' }, iconEl(PET[k].item, 72), h('div', { class: 'pgnm' }, h('b', {}, pgName41(k, s)), h('span', { class: 'chip' + (s.gr ? ' g' : '') }, s.gr ? '어른' : '아기'), h('span', { class: 'chip' }, `Lv${s.lv}`)));
   if (G.pgEdit) {
     const inp = h('input', { class: 'pgin', maxlength: '6', value: s.nm || '' });
@@ -10172,13 +10174,13 @@ function renderCare41(b) {
   const fs = sec('먹이'), foods = Object.entries(PETX[k].food).filter(([id]) => (P.inv[id] || 0) > 0);
   if (!foods.length) fs.append(h('div', { class: 'empty' }, '먹이가 없어요 · 목장'));
   foods.forEach(([id, v]) => fs.append(row(iconEl(id), nm(ITEMS[id].name), h('span', { class: 'pr' }, `배부름 +${v}`), h('span', { class: 'ow' }, '×' + P.inv[id]),
-    btn(fcd > 0 ? `${fcd}초` : '주기', () => pgFeed41(k, id), fcd > 0 || s.full >= 95 ? 'sm' : 'sm green', fcd > 0 || s.full >= 95))));
+    btn(fcd > 0 ? `${fcd}초` : '주기', () => pgFeed41(k, id), fcd > 0 || (s.full >= 95 && !T) ? 'sm' : 'sm green', fcd > 0 || (s.full >= 95 && !T)))));
   if ((P.inv.pbell || 0) > 0 && !s.bell) fs.append(row(iconEl('pbell'), nm('방울 목걸이 걸어 주기'), h('span', { class: 'pr' }, '애정 +40'), h('span', { class: 'ow' }, '×' + P.inv.pbell), btn('걸기', () => { if (!takeItem('pbell', 1)) return; s.bell = 1; s.love = Math.min(100, s.love + 40); spawnFloat('♥♥', '#ff8a9a', DOG?.x, DOG?.z); sfx('good'); save(true); pgGrow41(k, s); refreshPanel(); }, 'sm gold')));
   b.append(fs);
   clearTimeout(renderCare41.t); if (pcd > 0 || fcd > 0) renderCare41.t = setTimeout(() => { if (G.modal === 'petcare' && !G.pgEdit) refreshPanel(); }, 1000);
 }
 function pgPet41(k) {
-  const P = G.P, s = pg41(k), now = Date.now() / 1000; if (now - (s.pc || 0) < PG_PET_CD) return;
+  const P = G.P, s = pg41(k), now = Date.now() / 1000; if (!pgT41() && now - (s.pc || 0) < PG_PET_CD) return;
   s.pc = now; s.love = Math.min(100, s.love + 12); if (!s.gr) s.g = Math.min(100, s.g + 3);
   spawnFloat('♥', '#ff8a9a', DOG?.x, DOG?.z); sfx('good');
   const d = dayOf(G.T); P.pet = P.pet || {};
@@ -10187,7 +10189,7 @@ function pgPet41(k) {
 }
 function pgFeed41(k, id) {
   const s = pg41(k), v = PETX[k].food[id], now = Date.now() / 1000;
-  if (!v || now - (s.fc || 0) < PG_FEED_CD || s.full >= 95 || !takeItem(id, 1)) return;
+  if (!v || (!pgT41() && (now - (s.fc || 0) < PG_FEED_CD || s.full >= 95)) || !takeItem(id, 1)) return;
   s.fc = now; s.full = Math.min(100, s.full + v); s.love = Math.min(100, s.love + 4);
   if (!s.gr) s.g = Math.min(100, s.g + v / 6);
   s.hp = Math.min(pgMax41(k, s), s.hp + Math.round(v / 3));
@@ -10242,7 +10244,7 @@ RANKS.push({ k: 'pet41', name: '펫', v: P => { let m = 0; for (const s of Objec
 
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221080000';
+const BUILD_ID = '1221090000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
