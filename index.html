@@ -54,7 +54,9 @@ body.uiimg .phead::after{content:'';position:absolute;left:24px;right:24px;botto
 #joinCard{transform:scale(1.15);position:absolute;left:calc(50% - 210px);top:calc(50% - 60px);width:420px;height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 .joinRow{display:flex;gap:10px;justify-content:center}
 #nickIn,#pinIn{pointer-events:auto;height:48px;border:2px solid #6b4f2e;border-radius:10px;background:#fffaf0;font:700 20px 'Noto Sans KR',sans-serif;text-align:center;color:#2b2118;outline:none}
-#nickIn{width:196px}#pinIn{width:110px;letter-spacing:4px}
+#nickIn{width:196px}#pinIn{width:130px;letter-spacing:4px}
+#tModeBtn{position:absolute;right:28px;top:24px;pointer-events:auto;z-index:3;height:44px;padding:0 20px;font-size:17px}
+#joinCard.tmode #nickIn{display:none}#joinCard.tmode #pinIn{width:240px}
 #nickIn:focus,#pinIn:focus{border-color:#a3262a}
 #modeBadge{height:26px;padding:0 12px;border-radius:13px;background:#2f4a34;color:#e8f3df;font:700 13px 'Noto Sans KR',sans-serif;display:flex;align-items:center;white-space:nowrap}
 #modeBadge.local{background:#6b4f2e}
@@ -398,9 +400,10 @@ body.touch #placeBar{bottom:auto;top:54px}
 <div id="stage">
   <div id="titleScr" class="screen on">
     <div id="titleWrap"><h1>조선 농장 3D</h1><h2>저잣거리와 탐관오리</h2></div>
+    <button id="tModeBtn" class="btn">선생님</button>
     <div id="joinCard" class="hanji">
       <div id="modeBadge">연결 중</div>
-      <div class="joinRow"><input id="nickIn" maxlength="8" placeholder="닉네임" autocomplete="off" spellcheck="false"><input id="pinIn" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off"></div>
+      <div class="joinRow"><input id="nickIn" maxlength="8" placeholder="닉네임" autocomplete="off" spellcheck="false"><input id="pinIn" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off"></div>
       <div id="sexRow"><button id="sexM" class="sexB on">남</button><button id="sexF" class="sexB">여</button></div>
       <button id="joinBtn" class="btn lg red" disabled>입장</button>
       <div id="joinMsg"></div>
@@ -9650,26 +9653,49 @@ function applyStalls(v) {
    ========================================================= */
 async function join() {
   const msg = t => { $('#joinMsg').textContent = t; };
-  const nick = $('#nickIn').value.trim().replace(/[.#$\[\]\/\\\s]/g, '').slice(0, 8);
-  if (!nick) { msg('닉네임을 입력하세요'); return; }
-  const pin = $('#pinIn').value.trim();
-  if (!/^\d{4}$/.test(pin)) { msg('PIN은 숫자 4자리'); $('#pinIn').focus(); return; }
-  const key = 'n_' + nick, pinH = hashStr(key + ':' + pin + ':joseonFarm').toString(36), jb = $('#joinBtn'); jb.disabled = true; msg(''); G.pin = pin;
+  const tm = !!G.tmode, pin = $('#pinIn').value.trim(), jb = $('#joinBtn');
+  if (!/^\d{6}$/.test(pin) && !(!tm && /^\d{4}$/.test(pin))) { msg(tm ? '비밀번호는 숫자 6자리' : 'PIN은 숫자 6자리'); $('#pinIn').focus(); return; }
+  let tk = TEACHER_KEY, nick = '';
+  if (tm) {
+    if (!BAN.home) tk = (await DB.get('world/tch')) || '';
+    if (!tk) { msg('선생님 계정이 없습니다'); return; }
+    nick = tk.slice(2);
+  } else {
+    nick = $('#nickIn').value.trim().replace(/[.#$\[\]\/\\\s]/g, '').slice(0, 8);
+    if (!nick) { msg('닉네임을 입력하세요'); return; }
+  }
+  const key = 'n_' + nick, pinH = hashStr(key + ':' + pin + ':joseonFarm').toString(36); jb.disabled = true; msg(''); G.pin = pin;
   try {
     G.T = gmNow();
     if (DB.mode === 'online') { const on = await DB.get('online/' + key); if (on && DB.serverNow() / 1000 - (on.t || 0) < 40) { msg('이미 접속 중인 닉네임입니다'); jb.disabled = false; return; } }   // 40초 넘게 신호 없는 기록(꺼진 크롬북·닫힌 창)은 무시
     let P = await DB.get('players/' + key), plot = -1;
     const now = DB.serverNow ? DB.serverNow() : Date.now(), lk = (await DB.get('pinLock/' + key)) || {};
     if (lk.until && lk.until > now) { msg(`PIN을 여러 번 틀려 잠겼습니다 (${Math.ceil((lk.until - now) / 60000)}분 뒤)`); jb.disabled = false; return; }
-    let tk = TEACHER_KEY, tkH = TEACHER_PINH;
-    if (!BAN.home) { tk = (await DB.get('world/tch')) || ''; tkH = (await DB.get('world/tchH')) || ''; }   // 다른 학교 훈장님 닉네임·PIN 확인값은 관리자가 등록
+    if (!tm && !BAN.home) tk = (await DB.get('world/tch')) || '';
     const isT = !!tk && key === tk; G.tkey = tk;
-    if ((P && P.pinH && P.pinH !== pinH) || (isT && !(P && P.pinH) && (!tkH || pinH !== tkH))) {   // 선생님 계정은 등록된 PIN으로만 처음 만듦   // 선생님 계정은 아무 PIN으로 새로 못 만듦
+    if (isT && !tm) { msg('선생님 계정입니다'); jb.disabled = false; return; }
+    let bad = false, needNew = false;
+    if (tm) {   // 선생님: 학교 선생님 비밀번호 6자리(world/tchH6). 조천초는 처음 한 번 두 번 넣어 정함, 다른 학교는 관리자가 등록
+      let H = await DB.get('world/tchH6');
+      if (!H) {
+        if (!BAN.home) { msg('선생님 계정이 없습니다'); jb.disabled = false; return; }
+        if (G.tFirst !== pin) { msg(G.tFirst ? '두 번이 달라요' : '한 번 더'); G.tFirst = G.tFirst ? null : pin; jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return; }
+        G.tFirst = null; H = (await DB.txn('world/tchH6', cur => cur || pinH)).value;
+      }
+      bad = H !== pinH;
+    } else if (G.newPin && G.newPin.key === key && Date.now() < G.newPin.until && pin.length === 6) {
+      G.newPin = null;   // 예전 4자리로 확인한 뒤 새 6자리를 정하는 중
+    } else if (P && P.pinH) {
+      bad = P.pinH !== pinH;
+      if (!bad && pin.length === 4) { if (P.pv === 6) bad = true; else needNew = true; }
+    } else if (pin.length !== 6) { msg('PIN은 숫자 6자리'); jb.disabled = false; $('#pinIn').focus(); return; }
+    if (bad) {
       const n = (lk.n || 0) + 1;
       await DB.update('pinLock/' + key, n >= 5 ? { n: 0, until: now + 10 * 60000 } : { n, until: 0 });
       msg(n >= 5 ? 'PIN을 여러 번 틀려 10분 동안 잠겼습니다' : `PIN이 맞지 않습니다 (${n}/5)`); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return;
     }
     if (lk.n) await DB.update('pinLock/' + key, { n: 0, until: 0 });
+    if (needNew) { G.newPin = { key, until: Date.now() + 180000 }; msg('새 PIN 6자리'); jb.disabled = false; $('#pinIn').value = ''; $('#pinIn').focus(); return; }
     if (isT && !BAN.home && (await DB.get('world/noNew')) == null) await DB.set('world/noNew', false);   // 새 반: 선생님이 들어오면 학생도 새로 들어올 수 있게
     if (!P && !isT && DB.mode === 'online' && (await DB.get('world/noNew')) !== false) { msg('새 이름으로는 들어올 수 없습니다'); jb.disabled = false; return; }   // 부캐 막기(선생님 화면에서 풀 수 있음)
     const plots = (await DB.get('plots')) || {};
@@ -9687,7 +9713,7 @@ async function join() {
     }
     if (!P) P = newPlayer(nick, plot);
     else if (P.plot !== plot) { P.plot = plot; P.houseLv = 1; P.seized = false; P.debt = 0; }
-    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; if (G.P.q18) { G.P.q18.st = 0; } G.P.teacher = isT; G.P.fem = heroFemFor(P); setHeroFem(G.P.fem); SEX_PICKED = false; teacherFill();
+    G.key = key; G.nick = nick; G.myPlot = plot; G.P = normalizeP(P); G.P.nick = nick; G.P.pinH = pinH; G.P.pv = 6; if (G.P.q18) { G.P.q18.st = 0; } G.P.teacher = isT; G.P.fem = heroFemFor(P); setHeroFem(G.P.fem); SEX_PICKED = false; teacherFill();
     if (G.P.seized || G.P.debt) { G.P.seized = false; G.P.debt = 0; G.P.bill = null; }   // 예전 압류·빚은 모두 풀어 줌
     $('#tchBtn').style.display = G.P.teacher ? '' : 'none';
     await DB.update('plots/p' + plot, { owner: key, nick, houseLv: G.P.houseLv, seized: !!G.P.seized, yangban: !!G.P.yangban });
@@ -9834,6 +9860,12 @@ $('#misList').addEventListener('click', e => { if (e.target.closest('.mi.q') && 
 $('#tchBtn').addEventListener('click', e => { e.stopPropagation(); if (G.P && G.P.teacher && G.phase === 'play') openTeacher(); });
 $('#dlgText').addEventListener('click', () => skipDlg());
 $('#joinBtn').addEventListener('click', () => { sfx('tap'); join(); });
+function setTMode() {
+  const t = !!G.tmode; $('#joinCard').classList.toggle('tmode', t); $('#tModeBtn').textContent = t ? '학생' : '선생님';
+  $('#pinIn').placeholder = t ? '선생님 비밀번호' : 'PIN'; $('#pinIn').value = ''; $('#joinMsg').textContent = ''; G.tFirst = null; G.newPin = null;
+  (t ? $('#pinIn') : $('#nickIn')).focus();
+}
+$('#tModeBtn').addEventListener('click', () => { sfx('tap'); G.tmode = !G.tmode; setTMode(); });
 $('#fx').addEventListener('pointerdown', () => $('#fx').classList.remove('on'));
 addEventListener('beforeunload', () => { if (G.key) save(true); });
 
@@ -9881,14 +9913,14 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220150000';
+const BUILD_ID = '1220160000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
     if (!v || !v.id || v.id === BUILD_ID || G.reloading) return;
     G.reloading = true; toast('새 버전으로 바꿉니다', 'good');
     try {
-      if (G.key && G.P) { sessionStorage.setItem('jf_relog', JSON.stringify({ nick: G.nick, pin: G.pin || '' })); save(true); await new Promise(r => setTimeout(r, 1200)); if (DB.mode === 'online') await DB.set('online/' + G.key, null); }
+      if (G.key && G.P) { sessionStorage.setItem('jf_relog', JSON.stringify({ nick: G.nick, pin: G.pin || '', t: !!(G.P && G.P.teacher) })); save(true); await new Promise(r => setTimeout(r, 1200)); if (DB.mode === 'online') await DB.set('online/' + G.key, null); }
     } catch (e) { }
     setTimeout(() => location.replace(location.pathname + '?v=' + v.id), 1500);
   }).catch(() => { });
@@ -9922,13 +9954,14 @@ const MATE=(()=>{try{if(window.parent!==window&&parent.location.origin===locatio
 function mateAuto() {
   if (!MATE || $('#pinIn').value) return;
   let k = null; try { k = JSON.parse(MATE.key('farm') || 'null'); } catch (e) { }
-  if (!k || !k.nick || !/^\d{4}$/.test(k.pin || '')) return;
+  if (!k || !k.nick || !/^(\d{4}|\d{6})$/.test(k.pin || '')) return;
   $('#nickIn').value = k.nick; $('#pinIn').value = k.pin; setTimeout(() => join(), 300);
 }
 function autoRelog() {
   try { if (sessionStorage.getItem('jf_idle')) { sessionStorage.removeItem('jf_idle'); $('#joinMsg').textContent = '오래 움직이지 않아서 나갔습니다'; } } catch (e) { }
   let r = null; try { r = JSON.parse(sessionStorage.getItem('jf_relog') || 'null'); sessionStorage.removeItem('jf_relog'); } catch (e) { }
-  if (!r || !r.nick || !/^\d{4}$/.test(r.pin || '')) return;
+  if (!r || !r.nick || !/^(\d{4}|\d{6})$/.test(r.pin || '')) return;
+  if (r.t) { G.tmode = true; setTMode(); }
   $('#nickIn').value = r.nick; $('#pinIn').value = r.pin; setTimeout(() => join(), 300);
 }
 
@@ -9954,7 +9987,7 @@ function autoRelog() {
   $('#joinBtn').disabled = false;
   try { const last = localStorage.getItem('joseonFarm_lastNick'); if (last) $('#nickIn').value = last; } catch (e) { }
   $('#nickIn').addEventListener('change', () => { try { localStorage.setItem('joseonFarm_lastNick', $('#nickIn').value.trim()); } catch (e) { } });
-  $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 4); if (p.value !== v) p.value = v; });
+  $('#pinIn').addEventListener('input', () => { const p = $('#pinIn'), v = p.value.replace(/\D/g, '').slice(0, 6); if (p.value !== v) p.value = v; });
   $('#nickIn').focus();
   autoRelog(); mateAuto(); setInterval(checkVersion, 60000); setInterval(idleTick, 5000); setInterval(backupTick, 60000);
   setInterval(() => {   // 남은 접속 기록 정리
