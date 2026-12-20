@@ -390,7 +390,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 @keyframes mp{0%{transform:scale(2.4) rotate(-20deg);opacity:0}60%{transform:scale(.92) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 </style>
-<script src="/grimchingu/ban/gate.js?v=1"></script>
+<script src="/grimchingu/ban/gate.js?v=2"></script>
 </head>
 <body>
 <div id="gl"></div><div id="vig"></div>
@@ -9881,7 +9881,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220130000';
+const BUILD_ID = '1220140000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
