@@ -1315,7 +1315,7 @@ class Avatar {
       const col = this.moving && !this.rideY ? [1, 0, 2, 0][Math.floor(this.ph) % 4] : 0;
       let sheet = this.sheet, row;
       // 탄 모습: 정면·뒷모습은 말이 홀쭉하게 보여 대각선과 크기가 확 달라 보이므로, 늘 대각선 그림을 씀(마지막으로 향한 쪽)
-      const ride = this.sheetD && this.kind.startsWith('ride');
+      const ride = false;   // 12/20: 탄 모습도 정면·뒷모습 그림을 씀(앞·뒤·옆·대각선 8방향)
       if (ride && (k8 === 4 || k8 === 0)) { sheet = this.sheetD; row = k8 === 4 ? (this._side > 0 ? 0 : 1) : (this._side > 0 ? 2 : 3); }
       // 뒤쪽 대각선(±1)은 대각선 뒷모습, 앞쪽 대각선(±3)은 45도 그림이 있는 캐릭터만 대각선, 나머지는 옆모습
       else if (k8 % 2 && this.sheetD && (k8 === 1 || k8 === -1 || D3_OK.has(this.kind.split('@')[0]))) { sheet = this.sheetD; row = k8 === 3 ? 0 : k8 === -3 ? 1 : k8 === 1 ? 2 : 3; }
@@ -10241,7 +10241,7 @@ RANKS.push({ k: 'pet41', name: '펫', v: P => { let m = 0; for (const s of Objec
 
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221050000';
+const BUILD_ID = '1221060000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
