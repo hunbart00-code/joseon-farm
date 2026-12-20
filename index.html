@@ -8258,13 +8258,15 @@ function openDesk(from) {
   });
 }
 
-/* ---------- 수매상 흥정: 수학 3문제, 맞힌 문제마다 7% 더 (사치품은 흥정 없음) ---------- */
-const HG_PER = 0.07;
+/* ---------- 수매상 흥정: 수학 3문제 — 다 맞히면 덤 50% (찍으면 손해 보게 갈수록 크게: 1문제 10% · 2문제 25% · 3문제 50%) ---------- */
+const HG_CUT = [0, 0.1, 0.25, 0.5], HG_PER = 0.07;
+const hgNow = () => { const k = HG_CUT[G.q18?.ok || 0] || 0; return k >= 0.5 ? '반값!' : k ? `지금 ${Math.round(k * 100)}%` : null; };
 function haggle18(id, n) {
   if (!ITEMS[id] || ITEMS[id].lux) return; n = Math.min(n, G.P.inv[id] || 0); if (n <= 0) return;
   const p = priceOf(id), name = ITEMS[id].name;
   quiz18({
-    title: '흥정', n: 3, key: 'h:' + id,
+    title: '흥정 · 다 맞히면 덤 50%', n: 3, key: 'h:' + id,
+    each(ok) { const k = HG_CUT[G.q18?.ok || 0]; return ok && k ? `덤 ${Math.round(k * 100)}%` : null; },
     make(i) {
       if (i > 0) return bank18('math');
       if (Math.random() < 0.5 || p * 12 % 10) { const a = p * n; return { s: '수학', q: `${name} ${n}개를 한 개에 ${fmt(p)}냥씩 팔면 모두 몇 냥?`, a: fmt(a), opts: opts18(a, [a + p, a - p, p * (n + 1), a + 10]).map(v => fmt(+v)) }; }
@@ -8272,21 +8274,22 @@ function haggle18(id, n) {
     },
     end(ok, k) {
       const before = G.P.money; sellTo(id, n); const got = G.P.money - before;
-      if (ok > 0 && got > 0) { const bonus = Math.floor(got * HG_PER * ok); giveIncome(bonus, '흥정 성공'); return { title: `${k}문제 중 ${ok}문제 · 덤 ${Math.round(HG_PER * ok * 100)}%`, sub: `${fmt(got)}냥 + 덤 ${fmt(bonus)}냥` }; }
+      if (ok > 0 && got > 0) { const bonus = Math.floor(got * HG_CUT[ok]); giveIncome(bonus, '흥정 성공'); return { title: ok >= 3 ? `다 맞혔어요! 덤 50%` : `${k}문제 중 ${ok}문제 · 덤 ${Math.round(HG_CUT[ok] * 100)}%`, sub: `${fmt(got)}냥 + 덤 ${fmt(bonus)}냥` }; }
       return { title: '흥정 실패', sub: `제값 ${fmt(got)}냥만 받았어요` };
     },
     back: () => openMerchant()
   });
 }
 
-/* ---------- 외국 상인: 씨앗을 살 때 영어 3문제, 맞힌 문제마다 7% 깎음 (사치품은 제값) ---------- */
+/* ---------- 외국 상인: 씨앗을 살 때 영어 3문제 — 1문제 10% · 2문제 25% · 다 맞히면 반값 (사치품은 제값) ---------- */
 { const bf = buyForeign; buyForeign = function (id, pr) {
   const seedOut = /^seed_/.test(id) && !foreignLeft(id);
-  if (ITEMS[id]?.lux || seedOut || G.P.money < Math.ceil(pr * (1 - HG_PER * 3))) return bf(id, pr);   // 사치품·못 사는 경우는 문제 없이
+  if (ITEMS[id]?.lux || seedOut || G.P.money < Math.ceil(pr * (1 - HG_CUT[3]))) return bf(id, pr);   // 사치품·못 사는 경우는 문제 없이
   quiz18({
-    title: '외국 상인과 흥정', subj: 'eng', n: 3, key: 'f:' + id,
-    end(ok) { const cut = HG_PER * ok, before = G.P.money; bf(id, Math.ceil(pr * (1 - cut))); const paid = before - G.P.money;
-      return paid > 0 ? { title: ok ? `Good! ${Math.round(cut * 100)}% 깎았어요` : '제값에 샀어요', sub: `${ITEMS[id].name} · ${fmt(paid)}냥` } : { title: '사지 못했어요', sub: '돈이 모자라거나 오늘은 다 팔렸어요' }; },
+    title: '흥정 · 다 맞히면 반값', subj: 'eng', n: 3, key: 'f:' + id,
+    each(ok) { return ok ? hgNow() : null; },
+    end(ok) { const cut = HG_CUT[ok] || 0, before = G.P.money; bf(id, Math.ceil(pr * (1 - cut))); const paid = before - G.P.money;
+      return paid > 0 ? { title: ok >= 3 ? 'Perfect! 반값에 샀어요' : ok ? `Good! ${Math.round(cut * 100)}% 깎았어요` : '제값에 샀어요', sub: `${ITEMS[id].name} · ${fmt(paid)}냥` } : { title: '사지 못했어요', sub: '돈이 모자라거나 오늘은 다 팔렸어요' }; },
     back: () => openForeign()
   });
 }; }
@@ -9222,7 +9225,7 @@ function openMerchant() {
     const sell = h('div', { class: 'col' }, h('div', { class: 'stitle' }, '팔기'));
     const ids = Object.keys(G.P.inv).filter(k => ITEMS[k]?.sell && !ITEMS[k].buyer && G.P.inv[k] > 0);
     if (!ids.length) sell.append(h('div', { class: 'empty' }, '팔 물건이 없습니다'));
-    ids.forEach(id => sell.append(row(iconEl(id), h('span', { class: 'nm' + (ITEMS[id].name.length >= 5 ? ' nm2' : '') }, ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'), ITEMS[id].lux ? null : btn('흥정', () => haggle18(id, G.P.inv[id]), 'sm gold'))));
+    ids.forEach(id => sell.append(row(iconEl(id), h('span', { class: 'nm' + (ITEMS[id].name.length >= 5 ? ' nm2' : '') }, ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'), ITEMS[id].lux ? null : btn('흥정 +50%', () => haggle18(id, G.P.inv[id]), 'sm gold'))));
     buy.append(h('div', { class: 'stitle', style: 'margin-top:8px' }, '묘목'), ...treeShopRows());
     b.append(sec(`${sjName(G.T)} 곡식 시세`, marketGrid()), h('div', { class: 'cols' }, buy, sell));
   });
@@ -9916,7 +9919,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1221020000';
+const BUILD_ID = '1221030000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
