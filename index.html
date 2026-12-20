@@ -9389,12 +9389,12 @@ async function openTeacher() {
       const pinB = me ? null : btn(armed.has('n' + k) ? '닫기' : 'PIN 정하기', () => { armed.has('n' + k) ? armed.delete('n' + k) : armed.add('n' + k); refreshPanel(); }, 'sm gold');
       list.append(row(h('span', { class: 'chip ' + (on ? 'g' : 'off') }, on ? '접속' : '꺼짐'), nm(`아이디 ${p.nick || k.slice(2)}${SHOWN[k] ? ` · PIN ${SHOWN[k]}` : ''} · ${fmt(p.money || 0)}냥 · 오늘 ${qd(p)[0]}문제·맞힘 ${qd(p)[1]}`), logB, pinB, unlock, reset, del));
       if (armed.has('l' + k)) { const L = (p.mlog || []).slice().reverse(); if (!L.length) list.append(h('div', { class: 'empty' }, '기록 없음')); L.forEach(([t, n, why]) => list.append(kv(`${t} · ${why}`, `+${fmt(n)}냥`))); }
-      if (armed.has('n' + k)) {   // PIN 정하기: 숫자 4자리를 적어 정하면 그 PIN이 되고 선생님에게 보임
-        const inp = h('input', { class: 'pinset', maxlength: '4', inputmode: 'numeric', placeholder: '숫자 4자리', value: SHOWN[k] || '' });
-        inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); });
+      if (armed.has('n' + k)) {   // PIN 정하기: 숫자 6자리를 적어 정하면 그 PIN이 되고 선생님에게 보임
+        const inp = h('input', { class: 'pinset', maxlength: '6', inputmode: 'numeric', placeholder: '숫자 6자리', value: SHOWN[k] || '' });
+        inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); });
         const put = async () => {
-          const pin = inp.value.trim(); if (!/^\d{4}$/.test(pin)) { toast('숫자 4자리를 적으세요', 'bad'); return; }
-          await DB.update('players/' + k, { pinH: hashStr(k + ':' + pin + ':joseonFarm').toString(36) });
+          const pin = inp.value.trim(); if (!/^\d{6}$/.test(pin)) { toast('숫자 6자리를 적으세요', 'bad'); return; }
+          await DB.update('players/' + k, { pinH: hashStr(k + ':' + pin + ':joseonFarm').toString(36), pv: 6 });
           await DB.remove('pinLock/' + k); delete LK[k]; SHOWN[k] = pin; p.pinH = 1;
           toast(`${p.nick || k}의 PIN을 ${pin}(으)로 정했습니다`, 'good'); refreshPanel();
         };
@@ -9913,7 +9913,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220160000';
+const BUILD_ID = '1220200000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
