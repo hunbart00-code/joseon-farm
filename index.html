@@ -394,7 +394,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 </style>
 <script src="/grimchingu/ban/gate.js?v=2"></script>
 <script src="/grimchingu/help/tpw.js?v=1"></script>
-<script src="/grimchingu/help/help.js?v=3" defer></script>
+<script src="/grimchingu/help/guide.js?v=1" defer></script>
 </head>
 <body>
 <div id="gl"></div><div id="vig"></div>
@@ -9194,7 +9194,7 @@ function updateHUD() {
    14. 창(패널)
    ========================================================= */
 function openPanel(id, title, render, opts = {}) {
-  G.modal = id; G.panelRender = render; G.panelOpts = opts; G.action = null; G.eHeld = false;
+  G.modal = id; G.panelRender = render; G.panelOpts = opts; G.action = null; G.eHeld = false; $('#panel').dataset.pid = id;   // 12/20 안내 캐릭터가 어떤 창인지 알게
   $('#pTitle').textContent = title; $('#pClose').style.display = opts.noClose ? 'none' : ''; $('#modal').classList.toggle('m18', id === 'map18');
   $('#modal').classList.add('on'); KEYS.clear(); refreshPanel(true);
 }
@@ -9205,7 +9205,7 @@ function refreshPanel(force) {
 function closePanel(force) {
   if (!G.modal) return; if (G.panelOpts.noClose && !force) return;
   const oc = G.panelOpts.onClose;
-  G.modal = null; G.minigame = null; $('#modal').classList.remove('on');
+  G.modal = null; G.minigame = null; $('#modal').classList.remove('on'); $('#panel').dataset.pid = '';
   if (oc) try { oc(); } catch (e) { }
 }
 const row = (...k) => h('div', { class: 'row' }, ...k);
@@ -9915,7 +9915,7 @@ function loop(now) {
 }
 
 /* ---------- 새 버전이 올라오면 저절로 새로고침하고 다시 접속 ---------- */
-const BUILD_ID = '1220233000';
+const BUILD_ID = '1221010000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
