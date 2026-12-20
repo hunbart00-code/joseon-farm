@@ -393,7 +393,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 </style>
 <script src="/grimchingu/ban/gate.js?v=2"></script>
-<script src="/grimchingu/help/tpw.js?v=1"></script>
+<script src="/grimchingu/help/tpw.js?v=2"></script>
 <script src="/grimchingu/help/guide.js?v=3" defer></script>
 </head>
 <body>
@@ -10256,7 +10256,7 @@ RANKS.push({ k: 'pet41', name: '펫', v: P => { let m = 0; for (const s of Objec
 
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221110000';
+const BUILD_ID = '1221120000';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
