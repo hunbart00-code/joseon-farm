@@ -10593,10 +10593,10 @@ const twIn = (x = ME.x, z = ME.z) => x > 2280 && x < 3120 && z > 2280 && z < 252
 const shIn = (x = ME.x, z = ME.z) => z > 3150 && x > 3100;
 // b 기준 값 · h 나는 고을 · st 한 번에 들어오는 양 · lv 짐 단계
 const SD_G = {
-  sd_dried:   { n: '건어물',    ic: 366, b: 40,  h: 0, st: 18, lv: 0 }, sd_pepper: { n: '후추', ic: 385, b: 150, h: 0, st: 10, lv: 1 }, sd_silver: { n: '은', ic: 384, b: 260, h: 0, st: 9, lv: 2 },
-  sd_hanji:   { n: '한지',      ic: 360, b: 85,  h: 1, st: 14, lv: 0 }, sd_fan:    { n: '부채',      ic: 363, b: 120, h: 1, st: 11, lv: 0 }, sd_ink:     { n: '벼루와 먹', ic: 365, b: 130, h: 1, st: 10, lv: 1 },
-  sd_brass:   { n: '놋그릇',    ic: 361, b: 165, h: 1, st: 10, lv: 1 }, sd_ginseng: { n: '인삼 상자', ic: 362, b: 320, h: 1, st: 9, lv: 3 },
-  sd_gamgyul: { n: '감귤',      ic: 364, b: 60,  h: 2, st: 18, lv: 0 }, sd_abalone: { n: '전복', ic: 386, b: 180, h: 2, st: 10, lv: 1 }, sd_gat: { n: '갓', ic: 367, b: 220, h: 2, st: 9, lv: 2 } };
+  sd_dried:   { n: '건어물',    ic: 366, b: 40,  h: 0, st: 14, lv: 0 }, sd_pepper: { n: '후추', ic: 385, b: 150, h: 0, st: 6, lv: 1 }, sd_silver: { n: '은', ic: 384, b: 260, h: 0, st: 4, lv: 2 },
+  sd_hanji:   { n: '한지',      ic: 360, b: 85,  h: 1, st: 10, lv: 0 }, sd_fan:    { n: '부채',      ic: 363, b: 120, h: 1, st: 8, lv: 0 }, sd_ink:     { n: '벼루와 먹', ic: 365, b: 130, h: 1, st: 6, lv: 1 },
+  sd_brass:   { n: '놋그릇',    ic: 361, b: 165, h: 1, st: 6, lv: 1 }, sd_ginseng: { n: '인삼 상자', ic: 362, b: 320, h: 1, st: 4, lv: 3 },
+  sd_gamgyul: { n: '감귤',      ic: 364, b: 60,  h: 2, st: 14, lv: 0 }, sd_abalone: { n: '전복', ic: 386, b: 180, h: 2, st: 6, lv: 1 }, sd_gat: { n: '갓', ic: 367, b: 220, h: 2, st: 4, lv: 2 } };
 for (const [k, g] of Object.entries(SD_G)) ITEMS[k] = { name: g.n, short: g.n, icon: g.ic, kind: 'trade' };
 Object.assign(ITEMS, { boat47: { name: '배', short: '배', icon: 393, kind: 'gear', noInv: true }, seal47: { name: '통행증', short: '통행증', icon: 388, kind: 'gear', noInv: true }, storm47: { name: '풍랑', short: '풍랑', icon: 390, kind: 'gear', noInv: true }, book47: { name: '장부', short: '장부', icon: 395, kind: 'gear', noInv: true } });
 const SD_FAR = [[0, 0.24, 0.36, 0.12], [0.24, 0, 0.44, 0.18], [0.36, 0.44, 0, 0.28]];   // 멀리서 온 물건일수록 비쌈
@@ -10873,7 +10873,7 @@ function shTick(dt) {
 function shArrive() {
   const S = G.sh, dmg = shDmg(), t = td47(), load = sdLoad(), lost = {}; let n = Math.round(load * dmg / 300);
   while (n-- > 0) { const k = Object.keys(t.cart).filter(k => t.cart[k]?.[0] > 0).sort((a, b) => t.cart[b][0] - t.cart[a][0])[0]; if (!k) break; const x = t.cart[k]; x[1] = Math.round(x[1] * (x[0] - 1) / x[0]); x[0]--; lost[k] = (lost[k] || 0) + 1; if (!x[0]) delete t.cart[k]; }
-  const m = shMates().concat({ n: G.nick, ok: S.ok }).sort((a, b) => b.ok - a.ok), pay = S.ok * (10 + 5 * S.n), to = S.to; S.act = -1; S.q = null; shQBox(); if (G.modal) closePanel(true); snd51('wave', 0.6); if (pay && !G.P.teacher) giveIncome(pay, '뱃일 품삯'); save(true);
+  const m = shMates().concat({ n: G.nick, ok: S.ok }).sort((a, b) => b.ok - a.ok), pay = Math.max(0, S.ok - S.wr) * (10 + 5 * S.n), to = S.to; S.act = -1; S.q = null; shQBox(); if (G.modal) closePanel(true); snd51('wave', 0.6); if (pay && !G.P.teacher) giveIncome(pay, '뱃일 품삯'); save(true);
   cvFade(() => {
     shOff(); if (to === HOME47) { ME.x = 0; ME.z = 178; ME.heading = Math.PI; td47().at = null; if (DOG) { DOG.x = 0.6; DOG.z = 177; } updateLighting(G.T, ME.x, ME.z); ZONE.cur = null; save(true); } else twEnter(to);
     openPanel('arr47', `${TWN[to].s} 도착`, b => { const L = Object.entries(lost); b.append(sec('뱃길', kv('배', `${Math.round(100 - dmg)}%`), kv('맞힌 문제', `${S.ok}개${pay ? ` · 품삯 ${fmt(pay)}냥` : ''}`), m.length > 1 && m[0].ok ? kv('으뜸 사공', `${m[0].n} (${m[0].ok}개)`) : null, load ? kv('잃은 짐', L.length ? L.map(([k, c]) => `${SD_G[k]?.n || k} ${c}개`).join(', ') : '없음') : null), h('div', { class: 'btns' }, btn('확인', () => closePanel(), 'green'))); });
@@ -11540,7 +11540,7 @@ function arenaHit51(st, who, a, sp) {
 }
 { const st = document.createElement('style'); st.textContent = `.fxd51{position:absolute;z-index:3;pointer-events:none;background-size:400% 400%;mix-blend-mode:screen}.fxd51.a{background-image:url("${FX51_IMG.a}")}.fxd51.b{background-image:url("${FX51_IMG.b}")}
 .paP.f3{width:220px;height:220px}.paP.hit canvas{animation:paW51 .22s}@keyframes paW51{0%,45%{filter:brightness(6)}100%{filter:none}}`; document.head.append(st); }
-const BUILD_ID = '1222160826';
+const BUILD_ID = '1222161153';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
