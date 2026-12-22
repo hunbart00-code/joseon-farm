@@ -423,7 +423,7 @@ body.touch #placeBar{bottom:auto;top:54px}
       <div id="cMin" class="tok"><i class="uic u9"></i><span class="t2"><b id="tMinL">민심 0%</b><span id="minBar"><span id="minFill"></span></span></span></div>
     </div>
     <div id="mis" class="box"><div class="mhd">오늘의 할 일</div><div id="misList"></div></div>
-    <div id="duty16" class="box" style="display:none"><div class="mhd" id="duty16H">관아 업무</div><div id="duty16L"></div></div>
+    <div id="duty16" class="box" style="display:none;pointer-events:auto;cursor:pointer"><div class="mhd" id="duty16H">관아 업무</div><div id="duty16L"></div></div>
     <div id="evPlq" class="box plq"><div id="evV"></div><div class="e2">시세 폭등 <b id="boomV"></b></div></div>
     <div id="clock" class="box"><div id="clkFace"></div><div id="clkHand"></div><div id="clkIn"><b id="tDay">1일</b><span id="tClock">06:00</span></div></div>
     <div id="miniBox" class="box"><canvas id="miniCv" width="352" height="352"></canvas></div>
@@ -2935,7 +2935,7 @@ const SSIREUM = { x: 20, z: 28 };   // 장터 남동쪽 씨름판 자리
 const YEOT_AT = { x: -25, z: 18 }, SHOW_AT = { x: -30, z: 27 };
 const NPC_DEFS = [
   { id: 'merchant', name: '수매상', kind: 'merchant', x: -9, z: 6, main: '상점 열기', open: () => openMerchant() },
-  { id: 'hobang', name: '호방', kind: 'ajeon', x: 0, z: -43.6, main: '업무 보기', open: () => openGwana() },
+  { id: 'hobang', name: '호방', kind: 'ajeon', x: 0, z: -43.6, main: '세금·허가', open: () => openGwana() },
   { id: 'smith', name: '대장장이 박씨', kind: 'blacksmith', x: -11.5, z: -4.5, main: '대장간 보기', open: () => openSmithy() },
   { id: 'jumo', name: '옥분이', kind: 'jumo', x: 12.4, z: 6.7, h0: 0, inside: true, main: '상점 열기', open: () => openTavern() },
   { id: 'fisher', name: '강태공', kind: 'fisher', x: 0, z: 184, main: '낚시하기', open: () => startFishing(), sub: ['물고기 팔기', () => openFisher()] },
@@ -6769,10 +6769,10 @@ function migrate16() {
 function needList(t) {
   const g = G16(), k = G.world?.king, P = G.P;
   const c = (a, b) => `${Math.min(a, b)}/${b}`;
-  if (t === 1) return [[`관아 업무 6번 끝내기 ${c(g.sets.r0 || 0, 6)}`, (g.sets.r0 || 0) >= 6]];
+  if (t === 1) return [[`업무 3가지 하고 이방에게 보고 ${c(g.sets.r0 || 0, 6)}번`, (g.sets.r0 || 0) >= 6]];
   if (t === 2) return [[`재판 15번 하기 ${c(g.cs || 0, 15)}`, (g.cs || 0) >= 15], [`백성 인기 60 넘기 ${c(g.ds, 60)}`, g.ds >= 60]];
   if (t === 3) return [[`포구 왜구 30명 물리치기 ${c(g.wg || 0, 30)}`, (g.wg || 0) >= 30], ['관아 서쪽 산성 다 쌓기', !!g.fort.done], ['동쪽 활터에서 활쏘기 합격', (g.bow || 0) >= 1]];
-  if (t === 4) return [[`판서 업무 7번 끝내기 ${c(g.sets.r3 || 0, 7)}`, (g.sets.r3 || 0) >= 7]];
+  if (t === 4) return [[`업무 3가지 하고 이방에게 보고 ${c(g.sets.r3 || 0, 7)}번`, (g.sets.r3 || 0) >= 7]];
   if (t === 5) { const L = [[`나라 정책 12번 정하기 ${c(g.pol || 0, 12)}`, (g.pol || 0) >= 12]]; if (k && k.v === 2 && k.nick !== P.nick) L.push([`지금 왕(${k.nick})보다 벼슬 점수 높이기 · ${fmt(k.m)}`, (P.merit || 0) > k.m]); return L; }
   return [];
 }
@@ -6875,7 +6875,9 @@ function dutyHud(force) {
   let head = '', lines = null;
   if (rk >= 0 && d) {
     const all = d.l.every(x => x.n >= x.g);
-    head = all ? '업무 끝! 관아 이방에게 보고' : `관아 업무 · ${r ? r.name : ''}`;
+    const need = rk === 0 ? 6 : rk === 3 ? 7 : 0, done = need ? (P.gw.sets?.['r' + rk] || 0) : 0;   // 승진에 필요한 보고 횟수
+    head = all ? '업무 끝! 이방에게 보고' : need ? `${r ? r.name : ''} 업무 · 보고 ${Math.min(done, need)}/${need}` : `관아 업무 · ${r ? r.name : ''}`;
+    if (all && !G.ibAuto16) { G.ibAuto16 = 1; G.ib16 = true; } else if (!all) G.ibAuto16 = 0;   // 다 하면 이방 쪽 화살표
     lines = d.l.map(x => { const D = DUTY[x.k], ok = x.n >= x.g, big = D.money || x.k === 'sell'; return [D.t(x.g), ok, ok ? '' : `${big ? fmt(x.n) : x.n}/${big ? fmt(x.g) : x.g}`]; });
   } else if (P.yangban && !P.teacher) {
     // 벼슬길: 다음에 할 일
@@ -6893,6 +6895,7 @@ function dutyHud(force) {
   const sig = lines ? head + JSON.stringify(lines) : 'x';
   if (!force && box.dataset.sig === sig) return; box.dataset.sig = sig;
   box.style.display = lines ? '' : 'none'; document.getElementById('hud')?.classList.toggle('duty', !!lines); if (!lines) return;
+  if (!box.dataset.ck) { box.dataset.ck = 1; box.addEventListener('click', () => { if (myRk() >= 0 && !G.ev16) { G.ib16 = true; sfx('tap'); } }); }   // 판을 누르면 이방 쪽 화살표
   const L = document.getElementById('duty16L'); L.innerHTML = '';
   setTxt('#duty16H', head);
   lines.forEach(([t, ok, n]) => L.append(h('div', { class: 'mi' + (ok ? ' ok' : '') }, h('span', { class: 'mck' }, ok ? '✓' : ''), h('span', { class: 'mt2' }, t), h('span', { class: 'mn' }, n))));
@@ -7071,7 +7074,7 @@ function buyBook(x) {
    이방: 관아 업무 · 송사 · 고을 · 6조 · 정책 · 어명 · 벼슬
    ========================================================= */
 function openOffice(tab) {
-  G.ofTab = tab || 'duty';
+  G.ib16 = false; G.ofTab = tab || 'duty';
   G.calc16 = null; G.case16 = null; G.pol16 = null; G.sj16 = null; G.ofView = null;
   openPanel('office', '관아', renderOffice);
 }
@@ -7541,6 +7544,7 @@ function evArrow() {
   const e = G.ev16; let tx = null, tz = null;
   if (e?.k === 'thief') { const c = G.creatures.find(c => c.kind === 'thief16'); if (c) { tx = c.x; tz = c.z; } }
   else if (e?.k === 'call') { tx = THRONE_AT.x; tz = THRONE_AT.z; }
+  else if (!e && G.ib16 && myRk() >= 0) { if (Math.hypot(ME.x - IBANG_AT.x, ME.z - IBANG_AT.z) < 5) G.ib16 = false; else { tx = IBANG_AT.x; tz = IBANG_AT.z; } }
   if (tx === null || G.modal || G.phase !== 'play') { if (el) el.style.display = 'none'; return; }
   if (!el) { el = h('div', { id: 'ev16a' }, h('div', { class: 'ar' }), h('div', { class: 'lb' }, '')); el.firstChild.innerHTML = '<svg width="30" height="36" viewBox="0 0 34 40"><path d="M11 2h12v18h9L17 38 2 20h9z" fill="#ffd23f" stroke="#3a2410" stroke-width="2.5" stroke-linejoin="round"/></svg>'; document.body.append(el); }
   if (!_EV3.project || !camera.updateMatrixWorld) return;
@@ -7557,7 +7561,7 @@ function evArrow() {
   }
   el.style.display = ''; el.style.left = px + 'px'; el.style.top = py + 'px';
   el.className = on ? 'on' : 'off'; el.firstChild.style.transform = `rotate(${rot}deg)`;
-  el.lastChild.textContent = e.k === 'thief' ? '좀도둑' : '왕의 자리';
+  el.lastChild.textContent = !e ? '이방' : e.k === 'thief' ? '좀도둑' : '왕의 자리';
 }
 function evTick16() {
   const P = G.P, rk = myRk(); if (!P || rk < 0) { if (G.ev16) G.ev16 = null; return; }
@@ -8499,6 +8503,7 @@ async function trAsk(k, nick) {
     return { a, b, an: a === G.key ? G.nick : nick, bn: b === G.key ? G.nick : nick, from: G.key, st: 'ask', t: now, c: now, v: 1 };
   });
   if (!r.committed) { const t = r.value; if (t && t.st === 'open') openTrade(id); else toast('이미 교환 중입니다', 'bad'); return; }
+  TR.draft = { it: {}, m: 0 };   // 지난 교환에 올렸던 것이 남지 않게
   toast(`${nick}님에게 교환을 신청했습니다`); sfx('tap'); openTrade(id);
 }
 async function trAccept(id) {
@@ -8511,24 +8516,29 @@ async function trCancel(id, why) {
 
 /* ---------- 확정: 내 물건을 맡김으로 ---------- */
 async function trConfirm(id) {
-  const t = TR.all[id], s = trSide(t, G.key); if (!t || !s || t.st !== 'open' || t['c' + s]) return;
+  const t = TR.all[id], s = trSide(t, G.key); if (!t || !s || t.st !== 'open' || t['c' + s] || TR.confirming) return;
+  if (G.P.trEsc && G.P.trEsc.id === id) trRefund();   // 확정이 풀렸는데 남아 있던 맡김은 먼저 돌려받음
   const P = G.P, d = TR.draft, items = Object.entries(d.it).filter(([k, n]) => n > 0);
   for (const [k, n] of items) if ((P.inv[k] || 0) < n || !tradable(k)) { toast('가방에 없는 물건이 있습니다', 'bad'); return; }
   const m = Math.max(0, Math.min(TR_MONEY_MAX, Math.floor(d.m || 0)));
   if (P.money < m) { toast('냥이 모자랍니다', 'bad'); return; }
-  if (!items.length && !m) { toast('줄 것을 하나 이상 올려 주세요', 'bad'); return; }
+  const oo = t['c' + trOther(s)] ? t['e' + trOther(s)] : t['o' + trOther(s)];
+  if (!items.length && !m && !Object.values(oo?.it || {}).some(n => n > 0) && !(oo?.m > 0)) { toast('주고받을 것을 하나 이상 올려 주세요', 'bad'); return; }
   // 먼저 가방에서 뺌(맡김) → 서버에 올림. 실패하면 되돌림
   for (const [k, n] of items) { P.inv[k] -= n; if (P.inv[k] <= 0) delete P.inv[k]; }
   P.money -= m; P.trEsc = { id, it: Object.fromEntries(items), m }; save(true);
   const ver = t.v;
-  const r = await DB.txn('trade/' + id, x => {
+  let r = { committed: false }; TR.confirming = id;   // 올리는 동안에는 정리(돌려받기)가 끼어들지 않게
+  try { r = await DB.txn('trade/' + id, x => {
     if (!x || x.st !== 'open' || x.v !== ver || x['c' + s]) return;
     x['e' + s] = { it: Object.fromEntries(items), m }; x['c' + s] = 1; x.v = (x.v || 0) + 1; x.t = DB.serverNow();
     if (x.ca && x.cb) x.st = 'exec';
     return x;
-  });
+  }); } catch (e) { console.warn('교환 확정', e); }
+  TR.confirming = null;
   if (!r.committed) { trRefund(); toast('상대가 바꿔서 다시 확인해 주세요', 'bad'); }
   else sfx('tap');
+  trReconcile();
 }
 // 내 맡김 돌려받기(취소·확정 풀기·실패)
 function trRefund() {
@@ -8577,7 +8587,7 @@ async function trReconcile() {
         continue;
       }
       // 취소됐거나 내 확정이 풀렸는데 맡김이 남아 있으면 돌려받음
-      if (P.trEsc && P.trEsc.id === id && (t.st === 'cancel' || (t.st === 'open' && !t['c' + s]))) { trRefund(); if (t.st === 'cancel') toast('교환이 취소되어 물건을 돌려받았습니다'); }
+      if (P.trEsc && P.trEsc.id === id && (t.st === 'cancel' || (t.st === 'open' && !t['c' + s] && TR.confirming !== id))) { trRefund(); if (t.st === 'cancel') toast('교환이 취소되어 물건을 돌려받았습니다'); }
       // 오래 묵은 교환은 취소
       if ((t.st === 'ask' && now - (t.t || 0) > TR_ASK_SEC * 1000) || (t.st === 'open' && old)) { trCancel(id, '시간 지남'); continue; }
       if (t.st === 'cancel' && !(P.trEsc && P.trEsc.id === id) && !t['e' + s] && !t['e' + o]) DB.remove('trade/' + id);
@@ -8608,7 +8618,7 @@ function trIncoming(id) {
 /* ---------- 교환 창 ---------- */
 function openTrade(id) {
   TR.cur = id;
-  const t = TR.all[id]; if (t && t.st === 'open') { const s = trSide(t, G.key), mine = t['o' + s]; if (mine && !t['c' + s]) TR.draft = { it: { ...(mine.it || {}) }, m: mine.m || 0 }; }
+  const t = TR.all[id]; if (t && t.st === 'open') { const s = trSide(t, G.key), mine = t['o' + s]; if (mine && !t['c' + s]) TR.draft = { it: { ...(mine.it || {}) }, m: mine.m || 0 }; else if (!mine) TR.draft = { it: {}, m: 0 }; }
   openPanel('trade', '물건 교환', renderTrade, { onClose: () => { const x = TR.all[id]; if (x && (x.st === 'ask' || x.st === 'open')) trCancel(id, '창 닫음'); } });
 }
 function trItemRow(k, n, extra) { return row(iconEl(k), nm(ITEMS[k]?.name || k), h('span', { class: 'ow' }, '×' + n), ...(extra || [])); }
@@ -8639,7 +8649,7 @@ function renderTrade(b) {
   b.append(h('div', { class: 'tr18' }, my, th));
   // 버튼
   b.append(h('div', { class: 'btns' },
-    mineC ? btn('확정 풀기', () => trUnconfirm(id), 'sm') : btn('확정', () => trConfirm(id), 'green', !offered.length && !mm),
+    mineC ? btn('확정 풀기', () => trUnconfirm(id), 'sm') : btn('확정', () => trConfirm(id), 'green', !offered.length && !mm && !tl.length && !(of?.m > 0)),
     btn('그만두기', () => { trCancel(id, '그만둠'); closePanel(); }, 'red')));
   // 내 가방(올리기)
   if (!mineC) {
@@ -10289,7 +10299,7 @@ setInterval(async () => {   // 시계 담당 한 사람이 10분 지난 채팅�
 }, 60000);
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1221140000';
+const BUILD_ID = '1222115716';
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
