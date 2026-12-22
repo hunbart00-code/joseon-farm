@@ -10199,7 +10199,7 @@ function renderCare41(b) {
   if (!s.gr) bars.append(pgBar41('성장', s.g, 100, '#7fbf4d'));
   bars.append(pgBar41('애정', s.love, 100, '#ff8a9a'), pgBar41('배부름', s.full, 100, '#d98a2b'), pgBar41('체력', s.hp, pgMax41(k, s), '#c84a3a'), pgBar41('경험', s.xp, s.lv * 100, '#3a8fd0'));
   b.append(top, bars);
-  b.append(h('div', { class: 'btns' }, btn(pcd > 0 ? `쓰다듬기 (${pcd}초)` : '쓰다듬기 ♥', () => pgPet41(k), pcd > 0 ? 'sm' : 'sm gold', pcd > 0)));
+  b.append(h('div', { class: 'btns' }, btn(pcd > 0 ? `쓰다듬기 (${pcd}초)` : '쓰다듬기 ♥', () => pgPet41(k), pcd > 0 ? 'sm' : 'sm gold', pcd > 0), trainBtn43(s)));
   const fs = sec('먹이'), foods = Object.entries(PETX[k].food).filter(([id]) => (P.inv[id] || 0) > 0);
   if (!foods.length) fs.append(h('div', { class: 'empty' }, '먹이가 없어요 · 목장'));
   foods.forEach(([id, v]) => fs.append(row(iconEl(id), nm(ITEMS[id].name), h('span', { class: 'pr' }, `배부름 +${v}`), h('span', { class: 'ow' }, '×' + P.inv[id]),
@@ -10306,7 +10306,7 @@ setInterval(async () => {   // 시계 담당 한 사람이 10분 지난 채팅�
 }, 60000);
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1222123607';
+const BUILD_ID = '1222125713';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -10438,8 +10438,33 @@ haggle18 = function (id, n) { haggle43([[id, n]], () => openMerchant()); };
 const hgBtn43 = (id, n, back, short) => btn(short ? '흥정' : hgLeft43() <= 0 ? '오늘 흥정 끝' : '흥정 +20%', () => haggle43([[id, n]], back), 'sm gold', n < 1 || hgLeft43() <= 0);
 const cropList43 = () => Object.keys(G.P.inv).filter(k => ITEMS[k]?.sell && !ITEMS[k].buyer && ITEMS[k].kind === 'crop' && G.P.inv[k] > 0).map(k => [k, G.P.inv[k]]);
 
+// ---------- 펫 훈련: 맞힐 때마다 경험 +25, 아기는 성장도 +2 (현실 하루 60문제까지) ----------
+const TRN_DAY = 60, TRN_XP = 25;
+function trn43() { const P = G.P, d = misDate(); if (!P.trn || P.trn.d !== d) P.trn = { d, n: 0 }; return P.trn; }
+const trnMax43 = s => s.lv >= 20 && !!s.gr;
+function trainPet43() {
+  const k = petOut(); if (!k) return; const s = pg41(k); if (trnMax43(s) || trn43().n >= TRN_DAY) return;
+  const lv0 = s.lv, gr0 = s.gr;
+  quiz18({
+    title: `${pgName41(k, s)} 훈련`, subj: 'mix', n: 0, key: 'pet',
+    chip: () => s.lv >= 20 ? 'Lv20' : `Lv${s.lv} · ${Math.floor(s.xp)}/${s.lv * 100}`,
+    each(ok) {
+      if (!ok) return null;
+      const t = trn43(), a = s.lv, out = []; t.n++;
+      if (s.lv < 20) { s.xp += TRN_XP; out.push(`경험 +${TRN_XP}`); pgLevel41(k, s); if (s.lv > a) out.push(`Lv${s.lv}!`); }
+      if (!s.gr) { s.g = Math.min(100, s.g + 2); out.push('성장 +2'); pgGrow41(k, s); if (s.gr) out.push('다 컸어요!'); }
+      if (t.n >= TRN_DAY || trnMax43(s)) { const st = G.q18; setTimeout(() => { if (G.q18 === st) endQ18(); }, 800); }
+      return out.join(' · ');
+    },
+    end(ok) { return { title: `${pgName41(k, s)} Lv${s.lv}`, sub: s.gr && !gr0 ? '다 컸어요!' : s.lv > lv0 ? `Lv${lv0} → Lv${s.lv}` : `경험 +${ok * TRN_XP}` }; },
+    back: () => petOut() ? pgCare41() : closePanel()
+  });
+}
+function trainBtn43(s) { if (trnMax43(s)) return null; const end = trn43().n >= TRN_DAY; return btn(end ? '오늘 훈련 끝' : '훈련', trainPet43, end ? 'sm' : 'sm green', end); }
+
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
-const NEWS43 = { id: '1222a', date: '12월 22일', l: [
+const NEWS43 = { id: '1222b', date: '12월 22일', l: [
+  ['pfood', '펫 훈련', '펫 돌보기에서 한 문제마다 경험 +25, 아기는 성장도'],
   ['byeo', '밭 앞당기기', '자라는 작물이나 공부에서 한 문제마다 밭 전체 +10초'],
   ['sword', '무기 강화', '대장간과 가방에서 +10까지, 깨지지 않음'],
   ['wolfpelt', '사냥물 손질', '짐승을 잡은 자리에서 한 문제, 고기나 가죽 하나 더'],
