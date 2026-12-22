@@ -615,8 +615,8 @@ const LAZY_KINDS = new Set(['rideDonkey', 'rideHorse', 'rideDonkeyY', 'rideHorse
 const LAZY_P = {};
 function lazySheet(k) {
   return LAZY_P[k] || (LAZY_P[k] = Promise.all([
-    loadSheet(ASSET_PATHS.sprites[k], SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k] = s; }),
-    SPRITES_D[k] ? loadSheet(SPRITES_D[k], SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k + '_d'] = s; }) : null]).catch(() => { }));
+    loadSheet(ASSET_PATHS.sprites[k], SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k] = fit54(k, s); }),
+    SPRITES_D[k] ? loadSheet(SPRITES_D[k], SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k + '_d'] = fit54(k + '_d', s); }) : null]).catch(() => { }));
 }
 const lazyFallback = k => /^p3/.test(k) ? { p3dog: 'dog', p3cat: 'petCat', p3rabbit: 'petRabbit', p3neoguri: 'petRaccoon', p3tigerc: 'tiger', p3haetae: 'petHaetae', p3gumiho: 'petGumiho' }[k] : k === 'cvsan' ? 'tiger' : /^yangban|Y|^gw/.test(k) ? 'yangban' : 'farmer';
 const SPRITES_D = {
@@ -979,6 +979,28 @@ function makeSheetTexture(img, keyedCanvas) {
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
 }
+// ---------- 캐릭터 그림판 다듬기(12/22): 걸을 때 몸이 좌우로 튀거나 크기가 달라지거나 반대로 뒤집히던 칸을 바로잡음 ----------
+// M [줄, 본줄] 본줄을 뒤집어 씀 · F [줄, 칸, 크기, 옆으로] 선 모습에 맞춤 · T [줄, 칸, 몸통 칸, 다리 칸, 높이…] 몸통은 두고 다리만 · S 줄마다 크기
+const FT54 = {"ajeon_d":{"M":[[0,1],[2,3]]},"ajumma_d":{"F":[[0,1,0.98,-0.025],[0,2,0.98,-0.025],[1,1,0.98,0.025],[1,2,0.98,0.025]]},"bandit":{"F":[[1,2,1.02,0],[3,1,0.98,0]]},"banditBoss":{"F":[[1,1,1.03,0],[1,2,1.02,0],[2,1,1.02,0],[2,2,1.03,0],[3,1,0.98,0],[3,2,0.98,0]]},"bear":{"F":[[0,1,1,0.035],[1,1,1.03,0],[1,2,1.03,0.02],[2,1,1.03,0],[2,2,1.04,-0.02]],"S":[0.97,1,1,0.9]},"blacksmith":{"T":[[1,2,1,0,0.76],[2,2,1,0,0.76]]},"blacksmith_d":{"M":[[0,1],[2,3]],"F":[[1,2,1.02,0]]},"boar":{"F":[[0,1,0.97,0],[0,2,0.97,0],[3,1,0.97,0],[3,2,0.97,0]],"S":[0.92,1,1,0.92]},"chicken":{"F":[[0,1,0.97,0],[0,2,0.97,0],[2,2,1.03,0],[3,1,0.98,0],[3,2,0.98,0]]},"cvbat":{"F":[[1,1,1,0.085],[2,1,1,-0.08]]},"cvfox":{"F":[[0,1,0.98,0],[0,2,0.98,0]]},"cvsan":{"F":[[0,1,0.92,0.05],[0,2,0.94,-0.1],[1,1,0.98,0],[1,2,0.98,0],[2,1,0.98,0],[2,2,0.97,0],[3,1,0.87,-0.05],[3,2,0.89,0]],"S":[0.94,1,1,1]},"deer":{"F":[[1,1,1.02,0]]},"dog":{"F":[[0,2,1,-0.025],[2,2,1.03,-0.02],[3,2,1,0.025]]},"dokkaebi":{"F":[[3,1,1,-0.045],[3,2,1,-0.05]],"T":[[1,2,1,0,0.76],[2,2,1,0,0.76]]},"donkey":{"F":[[2,1,1,-0.02],[2,2,1,-0.02],[3,1,0.97,0],[3,2,0.97,0]],"S":[0.98,1,1,0.96]},"duck":{"F":[[0,2,1.03,0],[3,1,0.97,0],[3,2,0.98,0]]},"farmer":{"F":[[0,2,0.98,0],[2,1,1.02,0]]},"farmerF":{"F":[[2,1,1,-0.02],[3,2,0.98,0]]},"farmer_d":{"F":[[0,1,1.02,0],[1,1,1.02,0]]},"fisher":{"F":[[1,2,1.02,0],[2,1,1.02,0],[2,2,1.02,0],[3,1,0.98,0],[3,2,0.98,0]]},"fisher_d":{"F":[[2,1,0.98,0],[2,2,0.98,0],[3,1,0.98,0],[3,2,0.98,0]]},"foreigner":{"F":[[1,2,1.02,0],[3,2,0.98,0]]},"foreigner_d":{"F":[[3,2,0.98,0]],"T":[[1,2,1,0,0.88],[2,2,1,0,0.88]]},"goat":{"F":[[3,2,0.98,0]]},"halbae":{"F":[[0,1,0.98,0],[2,1,0.98,0]]},"halbae_d":{"F":[[2,1,0.98,0]]},"herbalist":{"F":[[2,2,1.02,0]]},"herbalist_d":{"F":[[0,1,1.02,0],[1,2,1.02,0]]},"horse":{"S":[1,1,1,0.9]},"jumo_d":{"F":[[2,2,0.98,0],[3,2,0.98,0]]},"maid":{"F":[[3,2,0.98,0]]},"maid_d":{"M":[[2,3]],"F":[[1,1,1.02,0],[1,2,1.03,0],[3,1,1.02,0],[3,2,1.02,0]]},"miner_d":{"F":[[2,1,1.02,0]]},"ox":{"F":[[0,1,0.98,0],[1,2,1.02,0],[2,2,1.02,0],[3,1,0.98,0],[3,2,0.97,0]],"S":[0.95,1,1,0.88]},"ox_d":{"F":[[1,1,1,-0.02],[1,2,1,-0.02],[2,1,1.04,0.05],[2,2,1.04,0.045],[3,1,1.04,-0.05],[3,2,1.04,-0.045]],"S":[1,1,0.94,0.94]},"p3cat":{"F":[[0,1,0.98,0],[0,2,0.98,0],[1,1,1,0.025],[1,2,1,0.025],[2,1,1,-0.02],[2,2,1,-0.025],[3,1,1,0.085],[3,2,1,0.08]]},"p3dog":{"F":[[0,1,0.94,0.045],[0,2,0.91,0.04],[1,1,0.95,0],[1,2,1,0.035],[2,1,0.93,-0.025],[2,2,1,-0.035],[3,1,0.95,-0.035],[3,2,0.89,-0.045]],"S":[0.88,1,1,0.9]},"p3gumiho":{"S":[0.94,1,1,1]},"p3haetae":{"F":[[0,2,1,0.02],[3,1,1,-0.045]]},"p3rabbit":{"F":[[1,1,1.02,0.06],[1,2,1.02,0.06],[2,1,1,-0.06],[2,2,1,-0.06]],"T":[[1,2,1,0,0.8,0.43,0.72,0.28,0.72],[2,2,1,0,0.8,0.28,0.57,0.28,0.72]]},"p3tigerc":{"F":[[0,1,0.93,0.02],[0,2,0.93,0.025],[1,1,0.95,0],[1,2,0.95,0],[2,1,0.94,0],[2,2,0.95,0],[3,2,0.94,-0.045]],"S":[0.88,1,1,0.9]},"peddler_d":{"F":[[2,2,0.98,0],[3,2,0.98,0]]},"petCat":{"F":[[0,1,1.05,0],[0,2,1.02,0],[1,2,1,0.025],[2,1,1,-0.025],[2,2,1,-0.03],[3,1,1,-0.02],[3,2,0.98,0]]},"petGumiho":{"F":[[0,1,0.98,0],[0,2,0.98,0]]},"petHaetae":{"F":[[0,1,0.98,0],[0,2,0.98,0]]},"petRabbit":{"F":[[0,1,1.05,0],[0,2,1.03,-0.03],[1,1,1.06,0.02],[1,2,1.02,0],[2,1,1.07,-0.02],[2,2,1.03,0],[3,1,1,-0.045],[3,2,1,0.05]]},"petRaccoon":{"F":[[0,1,1.02,0],[0,2,1.02,-0.025],[1,2,1.02,0],[2,1,1.02,0],[2,2,1.04,0]]},"petTiger":{"F":[[0,1,1.02,0],[0,2,1.03,-0.02],[1,1,1,0.02],[1,2,1.02,0.02],[2,2,1.02,-0.02],[3,1,1,-0.035],[3,2,1,0.035]]},"pheasant":{"F":[[0,1,0.97,-0.025],[0,2,0.97,-0.09],[1,1,1.02,0],[2,1,1.02,0]],"T":[[0,2,1,2,0.86]],"S":[0.95,1,1,0.93]},"pig":{"F":[[0,2,0.98,0],[3,1,0.96,0],[3,2,0.96,0]],"S":[0.9,1,1,0.9]},"rideDonkey":{"F":[[3,1,0.98,0],[3,2,0.98,0]]},"rideDonkeyF":{"F":[[3,2,0.98,0]]},"rideDonkeyF_d":{"F":[[2,1,1,0.035],[2,2,1.02,0.035],[3,1,1,-0.03],[3,2,1.02,-0.035]]},"rideDonkeyY":{"F":[[3,1,0.98,0],[3,2,0.98,0]]},"rideDonkeyYF":{"F":[[2,2,1,-0.02],[3,1,0.98,0],[3,2,0.98,0]]},"rideDonkeyYF_d":{"F":[[2,1,1,0.035],[2,2,1,0.04],[3,1,1.02,-0.03],[3,2,1,-0.04]]},"rideDonkeyY_d":{"F":[[2,1,1.02,0.03],[2,2,1,0.035],[3,1,1,-0.035],[3,2,1,-0.04]]},"rideDonkey_d":{"F":[[2,1,1.03,0.03],[2,2,1,0.025],[3,1,1.02,-0.03],[3,2,1,-0.02]]},"rideHorseF_d":{"F":[[2,1,1.02,0],[2,2,1.03,0.03],[3,2,1.03,-0.025]]},"rideHorseYF":{"F":[[3,2,1,0.02]]},"rideHorseYF_d":{"M":[[2,3]],"F":[[3,1,1,-0.025],[3,2,1.02,-0.035]]},"rideHorseY_d":{"F":[[1,1,1,-0.02],[2,2,1.02,0],[3,1,1.03,-0.02],[3,2,1.03,0]]},"rideHorse_d":{"F":[[2,1,1.02,0.02],[2,2,1,0.025],[3,1,1.02,0],[3,2,1,-0.035]]},"seonbi":{"F":[[3,1,0.98,0]]},"servant":{"F":[[1,2,1.02,0],[2,1,1.02,0]]},"servant_d":{"F":[[0,2,1.02,0],[3,1,1.02,0],[3,2,1.02,0]]},"thief16":{"F":[[1,2,1.02,0],[3,1,0.98,0]]},"tiger":{"F":[[0,2,1,-0.06],[3,1,0.98,0],[3,2,0.98,0]],"T":[[0,2,1,2,0.86]]},"tiger_d":{"F":[[0,1,1,0.02],[0,2,1.03,0],[2,2,1,0.02],[3,1,1.03,-0.04],[3,2,1,-0.045]]},"waegu":{"F":[[1,1,1.02,0],[1,2,1.02,0],[2,1,1.02,0],[3,1,0.98,0],[3,2,0.98,0]]},"whiteTiger":{"F":[[0,1,1.04,0],[0,2,1.03,-0.09],[1,1,1.03,0],[1,2,1.03,0],[2,1,1.02,0],[2,2,1.03,0],[3,1,1,0.05],[3,2,1,-0.08]],"S":[0.93,1,1,0.88]},"whiteTiger_d":{"F":[[1,1,1.03,0],[1,2,1.03,0],[2,1,1.05,0],[2,2,1.06,0],[3,1,1.05,0],[3,2,1.05,-0.02]],"S":[1,1,0.92,0.92]},"wolf":{"F":[[0,1,1,0.035],[0,2,1,-0.03],[1,1,1,0.04],[1,2,1,0.02],[2,1,1,-0.04],[2,2,1,-0.025],[3,1,1,-0.02]]},"yangban":{"T":[[1,2,1,0,0.855],[2,2,1,0,0.855]]},"yangbanF":{"F":[[2,1,1,-0.02],[3,1,1,-0.03],[3,2,0.98,-0.02]],"T":[[1,2,1,2,0.87],[2,2,1,2,0.87]]},"yangbanF_d":{"F":[[3,1,1,-0.045],[3,2,0.98,-0.045]],"T":[[0,2,1,2,0.87],[1,2,1,2,0.87],[3,2,1,0,0.87]]},"yangban_d":{"M":[[2,3]],"F":[[0,2,1.02,0],[1,2,1.02,0],[3,1,1.03,0]],"T":[[0,2,1,0,0.86],[1,2,1,0,0.86]]}};
+// 걷는 순서(줄: 앞·오른·왼·뒤 / 대각선: 앞오·앞왼·뒤오·뒤왼): '-' 1·0·2·0, 'b' 1·2, 'c' 2·0, 'd' 0·2, 'a' 1·0, '0' 멈춘 그림
+const WK54 = { yangban: 'bbb-', yangban_d: 'bb--', yangbanF: '-bbb', yangbanF_d: 'bb-b', blacksmith: '-bb-', dokkaebi: '-bbb', jumo_d: '-bbb', servant_d: '-c--', halbae_d: 'bb--', foreigner_d: '-bbd', p3rabbit: '-bb-', p3cat: '---b', p3dog: 'bbbb', p3tigerc: 'bbbd', p3neoguri: '0000', p3gumiho: 'b---', whiteTiger: 'b---', whiteTiger_d: 'bb--', cvsan: 'bbbb', cvbat: '-aa-' };
+const CY54 = { '-': [1, 0, 2, 0], b: [1, 2], c: [2, 0], d: [0, 2], a: [1, 0], 0: [0] };
+function fit54(k, sh) {
+  const o = FT54[k]; if (!o || !sh || !sh.keyed || sh.fit || sh.cols !== 3 || sh.rows !== 4) return sh; sh.fit = 1;
+  try {
+    const cv = sh.src, cw = cv.width / 3, ch = cv.height / 4, W = Math.round(cw), H = Math.round(ch), R = Math.round, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+    const get = (r, c) => { const n = mk(); n.getContext('2d').drawImage(cv, R(c * cw), R(r * ch), W, H, 0, 0, W, H); return n; }, C = {}, at = (r, c) => C[r + '_' + c] || (C[r + '_' + c] = get(r, c));
+    const F = (o.F || []).map(f => f.slice());
+    for (const [r, b] of o.M || []) for (let c = 0; c < 3; c++) { const n = mk(), g = n.getContext('2d'); g.translate(W, 0); g.scale(-1, 1); g.drawImage(get(b, c), 0, 0); C[r + '_' + c] = n; const f = F.find(f => f[0] === b && f[1] === c); if (f) F.push([r, c, f[2], -f[3]]); }
+    const xf = (x, s, dx) => { const n = mk(), g = n.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(x, W / 2 * (1 - s) + dx * W, 0.955 * H * (1 - s), W * s, H * s); return n; };
+    for (const [r, c, s, dx] of F) C[r + '_' + c] = xf(at(r, c), s, dx);
+    for (const [r, c, a, b, cut, x0 = 0, x1 = 1, c0 = 0, c1 = 1] of o.T || []) { const n = mk(), g = n.getContext('2d'), y = R(cut * H), e = R(0.02 * H), u = mk(), q = u.getContext('2d'); q.drawImage(at(r, a), 0, 0); q.clearRect(R(c0 * W), y, R(c1 * W) - R(c0 * W), H - y); g.drawImage(at(r, b), R(x0 * W), y - e, R(x1 * W) - R(x0 * W), H - y + e, R(x0 * W), y - e, R(x1 * W) - R(x0 * W), H - y + e); g.drawImage(u, 0, 0); C[r + '_' + c] = n; }
+    (o.S || []).forEach((s, r) => { if (s !== 1) for (let c = 0; c < 3; c++) C[r + '_' + c] = xf(at(r, c), s, 0); });
+    const g = cv.getContext('2d'); for (const [k2, n] of Object.entries(C)) { const [r, c] = k2.split('_').map(Number); g.clearRect(R(c * cw), R(r * ch), W, H); g.drawImage(n, R(c * cw), R(r * ch)); }
+    sh.base.needsUpdate = true;
+  } catch (e) { console.warn('그림판 다듬기', k, e); }
+  return sh;
+}
 async function loadSheet(src, grid) {
   const img = await loadImg(src); if (!img) return null;
   const { canvas, keyed } = chromaKeyCanvas(img);
@@ -1034,9 +1056,9 @@ async function loadAllAssets() {
       ASSETS.tex[k] = t;
     }));
   }
-  for (const k of CHAR_KINDS) if (!LAZY_KINDS.has(k)) jobs.push(loadSheet(ASSET_PATHS.sprites[k], SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k] = s; }));
+  for (const k of CHAR_KINDS) if (!LAZY_KINDS.has(k)) jobs.push(loadSheet(ASSET_PATHS.sprites[k], SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k] = fit54(k, s); }));
   // 대각선 걷기 그림(행: 앞왼·앞오른·뒤왼·뒤오른) — 파일 이름은 원래 그림 이름 뒤에 _d
-  for (const [k, p] of Object.entries(SPRITES_D)) if (!LAZY_KINDS.has(k)) jobs.push(loadSheet(p, SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k + '_d'] = s; }));
+  for (const [k, p] of Object.entries(SPRITES_D)) if (!LAZY_KINDS.has(k)) jobs.push(loadSheet(p, SHEET_GRID.character).then(s => { if (s) ASSETS.sheets[k + '_d'] = fit54(k + '_d', s); }));
   jobs.push(loadSheet(ASSET_PATHS.sprites.crops, SHEET_GRID.crops).then(s => {
     if (!s) return;
     // 그림이 비어 있는 줄(작물)은 기본 도형으로 그림
@@ -1298,37 +1320,38 @@ class Avatar {
   setPos(x, z) { this.g.position.set(x, 0, z); }
   update(dt, camYaw) {
     this.t += dt;
-    // 실제로 움직인 빠르기에 맞춰 발걸음 속도를 정함(느리게 걷는 마을 사람이 종종걸음 치지 않게)
+    // 실제로 움직인 빠르기에 맞춰 발걸음 속도를 정함(느리게 걷는 마을 사람이 종종걸음 치지 않게, 큰 짐승은 묵직하게)
     const gx = this.g.position.x, gz = this.g.position.z;
     if (this._lx !== undefined && dt > 0) { const v = Math.min(20, Math.hypot(gx - this._lx, gz - this._lz) / dt); this._v = this._v == null ? v : this._v + (v - this._v) * Math.min(1, dt * 6); }
     this._lx = gx; this._lz = gz;
-    if (this.moving) this.ph = (this.ph || 0) + dt * clamp(1.3 * (this._v || 3) + 0.5, 3.2, 8); else this.ph = 0;
-    const sw = this.moving ? Math.sin(this.ph * Math.PI / 2) : 0;
+    // 발은 정말로 움직일 때만 떼고, 잠깐 멈칫했다고 붙였다 떼지 않음
+    if (this.moving && (this._v == null || this._v > 0.25)) { this._mt = 0.18; this._mvs = true; } else if (this._mvs && (this._mt -= dt) <= 0) this._mvs = false;
+    const mv = !!this._mvs, S0 = this.sprite ? this.sprite.userData.s * this.g.scale.x : 2.4, fly = /^cvbat/.test(this.kind || '');
+    if (mv || fly) this.ph = (this.ph || 0) + dt * (fly ? 9 : clamp((1.3 * (this._v || 3) + 0.5) * Math.sqrt(2.4 / Math.max(1.2, S0)), 2.4, 8.5)); else this.ph = 0;
+    const sw = mv ? Math.sin(this.ph * Math.PI / 2) : 0;
     if (this.sprite) {
+      // 돌아설 때는 옆모습을 거쳐 부드럽게 돎(앞뒤가 툭 뒤집히지 않게)
+      if (this.vh == null) this.vh = this.heading; { const d = angDiff(this.heading, this.vh), m = dt * 17; this.vh += Math.abs(d) <= m ? d : Math.sign(d) * m; }
       // 8방향: 0 뒤 · ±2 옆 · ±4 앞, ±1 뒤쪽 대각선 · ±3 앞쪽 대각선
-      const rel = angDiff(this.heading, camYaw + Math.PI); let k8 = Math.round(rel / (Math.PI / 4));
-      if (this.dir8 !== null && Math.abs(angDiff(rel, this.dir8 * Math.PI / 4)) < Math.PI / 4 * 0.62) k8 = this.dir8;   // 경계에서 깜빡이지 않게
+      const rel = angDiff(this.vh + (this.sp54 || 0), camYaw + Math.PI); let k8 = Math.round(rel / (Math.PI / 4));
+      if (this.dir8 !== null && Math.abs(angDiff(rel, this.dir8 * Math.PI / 4)) < Math.PI / 4 * 0.68) k8 = this.dir8;   // 경계에서 깜빡이지 않게
       if (k8 === -4) k8 = 4;
-      if (this.dir8 !== null && this.dir8 !== k8) this._sq = 1;   // 방향이 바뀌는 순간 살짝 눌렸다 펴짐(그림이 툭 바뀌는 느낌을 줄임)
       this.dir8 = k8;
       if (k8 !== 0 && k8 !== 4) this._side = k8 > 0 ? 1 : -1;
-      const col = this.moving && !this.rideY ? [1, 0, 2, 0][Math.floor(this.ph) % 4] : 0;
       let sheet = this.sheet, row;
-      // 탄 모습: 정면·뒷모습은 말이 홀쭉하게 보여 대각선과 크기가 확 달라 보이므로, 늘 대각선 그림을 씀(마지막으로 향한 쪽)
-      const ride = false;   // 12/20: 탄 모습도 정면·뒷모습 그림을 씀(앞·뒤·옆·대각선 8방향)
-      if (ride && (k8 === 4 || k8 === 0)) { sheet = this.sheetD; row = k8 === 4 ? (this._side > 0 ? 0 : 1) : (this._side > 0 ? 2 : 3); }
       // 뒤쪽 대각선(±1)은 대각선 뒷모습, 앞쪽 대각선(±3)은 45도 그림이 있는 캐릭터만 대각선, 나머지는 옆모습
-      else if (k8 % 2 && this.sheetD && (k8 === 1 || k8 === -1 || D3_OK.has(this.kind.split('@')[0]))) { sheet = this.sheetD; row = k8 === 3 ? 0 : k8 === -3 ? 1 : k8 === 1 ? 2 : 3; }
+      const kb = this.kind.split('@')[0], diag = k8 % 2 && this.sheetD && (k8 === 1 || k8 === -1 || D3_OK.has(kb));
+      if (diag) { sheet = this.sheetD; row = k8 === 3 ? 0 : k8 === -3 ? 1 : k8 === 1 ? 2 : 3; }
       else row = k8 === 0 ? 3 : k8 === 4 ? 0 : k8 > 0 ? 1 : 2;
+      const cy = CY54[(WK54[diag ? kb + '_d' : kb] || '----')[row]] || CY54['-'], col = this.fr54 != null ? this.fr54 : (mv || fly) && !this.rideY ? cy[Math.floor(this.ph) % cy.length] : 0;
       const tex = sheetFrame(sheet, col, row);
       if (this.sprite.material.map !== tex) this.sprite.material.map = tex;
       const s = this.sprite.userData.s, k = 1 / Math.cos(typeof CAM_PITCH === 'number' ? CAM_PITCH : 0.75);
-      const sq = this._sq > 0 ? (this._sq = Math.max(0, this._sq - dt * 7)) : 0;
       // 나무·집·소품 그림판과 같은 각도로 눕혀 세움 — 서로 엇갈려 몸 일부가 잘려 보이는 일을 없앰(키는 카메라 기울기에 맞춰 보정)
       const tilt = typeof CARD_TILT === 'number' ? CARD_TILT : 0, kt = 1 / Math.cos((typeof CAM_PITCH === 'number' ? CAM_PITCH : 0.75) - tilt);
-      this.sprite.rotation.order = 'YXZ'; this.sprite.rotation.set(-tilt, camYaw, 0); this.sprite.scale.set(s * (1 - 0.14 * sq), s * kt * (1 + 0.04 * sq), 1);
+      this.sprite.rotation.order = 'YXZ'; this.sprite.rotation.set(-tilt, camYaw, 0); this.sprite.scale.set(s, s * kt, 1);
       if (this.label && !/tiger|Tiger|ox/.test(this.kind)) this.label.position.y = Math.max(3.1, (0.98 - (LABEL_TOPF[this.kind] ?? 0.075)) * s * k + 0.24);   // (k: 세운 높이 기준 — 눕힌 뒤에도 머리 위치는 거의 같음)   // 이름표가 머리(상투·바구니)에 걸리지 않게
-      this.sprite.position.y = (this.rideY || 0) + (this.moving ? (1 - Math.abs(sw)) * 0.05 : 0);   // 두 발이 모일 때(서 있는 칸) 살짝 올라감 · 탈것 위에서는 높이 올림
+      this.sprite.position.y = (this.rideY || 0) + (mv ? (1 - Math.abs(sw)) * 0.05 * Math.min(1.5, s / 2.4) : 0) + (kb === 'p3neoguri' ? 0.14 + Math.sin(this.t * 2.1) * 0.07 : 0);   // 두 발이 모일 때(서 있는 칸) 살짝 올라감 · 탈것 위에서는 높이 올림 · 도사 너구리는 구름을 타고 떠 있음
     } else {
       this.body.rotation.y = this.heading;
       this.body.rotation.z = sw * 0.08;
@@ -2704,7 +2727,7 @@ function updatePlayer(dt) {
     for (let k = 0; k < steps; k++) { const p = resolveMove(ME.x, ME.z, ME.x + vx * dist / steps, ME.z + vz * dist / steps, 0.45); ME.x = p.x; ME.z = p.z; }
     const want = Math.atan2(vx, vz); ME.heading += angDiff(want, ME.heading) * Math.min(1, dt * 14);
   }
-  ME.avatar.setPos(ME.x, ME.z); ME.avatar.heading = ME.heading; ME.avatar.moving = ME.moving;
+  calm54(GL54, dt, 13); ME.avatar.setPos(ME.x + GL54.x, ME.z + GL54.z); ME.avatar.heading = ME.heading; ME.avatar.moving = ME.moving;
   ME.avatar.update(dt, CAM.yaw);
 }
 // 카메라와 나 사이를 건물·담이 가리는지(나무·사람·소품은 따지지 않음 — 화면이 덜 흔들리게)
@@ -2726,7 +2749,7 @@ function updateCamera(dt) {
   CAM.yaw = CAM_HEADING; CAM.yawT = CAM_HEADING; CAM._yw = CAM_HEADING;
   CAM.zoom += (CAM.zoomT - CAM.zoom) * Math.min(1, dt * 6);
   const d = lerp(CAM_D0, CAM_D1, CAM.zoom); CAM_PITCH = (30 + 30 * CAM.zoom) * Math.PI / 180;
-  const p = CAM_PITCH, tx = ME.x, tz = ME.z, ty = 1.0;
+  const p = CAM_PITCH, tx = ME.x + GL54.x, tz = ME.z + GL54.z, ty = 1.0;
   camera.position.set(tx + Math.sin(CAM.yaw) * Math.cos(p) * d, ty + Math.sin(p) * d, tz + Math.cos(CAM.yaw) * Math.cos(p) * d);
   camera.lookAt(tx, ty, tz);
 }
@@ -3445,7 +3468,6 @@ function updateDigs(dt, t) {
     if (!d.on) { if (G.T >= d.until && G.P && digLeft() > DIGS.filter(e => e.on).length) placeDig(d); continue; }
     if (G.P && digLeft() < DIGS.filter(e => e.on).length) { d.on = false; d.g.visible = false; d.until = G.T + 60; continue; }
     if (!d.gem.isSprite) d.gem.rotation.y += dt * 2.2; d.gem.position.y = (d.gem.isSprite ? 1.9 : 0.9) + Math.sin(t * 3 + d.i) * 0.12;
-    const s = 1 + Math.sin(t * 6 + d.i) * 0.25; d.gem.scale.set(s, s, s);
   }
 }
 
@@ -10048,9 +10070,9 @@ updateDog = function (dt) {
   let tx, tz, sp, near = 0.5;
   if (t) {
     const d = Math.hypot(t.x - DOG.x, t.z - DOG.z);
-    tx = t.x; tz = t.z; near = 1.2; sp = Math.max(5.5, playerSpeed() * 1.05);
-    if (d < 1.6) {
-      DOG.av.heading = Math.atan2(t.x - DOG.x, t.z - DOG.z);
+    tx = t.x; tz = t.z; near = DOG.av.moving ? 1.2 : 1.75; sp = Math.max(5.5, playerSpeed() * 1.05);
+    if (d < 1.9) {
+      hd54(DOG.av, Math.atan2(t.x - DOG.x, t.z - DOG.z), d);
       DOG.atkT -= dt;
       if (DOG.atkT <= 0) {
         DOG.atkT = s.gr ? 0.85 : 1.1; if (!DOG.a51) petAtk51(k, s, t);
@@ -10066,15 +10088,15 @@ updateDog = function (dt) {
   }
   const dx = tx - DOG.x, dz = tz - DOG.z, l = Math.hypot(dx, dz);
   if (l > 14 && !t) { DOG.x = tx; DOG.z = tz; }
-  else if (l > near) { const v = Math.min(l, sp * dt * (l > 3 ? 1.3 : 1)); DOG.x += dx / l * v; DOG.z += dz / l * v; if (!t || l > 1.6) DOG.av.heading = Math.atan2(dx, dz); DOG.av.moving = true; }
+  else if (l > near) { const v = Math.min(l, sp * dt * (l > 3 ? 1.3 : 1)); DOG.x += dx / l * v; DOG.z += dz / l * v; if (!t || l > 1.6) hd54(DOG.av, Math.atan2(dx, dz), t ? l : 9); DOG.av.moving = true; }
   else { DOG.av.moving = false; if (!t && DOG.front) DOG.av.heading = Math.atan2(ME.x - DOG.x, ME.z - DOG.z); }
   DOG.av.g.visible = ME.avatar?.g.visible !== false;
   // 동작: 물기(앞으로 확 달려들었다 돌아옴) · 맞음(빨갛게 번쩍이며 떨림)
   let ox = 0, oz = 0, st = 0;
   { const q = petPose51(dt); if (q) { ox += q.x; oz += q.z; } }
-  if (DOG.hurtT > 0) { DOG.hurtT -= dt; const sh = Math.sin(performance.now() / 22) * 0.14 * Math.max(0, DOG.hurtT) / 0.35; ox += sh * Math.cos(CAM.yaw); oz -= sh * Math.sin(CAM.yaw); }
+  if (DOG.hurtT > 0) { DOG.hurtT -= dt; const sh = Math.sin(performance.now() / 34) * 0.05 * Math.max(0, DOG.hurtT) / 0.35; ox += sh * Math.cos(CAM.yaw); oz -= sh * Math.sin(CAM.yaw); }
   DOG.av.g.scale.setScalar(pgScale41(k, s) * (1 + 0.14 * st));
-  DOG.av.setPos(DOG.x + ox, DOG.z + oz); DOG.av.update(dt, CAM.yaw);
+  calm54(GD54, dt, 13); DOG.av.setPos(DOG.x + ox + GD54.x, DOG.z + oz + GD54.z); DOG.av.update(dt, CAM.yaw);
   const m = DOG.av.sprite?.material; if (m) { if (DOG.hurtT > 0) m.color.setRGB(1, 0.42, 0.42); else if (DOG._red) m.color.copy(UNLIT_TINT); DOG._red = DOG.hurtT > 0; }
 };
 function pgEngage41(c) {
@@ -10097,7 +10119,7 @@ function pgHurt41(c) {
   if (!DOG) return; const k = DOG.k, s = G.P?.pg?.[k]; if (!s || s.ko) return;
   const def = CRE[c.kind] || {}, dm = Math.max(1, Math.round((def.dmg || 5) * 0.6 * (0.85 + Math.random() * 0.3)));
   s.hp = Math.max(0, s.hp - dm); num51('-' + dm, DOG.x, DOG.z, 'h', 1.9);
-  const dx = DOG.x - c.x, dz = DOG.z - c.z, l = Math.hypot(dx, dz) || 1; DOG.x += dx / l * 1.2; DOG.z += dz / l * 1.2; DOG.av._sq = 1; DOG.hurtT = 0.35;
+  const dx = DOG.x - c.x, dz = DOG.z - c.z, l = Math.hypot(dx, dz) || 1; DOG.x += dx / l * 1.2; DOG.z += dz / l * 1.2; DOG.hurtT = 0.35;
   if (s.hp <= 0) pgKO41(k, s); else save();
 }
 // 시간이 지나면: 배고파지고, 잘 먹고 사랑받으면 자람 · 다친 몸은 천천히 회복
@@ -11078,7 +11100,7 @@ function cvFlick() {
   for (const q of CV3[G.cv.f].fl) {
     if (q.k === 2) q.m.material.map.offset.set(Math.sin(t * 0.21) * 0.06, t * 0.018 % 1);
     else if (q.k) { const u = (t * 0.35 + q.m.position.x) % 1; q.m.scale.setScalar(1 + u * 1.1); q.m.material.opacity = 0.6 * (1 - u); }
-    else { const u = Math.floor(t * 9 + q.s) % 4; q.m.material.map.offset.set(u / 4, 0.75); q.m.rotation.set(-CARD_TILT, CAM.yaw, Math.sin(t * 5 + q.s) * 0.05); q.m.scale.set(2.1, 2.5 * (1 + Math.sin(t * 13 + q.s) * 0.06), 1); }
+    else { const u = Math.floor(t * 9 + q.s) % 4; q.m.material.map.offset.set(u / 4, 0.75); q.m.rotation.set(-CARD_TILT, CAM.yaw, Math.sin(t * 5 + q.s) * 0.05); q.m.scale.set(2.1, 2.5 * (1 + Math.sin(t * 7 + q.s) * 0.02), 1); }
   }
 }
 function cvFade(fn) {
@@ -11131,7 +11153,7 @@ const coop48 = () => cvMate() ? 1.3 : 1;
   G._cvS = { x: ox, z: oz, f: c.cv }; const mx0 = ME.x, mz0 = ME.z; if (far && !(c.angry > 0)) { ME.x = 9e3; ME.z = 9e3; }
   try { ai(c, dt); } finally { G._cvS = null; if (far && ME.x === 9e3) { ME.x = mx0; ME.z = mz0; } if (!(G.dead && !dead0)) { ME.x += ox; ME.z += oz; } c.x += ox; c.z += oz; if (DOG) { DOG.x += ox; DOG.z += oz; } }
   { const q = cvFit(L, c.x - C.x, c.z - C.z, 0.6); c.x = C.x + q.x; c.z = C.z + q.z; }
-  c.av.setPos(c.x, c.z); if (/^cvbat/.test(c.kind) && c.av.body) c.av.body.position.y = 0.55 + Math.sin(performance.now() / 190 + c.max * 9 + c.t) * 0.12;   // 날아다님
+  c.av.setPos(c.x, c.z); if (/^cvbat/.test(c.kind) && c.av.body) c.av.body.position.y = 0.55 + Math.sin(performance.now() / 190 + c.max * 9) * 0.12;   // 날아다님
 }; }
 { const uc = updateCreatures; updateCreatures = function (dt) {
   const mine = G.creatures.filter(c => c.cv); if (!mine.length) return uc(dt);
@@ -11290,7 +11312,7 @@ Object.assign(ASSET_PATHS.audio.sfx, { swing: 'data:audio/mpeg;base64,SUQzBAAAAA
 var HS51 = 0, SH51 = 0, AT51 = null;   // 멈칫(초) · 흔들림 세기 · 휘두르는 중인 공격
 const CALM51 = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 function hs51(dt) { if (HS51 > 0) { HS51 -= dt; return dt * 0.05; } return dt; }
-const stop51 = s => { HS51 = Math.max(HS51, s); }, shake51 = a => { if (!CALM51) SH51 = Math.min(0.55, Math.max(SH51, a)); };
+const stop51 = s => { HS51 = Math.max(HS51, s > 0.05 ? s * 0.55 : 0); }, shake51 = a => { if (!CALM51 && a > 0.1) SH51 = Math.min(0.26, Math.max(SH51, a * 0.55)); };
 const rx51 = (hx, hz) => hx * Math.cos(CAM.yaw) - hz * Math.sin(CAM.yaw), ry51 = (hx, hz) => -(hx * Math.sin(CAM.yaw) + hz * Math.cos(CAM.yaw)) * Math.sin(CAM_PITCH);   // 화면에서 오른쪽·위쪽 성분
 // ---------- 소리: 조금씩 높낮이를 바꿔 같은 소리가 겹쳐도 기계 같지 않게 ----------
 const SAT51 = {};
@@ -11328,9 +11350,9 @@ function tick51() {   // 멈칫하는 동안에도 이펙트·흔들림·숫자�
   for (let i = NUM51.length - 1; i >= 0; i--) {
     const n = NUM51[i]; n.t += dt; if (n.t > n.d) { scene.remove(n.s); n.s.material.dispose(); NUM51.splice(i, 1); continue; }
     n.vy -= 9 * dt; n.s.position.x += n.vx * dt; n.s.position.z += n.vz * dt; n.s.position.y += Math.max(-0.4, n.vy) * dt;
-    const p = n.t < 0.07 ? 0.5 + n.t / 0.07 * 1.0 : n.t < 0.17 ? 1.5 - (n.t - 0.07) / 0.1 * 0.5 : 1; n.s.scale.set(n.w * p, n.w * p * 0.4, 1); n.s.material.opacity = n.t > n.d * 0.65 ? (n.d - n.t) / (n.d * 0.35) : 1;
+    const p = n.t < 0.08 ? 0.75 + n.t / 0.08 * 0.35 : n.t < 0.2 ? 1.1 - (n.t - 0.08) / 0.12 * 0.1 : 1; n.s.scale.set(n.w * p, n.w * p * 0.4, 1); n.s.material.opacity = n.t > n.d * 0.65 ? (n.d - n.t) / (n.d * 0.35) : 1;
   }
-  if (SH51 > 0.004) { const a = SH51, q = now / 1000; SH51 *= Math.exp(-dt * 13); const u = Math.sin(q * 91) * a, v = Math.cos(q * 77 + 1) * a; camera.position.x += u * Math.cos(CAM.yaw); camera.position.z -= u * Math.sin(CAM.yaw); camera.position.y += v * 0.8; }
+  if (SH51 > 0.004) { const a = SH51, q = now / 1000; SH51 *= Math.exp(-dt * 13); const u = Math.sin(q * 43) * a, v = Math.cos(q * 37 + 1) * a; camera.position.x += u * Math.cos(CAM.yaw); camera.position.z -= u * Math.sin(CAM.yaw); camera.position.y += v * 0.8; }
 }
 { const uc = updateCamera; updateCamera = function (dt) { uc(dt); tick51(); }; }
 // ---------- 잔상 · 쓰러지는 몸 ----------
@@ -11360,31 +11382,31 @@ const ez51 = q => 1 - (1 - q) * (1 - q) * (1 - q);
 const pose51 = (av, k, hx, hz, d, s = 1, fl = 1) => { if (av) av.ps51 = { k, hx, hz, d, s, fl, t0: performance.now() }; };
 const flash51 = (av, ms = 90) => { if (av) av.fl51 = performance.now() + ms; };
 { const up = Avatar.prototype.update; Avatar.prototype.update = function (dt, y) {
-  const p = this.ps51, now = performance.now(), k = p ? (now - p.t0) / p.d : 1; let mv = this.moving, ph = this.ph;
-  if (p && p.k === 'atk' && k < 0.7 && this.sprite) { this.moving = true; this.ph = p.fl > 0 ? 0 : 2; up.call(this, 0, y); this.moving = mv; this.ph = ph; } else up.call(this, dt, y);
+  const p = this.ps51, now = performance.now(), k = p ? (now - p.t0) / p.d : 1, o = { a: 0, off: 0, y: 0 }; this.sp54 = 0; this.hp54 = 0; if (p && k < 1) bodyPose54(this, p, k, o);
+  const atk = p && p.k === 'atk' && k < 0.75 && this.sprite, hd = this.heading; this.fr54 = atk ? (p.fl > 0 ? 1 : 2) : null; if (p && p.k === 'atk' && (p.hx || p.hz)) { this.fa54 = Math.atan2(p.hx, p.hz); this.fu54 = p.t0 + (p.w ? 540 : p.d * 0.75); } if (this.fu54 > now) this.heading = this.fa54; up.call(this, dt, y); this.fr54 = null; this.heading = hd;   // 치는 동안은 치는 쪽만 봄
   const sp = this.sprite; if (!sp) return;
-  if (this.fl51 > now) { sp.material.color.setRGB(6, 6, 6); this._f5 = 1; } else if (this._f5) { this._f5 = 0; sp.material.color.copy(UNLIT_TINT); }
+  if (this.fl51 > now) { sp.material.color.setRGB(2.6, 2.6, 2.6); this._f5 = 1; } else if (this._f5) { this._f5 = 0; sp.material.color.copy(UNLIT_TINT); }
   let a = 0, off = 0, sx = 1, sy = 1, hx = 0, hz = 0, m = 1;
   if (p) {
-    if (k >= 1) { this.ps51 = null; sp.position.x = sp.position.z = 0; if (this.wp51) this.wp51.visible = false; }
+    if (k >= 1) this.ps51 = null;
     else {
-      hx = p.hx; hz = p.hz; const dx = rx51(hx, hz); m = (dx >= 0 ? 1 : -1) * Math.max(0.5, Math.abs(dx)) * p.s;
-      if (p.k === 'atk') {
-        if (k < 0.15) { const q = k / 0.15; a = -0.2 * q; off = -0.16 * q; sy = 1 - 0.07 * q; sx = 1 + 0.05 * q; }
-        else if (k < 0.4) { const q = ez51((k - 0.15) / 0.25); a = -0.2 + 0.56 * q; off = -0.16 + 0.6 * q; sy = 1 + 0.07 * Math.sin(q * Math.PI); }
-        else { const q = (1 - (k - 0.4) / 0.6) ** 2; a = 0.36 * q; off = 0.44 * q; }
-      } else { const q = (1 - k) ** 2; a = 0.44 * q; off = 0.3 * Math.sin(k * Math.PI); sx = 1 + 0.17 * q * Math.cos(k * 15); sy = 1 - 0.15 * q * Math.cos(k * 15); }
-      if (this.wp51 && p.w) weapPose51(this, p, k);
+      hx = p.hx; hz = p.hz; const dx = rx51(hx, hz); m = (dx >= 0 ? 1 : -1) * Math.max(0.5, Math.abs(dx)) * p.s; a = o.a; off = o.off; sp.position.y += o.y || 0;
     }
   }
   const l = this.ln51; if (l) { a += l.a || 0; m = l.m ?? m; sx *= l.sx || 1; sy *= l.sy || 1; sp.position.y += l.y || 0; this.ln51 = null; }
-  if (p || l) { sp.rotation.z = -a * m; if (p && this.ps51) { sp.position.x = hx * off * p.s; sp.position.z = hz * off * p.s; } sp.scale.x *= sx; sp.scale.y *= sy; }
+ if (this.wp51) { if (p && this.ps51 && p.w) weapPose54(this, p, k); else if (this.hold54 > now && this.kind && !/^ride/.test(this.kind)) weapPose54(this, null, 0); else this.wp51.visible = false; }
+  if (this.fd54 < 1) { this.fd54 = Math.min(1, this.fd54 + dt * 2.8); sp.material.opacity = this.fd54; sp.material.alphaTest = 0.3 * this.fd54; }
+  {   // 자세가 바뀔 때도 뚝 끊기지 않게 이어 줌
+    const kk = Math.min(1, dt * 30), P5 = this.p54 || (this.p54 = { a: 0, x: 0, z: 0 }), s5 = p ? p.s : 1; P5.a += (-a * m - P5.a) * kk; P5.x += (hx * off * s5 - P5.x) * kk; P5.z += (hz * off * s5 - P5.z) * kk;
+    if (Math.abs(P5.a) > 0.002) sp.rotation.z = P5.a; sp.position.x = P5.x; sp.position.z = P5.z;
+  }
+  if (p || l) { sp.scale.x *= sx; sp.scale.y *= sy; }
 }; }
 // 손에 든 무기: 휘두르는 동안만 보임(몽둥이 · 환도 · 당파 · 월도)
 const WPN51 = { club: [0, 1.75], sword: [1, 2.05], dangpa: [2, 2.75], woldo: [3, 2.85] };
 function weapMesh51(av, id) {
   if (!ARTOK('weap51')) return null; const [c, s] = WPN51[id] || WPN51.club;
-  if (!av.wp51) { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.36, 0); av.wp51 = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.25, side: THREE.DoubleSide, fog: false })); av.wp51.renderOrder = 4; av.g.add(av.wp51); }
+  if (!av.wp51) { const g = new THREE.PlaneGeometry(1, 1); g.translate(0, 0.36, 0); av.wp51 = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, alphaTest: 0.25, side: THREE.DoubleSide, fog: false })); av.wp51.renderOrder = 4; av.g.add(av.wp51); }
   if (av._wid !== id) { av._wid = id; av.wp51.material.map = cellTex(ASSETS.sheets.weap51, c, 0); av.wp51.material.needsUpdate = true; av.wp51.scale.set(s * 160 / 380, s, 1); }
   return av.wp51;
 }
@@ -11411,7 +11433,7 @@ attack = function () {
   if (near && nd > 0.05) ME.heading = Math.atan2(near.x - ME.x, near.z - ME.z);
   const hx = Math.sin(ME.heading), hz = Math.cos(ME.heading);
   if (near && nd > 1.3) { const s = Math.min(0.55, nd - 1.1), p = resolveMove(ME.x, ME.z, ME.x + hx * s, ME.z + hz * s, 0.45); ME.x = p.x; ME.z = p.z; }   // 한 발 내디딤
-  swing51(ME.avatar, ME.x, ME.z, hx, hz, w, st, tint51(), 1); AT51 = { t: st === 2 ? 0.085 : 0.05, w, st };
+  swing51(ME.avatar, ME.x, ME.z, hx, hz, w, st, tint51(), 1); AT51 = { t: mo54(w.id, st).hit, w, st };
 };
 function swing51(av, x, z, hx, hz, w, st, col, vol) {
   if (weapMesh51(av, w.id) || av) { pose51(av, 'atk', hx, hz, st === 2 ? 430 : 330, 1, st === 1 ? -1 : 1); if (av.ps51) { av.ps51.w = w.id; av.ps51.st = st; } }
@@ -11420,8 +11442,8 @@ function swing51(av, x, z, hx, hz, w, st, col, vol) {
 function land51() {   // 휘두른 무기가 닿는 순간
   const { w, st } = AT51; AT51 = null; if (G.dead) return; const hx = Math.sin(ME.heading), hz = Math.cos(ME.heading); let hit = 0, crit = false;
   for (const c of G.creatures.concat(G.boss ? [G.boss] : [])) {
-    const dx = c.x - ME.x, dz = c.z - ME.z, d = Math.hypot(dx, dz); if (d > w.range + (c.boss ? 0.6 : 0.15)) continue;
-    if (d > 0.6 && (dx * hx + dz * hz) / d < Math.cos(w.arc / 2 + (st === 2 ? 0.4 : 0))) continue;
+    const dx = c.x - ME.x, dz = c.z - ME.z, d = Math.hypot(dx, dz); const M = mo54(w.id, st); if (d > w.range + (M.far || 0) + (c.boss ? 0.6 : 0.15)) continue;
+    if (d > 0.6 && !M.around && (dx * hx + dz * hz) / d < Math.cos(w.arc / 2 + (st === 2 ? 0.4 : 0))) continue;
     const cr = Math.random() < 0.12, n = w.dmg * wpMul43() * coop48() * (st === 2 ? 1.25 : 1) * (cr ? 1.5 : 1); crit = crit || cr;
     G._hit51 = { cr, st, w }; try { damageFoe(c, n, d > 0.01 ? dx / d : hx, d > 0.01 ? dz / d : hz); } finally { G._hit51 = null; } hit++;
   }
@@ -11454,7 +11476,7 @@ function petAtk51(k, s, t) {
   snd51('swing', 0.35, f ? 0.8 : 1.15);
 }
 // 싸움 경험: 바깥 짐승은 예전 그대로, 굴 짐승은 준 피해의 몫만큼(문제로 훈련하는 쪽이 더 빠르게). 하루 한도는 없음
-function petXp51(s, t, n) { if (s.lv >= PG_MAX) return; const k = t.hp <= 0; s.fx = (s.fx || 0) + (t.cv ? Math.min(1, n / (t.max || 1)) * (XP52[t.kind] || 10) : Math.round(n * 10) + (k ? 30 : 0)); const g = Math.floor(s.fx); if (g > 0) { s.xp += g; s.fx -= g; } }
+function petXp51(s, t, n) { if (s.lv >= PG_MAX) return; const k = t.hp <= 0; s.fx = (s.fx || 0) + (t.cv ? Math.min(1, n / (t.max || 1)) * (XP52[t.kind] || 10) : n * xpo54(t) + (k ? 30 : 0)); const g = Math.floor(s.fx); if (g > 0) { s.xp += g; s.fx -= g; } }
 function petHit51(a) {
   const { k, tg: t, f, sp } = a, s = G.P?.pg?.[k]; if (!s || t.hp <= 0 || !(G.creatures.includes(t) || G.boss === t)) return;
   petFx51(k, f, sp, t.x, t.z, a.hx, a.hz); G._petHit = true; try { damageFoe(t, a.n, a.hx, a.hz); } finally { G._petHit = false; }
@@ -11473,12 +11495,12 @@ function petFx51(k, f, sp, x, z, hx, hz) {
 }
 function petPose51(dt) {   // 웅크림 → 달려듦(뛰어오름·기 모으기) → 닿는 순간 → 돌아옴
   const a = DOG.a51; if (!a) return null; a.t += dt; const W = 0.13, S = a.mv === 'cast' ? 0.2 : a.mv === 'jump' ? 0.16 : 0.09, R = 0.2, reach = Math.max(0, Math.hypot(a.tg.x - DOG.x, a.tg.z - DOG.z) - 0.75), m = rx51(a.hx, a.hz) >= 0 ? 1 : -1; let p = 0, y = 0, sx = 1, sy = 1, lean = 0;
-  if (a.t < W) { const q = a.t / W; p = -0.35 * q; sy = 1 - 0.16 * q; sx = 1 + 0.12 * q; lean = -0.16 * q; }
+  if (a.t < W) { const q = ez54(a.t / W); p = -0.35 * q; sy = 1 - 0.05 * q; sx = 1 + 0.03 * q; lean = -0.16 * q; }
   else if (a.t < W + S) {
-    const q = (a.t - W) / S; if (a.mv === 'cast') { p = -0.35; lean = -0.16 + 0.4 * q; sy = 1.05; if (!a.o) { a.o = 1; const n = a.f ? 3 : 1; for (let i = 0; i < n; i++) fx51('b', 3, DOG.x + (i - (n - 1) / 2) * 0.7 * Math.cos(CAM.yaw), 1.3 + (i % 2) * 0.35, DOG.z - (i - (n - 1) / 2) * 0.7 * Math.sin(CAM.yaw), { fr: [1], s: a.f ? 1.7 : 1.3, d: S * 1000, c: a.k === 'gumiho' ? 0x8fc8ff : 0xffe07a, to: { x: a.tg.x, z: a.tg.z }, gw: 0.2 }); } }
-    else { p = -0.35 + (reach + 0.35) * (a.mv === 'jump' ? q : ez51(q)); y = a.mv === 'jump' ? Math.sin(q * Math.PI) * (a.f ? 1.9 : 1.15) : Math.sin(q * Math.PI) * 0.25; sx = 1.1; sy = 0.95; lean = a.mv === 'jump' ? 0.3 * (q - 0.3) : 0.2; if (a.f && GH51.length < 20 && a.t - (a.gt || 0) > 0.022) { a.gt = a.t; ghost51(DOG.av, { d: 0.24, o: 0.5, c: PG51[a.k] }); } }
+    const q = (a.t - W) / S; if (a.mv === 'cast') { p = -0.35; lean = -0.16 + 0.4 * q; sy = 1.02; if (!a.o) { a.o = 1; const n = a.f ? 3 : 1; for (let i = 0; i < n; i++) fx51('b', 3, DOG.x + (i - (n - 1) / 2) * 0.7 * Math.cos(CAM.yaw), 1.3 + (i % 2) * 0.35, DOG.z - (i - (n - 1) / 2) * 0.7 * Math.sin(CAM.yaw), { fr: [1], s: a.f ? 1.7 : 1.3, d: S * 1000, c: a.k === 'gumiho' ? 0x8fc8ff : 0xffe07a, to: { x: a.tg.x, z: a.tg.z }, gw: 0.2 }); } }
+    else { p = -0.35 + (reach + 0.35) * (a.mv === 'jump' ? q : ez51(q)); y = a.mv === 'jump' ? Math.sin(q * Math.PI) * (a.f ? 1.9 : 1.15) : Math.sin(q * Math.PI) * 0.25; sx = 1.02; sy = 0.99; lean = a.mv === 'jump' ? 0.3 * (q - 0.3) : 0.2; if (a.f && GH51.length < 20 && a.t - (a.gt || 0) > 0.022) { a.gt = a.t; ghost51(DOG.av, { d: 0.24, o: 0.5, c: PG51[a.k] }); } }
   } else {
-    if (!a.hit) { a.hit = 1; petHit51(a); } const q = Math.min(1, (a.t - W - S) / R), e = 1 - ez51(q); p = (a.mv === 'cast' ? -0.35 : reach) * e; sx = 1 + 0.14 * e * (1 - q); sy = 1 - 0.12 * e * (1 - q); lean = 0.2 * e; if (q >= 1) DOG.a51 = null;
+    if (!a.hit) { a.hit = 1; petHit51(a); } const q = Math.min(1, (a.t - W - S) / R), e = 1 - ez51(q); p = (a.mv === 'cast' ? -0.35 : reach) * e; sx = 1 + 0.03 * e * (1 - q); sy = 1 - 0.04 * e * (1 - q); lean = 0.2 * e; if (q >= 1) DOG.a51 = null;
   }
   DOG.av.ln51 = { a: lean, m, sx, sy, y }; return { x: a.hx * p, z: a.hz * p };
 }
@@ -11507,7 +11529,7 @@ function arenaHit51(st, who, a, sp) {
    52. 호랑이굴 어렵게 (12/22 17시) — 체력·피해를 올리고, 연달아 때려도 계속 굳지 않게, 우두머리는 기술을 쓰고 화를 냄
    빨간 동그라미가 다 차기 전에 벗어나야 함 · 층의 짐승을 모두 물리쳐야 상자와 계단이 열림
    ========================================================= */
-for (const [k, [hp, dmg]] of Object.entries({ cvbat: [5, 8], cvfox: [16, 14], cvwolf: [20, 15], cvboar: [32, 20], cvbear: [70, 27], cvtiger: [74, 21], cvbatK: [50, 12], cvfoxK: [150, 17], cvwolfK: [195, 18], cvbearK: [440, 27], cvsan: [740, 24] })) Object.assign(CRE[k], { hp, dmg });
+for (const [k, [hp, dmg]] of Object.entries({ cvbat: [5, 8], cvfox: [16, 11], cvwolf: [20, 11], cvboar: [30, 14], cvbear: [64, 18], cvtiger: [66, 13], cvbatK: [46, 8], cvfoxK: [125, 10], cvwolfK: [165, 11], cvbearK: [330, 13], cvsan: [510, 11] })) Object.assign(CRE[k], { hp, dmg });
 const CVB52 = { cvbat: 1, cvfox: 2, cvwolf: 3, cvboar: 3, cvbear: 4, cvtiger: 5 };   // 제 층보다 깊은 곳에 나오면 더 튼튼함
 function tune52(c, f) { c.hp = c.max = Math.round(c.max * (1 + 0.4 * Math.max(0, f - (CVB52[c.kind] || f)))); return c; }
 // 굴 펫 경험: 준 피해의 몫만큼(체력이 늘어도 경험이 새지 않게)
@@ -11521,7 +11543,7 @@ const isK52 = c => !!(c && c.cv && c.boss48 && /K$|^cvsan$/.test(c.kind));
 }; }
 // 방 하나를 다 비우면 숨을 돌림: 체력 +15, 상처 아묾
 { const fd = foeDown; foeDown = function (c) { const R = c && c.cv && c.hm; fd(c); if (R && G.cv && !G.dead) room52(c, R); }; }
-function room52(c, R) { if (G.creatures.some(o => o.cv && o.hm === R)) return; const P = G.P; P.he = Math.min(100, P.he + 15); P.bleed = 0; spawnFloat('체력 +15', '#a8ff9a'); snd51('magic', 0.4, 1.3); }
+function room52(c, R) { if (G.creatures.some(o => o.cv && o.hm === R)) return; const P = G.P; P.he = Math.min(100, P.he + 20); P.bleed = 0; spawnFloat('체력 +20', '#a8ff9a'); snd51('magic', 0.4, 1.3); }
 // ---------- 바닥에 차오르는 빨간 동그라미 ----------
 const ZN52 = [], ZP52 = [];
 CRE.cvz = { name: '우두머리', dmg: 10, hp: 1, sp: 0, wind: 1, hitMsg: '기술에 맞았습니다!' };
@@ -11555,7 +11577,7 @@ function rage52(c) {
 function skill52(c) {
   const dx = ME.x - c.x, dz = ME.z - c.z, d = Math.hypot(dx, dz) || 1, k = c.kind, r = c.r1 ? 0.8 : 1; let n = c.sk = (c.sk || 0) + 1, w = k === 'cvsan' ? (d < 5.5 ? 'slam' : d > 10 ? 'line' : 'rain') : k === 'cvfoxK' ? 'chase' : k === 'cvwolfK' ? 'line' : d > 7 ? 'chase' : 'slam';
   if (k === 'cvsan' && w === c.lw) w = { slam: 'rain', rain: 'line', line: 'rain' }[w]; c.lw = w;   // 가까우면 내려찍고, 멀면 길게, 같은 기술은 잇달아 안 씀
-  c.pt = ({ cvbatK: 6, cvfoxK: 5.4, cvwolfK: 5.4, cvbearK: 5.8, cvsan: 4.6 }[k] || 6) * r; const dm = { cvbatK: 14, cvfoxK: 17, cvwolfK: 20, cvbearK: 30, cvsan: 27 }[k];
+  c.pt = ({ cvbatK: 6, cvfoxK: 5.4, cvwolfK: 5.4, cvbearK: 5.8, cvsan: 4.6 }[k] || 6) * r; const dm = { cvbatK: 12, cvfoxK: 14, cvwolfK: 16, cvbearK: 23, cvsan: 21 }[k];
   if (w === 'slam') { const R = { cvbatK: 4.4, cvbearK: 6.2, cvsan: 7 }[k], T = R > 5 ? 1.15 : 0.95; zone52(c.x, c.z, R, T, dm); c.cast = T; if (k !== 'cvbatK' && c.r1) zone52(ME.x, ME.z, 2.8, 0.95, dm, T * 0.6); }
   else if (w === 'chase') { c.cast = 0.5; for (let i = 0; i < (k === 'cvfoxK' ? 3 : 2) + (c.r1 ? 2 : 0); i++) (c.q52 = c.q52 || []).push([0.4 * i, 2.4, 0.85, dm, i % 2]); }
   else if (w === 'line') { c.cast = 0.55; const N = k === 'cvsan' ? 6 : 4, s = k === 'cvsan' ? 3.6 : 3; for (let i = 1; i <= N; i++) zone52(c.x + dx / d * s * i, c.z + dz / d * s * i, s * 0.62, 0.75, dm, i * 0.09); }
@@ -11565,9 +11587,9 @@ function skill52(c) {
   if (!c.cv) return ai(c, dt); if (c.sta > 0) c.sta -= dt; if (!isK52(c)) return ai(c, dt);
   const on = !G.dead && !G.sleep && Math.hypot(ME.x - c.x, ME.z - c.z) < 19 && G.phase === 'play' && !(G.modal === 'q18' && G.q18?.o.safe);
   if (c.q52) { for (const q of c.q52) if ((q[0] -= dt) <= 0 && !q.x) { q.x = 1; zone52(ME.x + V53.x * 0.5 * q[4], ME.z + V53.z * 0.5 * q[4], q[1], q[2], q[3]); } c.q52 = c.q52.filter(q => !q.x); if (!c.q52.length) c.q52 = null; }
-  c.aw = on ? 0 : (c.aw || 0) + dt; if (c.aw > 3 && c.hp < c.max) c.hp = Math.min(c.max, c.hp + c.max * 0.05 * dt);   // 멀리 도망가 있으면 체력을 되찾음(치고 빠지기 막기)
+  c.away = on ? 0 : (c.away || 0) + dt; if (c.away > 3 && c.hp < c.max) c.hp = Math.min(c.max, c.hp + c.max * 0.05 * dt);   // 멀리 도망가 있으면 체력을 되찾음(치고 빠지기 막기)
   if (on && !c.r1 && c.hp < c.max * 0.5) rage52(c);
-  if (c.cast > 0) { c.cast -= dt; c.flash = (c.flash || 0) - dt; c.warn.visible = false; c.av.moving = false; c.av.heading = Math.atan2(ME.x - c.x, ME.z - c.z); c.av.ln51 = { sx: 1.05, sy: 0.93 + Math.sin(performance.now() / 45) * 0.03 }; c.av.setPos(c.x, c.z); c.av.update(dt, CAM.yaw); return; }
+  if (c.cast > 0) { c.cast -= dt; c.flash = (c.flash || 0) - dt; c.warn.visible = false; c.av.moving = false; c.av.heading = Math.atan2(ME.x - c.x, ME.z - c.z); c.cq = Math.min(1, (c.cq || 0) + dt * 6); c.av.ln51 = { sx: 1 + 0.02 * c.cq, sy: 1 - 0.06 * c.cq }; c.av.setPos(c.x, c.z); c.av.update(dt, CAM.yaw); return; }
   if (on && c.st !== 'lunge' && c.st !== 'wind' && (c.pt = (c.pt ?? 3) - dt) <= 0) { skill52(c); return; }
   ai(c, c.r1 ? dt * 1.18 : dt);
 }; }
@@ -11661,7 +11683,7 @@ function brain53(c, dt) {
     case 'rest':
       if (c.hit && def.steal && c.loot > 0) { mvx = -ux; mvz = -uz; sp = 8.4; if (d > 26) c.t = 0; }   // 돈을 훔치면 냅다 달아남
       else { const e = c.sd || (c.sd = Math.random() < 0.5 ? 1 : -1); mvx = -ux * 0.75 + uz * e * 0.65; mvz = -uz * 0.75 - ux * e * 0.65; sp = b.w === 'swoop' ? 7.5 : 4.6; face = b.w === 'swoop' ? 0 : 1; if (d > b.ring + 1) sp = 1.5; }
-      if (c.t <= 0) { c.st = def.passive ? 'flee' : 'roam'; c.t = 2.5; c.cd = b.cd * (0.6 + Math.random() * 0.8) * (c.r1 ? 0.6 : 1) * (cv ? 0.5 : 1); }
+      if (c.t <= 0) { c.st = def.passive ? 'flee' : 'roam'; c.t = 2.5; c.cd = b.cd * (0.6 + Math.random() * 0.8) * (big ? (c.r1 ? 1.5 : 2.2) : cv ? 0.5 : 1); }
       break;
     case 'flee': {   // 나에게서 멀어지는 쪽으로. 숲 가장자리에 막히면 옆으로 꺾음(꿩은 갈지자로)
       const zz = c.kind === 'pheasant' ? Math.sin(performance.now() / 160 + c.x) * 0.9 : 0; mvx = -ux - uz * zz; mvz = -uz + ux * zz;
@@ -11700,16 +11722,17 @@ function brain53(c, dt) {
   }
   if (c.st !== 'wind' && c.ln && c.ln.visible) lane53(c, false);
   { const l = Math.hypot(mvx, mvz); if (l > 1e-3) { mvx /= l; mvz /= l; } }
+  if (c.st === 'lunge' || c.st === 'hop') { c.gvx = mvx * sp; c.gvz = mvz * sp; } else { const v = glide54(c, mvx * sp, mvz * sp, dt); sp = v > 0.22 ? v : 0; if (sp) { mvx = c.gvx / v; mvz = c.gvz / v; } }
   if (sp) {
-    c.x += mvx * sp * dt; c.z += mvz * sp * dt; c.av.heading = face && d > 0.01 ? Math.atan2(dx, dz) : Math.atan2(mvx, mvz); c.av.moving = true;
+    c.x += mvx * sp * dt; c.z += mvz * sp * dt; if (face && d > 0.01) hd54(c.av, Math.atan2(dx, dz), d); else c.av.heading = Math.atan2(mvx, mvz); c.av.moving = true;
     if (c.st === 'lunge' && b.w === 'charge') { const r = Math.hypot(c.x, c.z), p = G._cvS ? resolveMove(c.x, c.z, c.x, c.z, 0.6) : null; if (p ? Math.hypot(p.x - c.x, p.z - c.z) > 0.12 : r < 152 || r > WORLD_R) { c.st = 'stun'; c.t = 1.3; c.sta = 0; c.go53 = 0; c.cd = 1; shake51(0.16); snd51('thud', 0.6, 1.1); spawnFloat('쿵!', '#ffe08a', c.x, c.z); } }   // 멧돼지: 벽에 박으면 어질어질
   } else { c.av.moving = false; if ((c.st === 'wind' || face) && d > 0.01) c.av.heading = c.lkd && c.st === 'wind' ? Math.atan2(c.lx, c.lz) : Math.atan2(dx, dz); }
   // 바깥 숲 테두리는 바깥 짐승만(굴 짐승까지 묶여서 가운데 21m 밖으로 못 나가던 것을 고침)
   if (!cv) { const r = Math.hypot(c.x, c.z); if (r < 152) { c.x *= 152 / r; c.z *= 152 / r; } if (r > WORLD_R) { c.x *= WORLD_R / r; c.z *= WORLD_R / r; } if (c.z > 168) c.z = 168; }
   c.warn.visible = c.st === 'wind';
-  const pulse = c.st === 'wind' ? 1 + 0.08 * Math.sin(performance.now() / 40) : c.flash > 0 ? 1.15 : 1;
-  c.flash = (c.flash || 0) - dt;
-  c.av.g.scale.setScalar((c.boss ? 1.3 : 1) * pulse);
+  c.flash = (c.flash || 0) - dt; if (!(c.cast > 0)) c.cq = 0;
+  if (c.st === 'wind') { const q = ez54(clamp(1 - c.t / (c.w0 || 0.4), 0, 1)); c.av.ln51 = { a: -0.1 * q, m: rx51(dx / d, dz / d) >= 0 ? 1 : -1, sx: 1 + 0.02 * q, sy: 1 - 0.06 * q }; }   // 덮치기 앞: 몸을 천천히 웅크림(크기를 떨지 않음)
+  c.av.g.scale.setScalar(c.boss ? 1.3 : 1);
   c.av.setPos(c.x, c.z); c.av.update(dt, CAM.yaw);
 }
 function wind53(c, t) { c.st = 'wind'; c.t = c.w0 = t; c.lkd = 0; c.go53 = 0; }
@@ -11727,7 +11750,7 @@ function herd53(dt) {
     const a = l < 0.05 ? Math.random() * TAU : Math.atan2(z, x), k = (R - l) * Math.min(1, dt * 9), wp = p.st === 'lunge' ? 0 : big53(p) ? 0.25 : 1, wq = q.st === 'lunge' ? 0 : big53(q) ? 0.25 : 1, s = wp + wq || 1; p.x -= Math.cos(a) * k * wp / s; p.z -= Math.sin(a) * k * wp / s; q.x += Math.cos(a) * k * wq / s; q.z += Math.sin(a) * k * wq / s;
   }
   const F = E.filter(c => c.aw > 0 && c.st === 'roam' || act53(c)); if (F.length < 2) return; for (const c of F) c.an = Math.atan2(c.z - ME.z, c.x - ME.x); F.sort((a, b) => a.an - b.an);
-  F.forEach((c, i) => { const n = F.length, nx = F[(i + 1) % n], pv = F[(i + n - 1) % n]; let R = nx.an - c.an, L = c.an - pv.an; if (R <= 0) R += TAU; if (L <= 0) L += TAU; c.tn = clamp((R - L) * 0.9, -1.2, 1.2) || 0.02; });
+  F.forEach((c, i) => { const n = F.length, nx = F[(i + 1) % n], pv = F[(i + n - 1) % n]; let R = nx.an - c.an, L = c.an - pv.an; if (R <= 0) R += TAU; if (L <= 0) L += TAU; const w = (R - L) * 0.9; c.tn = Math.abs(w) < 0.3 ? 0.02 : clamp(w, -1.2, 1.2); });
 }
 { const uc = updateCreatures; updateCreatures = function (dt) { herd53(dt); uc(dt); }; }
 // 내가 휘두르면 가끔 몸을 피함(한 번 피하면 3초 동안은 못 피함)
@@ -11741,7 +11764,93 @@ function herd53(dt) {
   if (def.passive) { for (const o of G.creatures) if (o !== c && o.kind === c.kind && o.st === 'roam' && Math.hypot(o.x - c.x, o.z - c.z) < 14) { o.st = 'flee'; o.t = 2.5; } return; }
   if (!def.tough && !big53(c) && !c.rt && c.hp < c.max * 0.35 && !c.boss) { c.rt = 1; hop53(c, nx, nz, 11, 0.35); c.cd = 1.3; }
 }; }
-const BUILD_ID = '1222173953';
+/* =========================================================
+   54. 매끄럽게 (12/22 저녁) — 크기가 튀거나 떨리는 것 없애기 · 밀려날 때 순간이동 없애기 · 친구 움직임 고르게 · 무기마다 다른 동작 · 바깥 짐승 더 튼튼하게
+   ========================================================= */
+const hd54 = (av, a, d) => { if (d > 2.4 || Math.abs(angDiff(a, av.heading)) > 0.85) av.heading = a; };   // 바짝 붙었을 때 조금씩 고개를 홱홱 돌리지 않게
+const ez54 = q => q * q * (3 - 2 * q);   // 천천히 시작해 천천히 멈춤
+// 순간이동 대신 짧게 미끄러짐: 자리는 바로 바뀌어도 그림과 카메라는 0.15초쯤에 걸쳐 따라감
+const GL54 = { x: 0, z: 0 }, GD54 = { x: 0, z: 0 };
+const slip54 = (G0, dx, dz, lim) => { const l = Math.hypot(dx, dz); if (l > 0.08 && l < lim) { G0.x += dx; G0.z += dz; } };
+const calm54 = (G0, dt, r) => { const k = Math.exp(-dt * r); G0.x *= k; G0.z *= k; };
+{ const hp = hurtPlayer; hurtPlayer = function (c) { const x = ME.x, z = ME.z; hp(c); if (!G._pgVictim && !G.dead) slip54(GL54, x - ME.x, z - ME.z, 4); }; }
+{ const at = attack; attack = function () { const x = ME.x, z = ME.z; at(); slip54(GL54, x - ME.x, z - ME.z, 2); }; }
+{ const ph = pgHurt41; pgHurt41 = function (c) { const x = DOG?.x, z = DOG?.z; ph(c); if (DOG) slip54(GD54, x - DOG.x, z - DOG.z, 3); }; }
+// 고르게 따라가기: 새 자리 소식이 오면, 다음 소식이 올 때까지 같은 빠르기로 걸어감(멈칫멈칫하지 않게)
+function lerp54(o, dt) {
+  const now = performance.now() / 1000; if (o._tx !== o.tx || o._tz !== o.tz) { const gap = o._tt ? Math.min(0.5, now - o._tt) : 0.2; o._iv = clamp((o._iv || 0.2) * 0.7 + gap * 0.3, 0.14, 0.45); o._tt = now; o._tx = o.tx; o._tz = o.tz; const q = Math.hypot(o.tx - o.x, o.tz - o.z) / (o._iv * 1.6); o._sp = gap < 0.45 && o._sp ? o._sp + (q - o._sp) * 0.5 : q; }
+  const dx = o.tx - o.x, dz = o.tz - o.z, l = Math.hypot(dx, dz); if (l > 14) { o.x = o.tx; o.z = o.tz; return 0; } if (l < 0.01) return 0;
+  const v = Math.min(l, Math.max(0.6, o._sp || 0) * dt); o.x += dx / l * v; o.z += dz / l * v; return l - v;
+}
+lerpFollower = function (o, dt) {
+  const dx = o.tx - o.x, dz = o.tz - o.z, l = lerp54(o, dt); o.av.moving = l > 0.06; if (Math.hypot(dx, dz) > 0.15) o.av.heading = Math.atan2(dx, dz);
+  o.av.setPos(o.x, o.z); o.av.update(dt, CAM.yaw);
+};
+updateRemotes = function (dt) {
+  for (const [, r] of G.remote) {
+    if (!r.av) continue; const l = lerp54(r, dt); r.av.heading = r.th; r.av.moving = r.mv || l > 0.1; r.av.setPos(r.x, r.z); r.av.update(dt, CAM.yaw);
+    (r.sv || []).forEach(o => lerpFollower(o, dt)); if (r.ox) lerpFollower(r.ox, dt); updateRide(r, dt);
+  }
+};
+// 짐승이 나타날 때 툭 생기지 않고 스며들 듯 나타남
+{ const nc = newCreature; newCreature = function (k, x, z, l) { const c = nc(k, x, z, l); c.av.fd54 = 0; return c; }; }
+// 짐승이 움직이는 빠르기를 고르게(방향을 홱홱 바꾸지 않게)
+function glide54(c, vx, vz, dt) { const k = Math.min(1, dt * 9); c.gvx = (c.gvx || 0) + (vx - (c.gvx || 0)) * k; c.gvz = (c.gvz || 0) + (vz - (c.gvz || 0)) * k; return Math.hypot(c.gvx, c.gvz); }
+
+// ---------- 무기마다 다른 동작 ----------
+// t: over 내려치기 · arc 휘두르기 · spin 한 바퀴 · thrust 찌르기 · thrust2 두 번 찌르기 · lift 걸어 올리기 / d 걸리는 시간 · hit 닿는 때 · A·B 휘두르는 폭 · hop 뛰어오름 · lean 몸 기울임
+const MO54 = {
+  club: [{ t: 'over', d: 380, hit: 0.14, lean: 0.34, r: 0.36 }, { t: 'arc', d: 360, hit: 0.13, A: 2.2, B: 1.5, lean: 0.26, r: 0.36 }, { t: 'over', d: 520, hit: 0.22, hop: 0.6, lean: 0.42, r: 0.42, quake: 1 }],
+  sword: [{ t: 'arc', d: 290, hit: 0.08, A: 1.9, B: 1.4, lean: 0.2 }, { t: 'arc', d: 280, hit: 0.08, A: 1.7, B: 1.7, lean: 0.18 }, { t: 'spin', d: 430, hit: 0.13, lean: 0.12, around: 1 }],
+  dangpa: [{ t: 'thrust', d: 300, hit: 0.09, r: 1.3, lean: 0.24, far: 0.3 }, { t: 'thrust2', d: 380, hit: 0.08, r: 1.15, lean: 0.2, far: 0.3 }, { t: 'lift', d: 470, hit: 0.16, lean: 0.26, hop: 0.35, far: 0.3 }],
+  woldo: [{ t: 'arc', d: 420, hit: 0.15, A: 2.7, B: 2.2, lean: 0.26, r: 0.55 }, { t: 'arc', d: 400, hit: 0.14, A: 2.5, B: 2.4, lean: 0.24, r: 0.55 }, { t: 'over', d: 560, hit: 0.25, hop: 0.9, lean: 0.4, r: 0.7, quake: 1.3 }]
+};
+const mo54 = (id, st) => (MO54[id] || MO54.club)[st % 3];
+// 들고 있는 자세: 몽둥이는 어깨에, 환도는 아래로 비껴, 긴 무기는 세워서
+const rest54 = (id, sd) => id === 'club' ? Math.PI / 2 + sd * 0.75 : id === 'sword' ? (sd > 0 ? -0.55 : Math.PI + 0.55) : Math.PI / 2 - sd * 0.16;
+const near54 = (a, b) => b + Math.round((a - b) / TAU) * TAU;   // b를 a에 가장 가까운 바퀴로
+function weapPose54(av, p, k) {   // p 없으면 들고만 있음
+  const w = av.wp51; if (!w) return; const id = av._wid, M = p ? mo54(p.w, p.st) : null, h = av.vh ?? av.heading, hx = p ? p.hx : Math.sin(h), hz = p ? p.hz : Math.cos(h), dx = rx51(hx, hz), dy = ry51(hx, hz), sd = Math.abs(dx) > 0.25 ? (dx > 0 ? 1 : -1) : (av._sd5 || 1); av._sd5 = sd;
+  const S0 = (av.sprite?.userData.s || 2.4) / 2.4, R0 = rest54(id, sd), a0 = Math.atan2(dy + 0.12, dx); let a = R0, r = 0.1, ox = sd * 0.24, y = id === 'club' ? 1.0 : id === 'sword' ? 0.88 : 0.72;
+  if (M) {
+    const W = Math.min(0.42, M.hit * 1000 / M.d * 0.62), X = Math.min(0.62, W + 0.26), wq = ez54(clamp(k / W, 0, 1)), q = ez51(clamp((k - W) / (X - W), 0, 1)), rc = ez54(clamp((k - X) / (1 - X), 0, 1)), R = M.r || 0.42, fl = p.fl;
+    let A, E; if (M.t === 'over') { A = Math.PI / 2 + sd * 0.6; E = A - sd * ((((sd * (A - (a0 - sd * 0.3))) % TAU) + TAU) % TAU); } else if (M.t === 'spin') { A = a0 + 1.4; E = A - TAU * 1.05; } else if (M.t === 'lift') { A = a0 - sd * 0.75; E = a0 + sd * 1.5; } else if (/^thrust/.test(M.t)) A = E = a0; else { A = a0 + fl * M.A; E = a0 - fl * M.B; }
+    const A1 = near54(R0, A), d1 = E - A, Rz = near54(A1 + d1, R0); a = k < W ? R0 + (A1 - R0) * wq : k < X ? A1 + d1 * q : A1 + d1 + (Rz - A1 - d1) * rc;
+    let pull = 0; if (M.t === 'thrust') pull = k < W ? -0.4 * wq : k < X ? -0.4 + (R + 0.4) * q : R * (1 - rc); else if (M.t === 'thrust2') { const j = k < 0.42 ? k / 0.42 : (k - 0.42) / 0.58, u = j < 0.24 ? -0.4 * ez54(j / 0.24) : j < 0.55 ? -0.4 + (R + 0.4) * ez51((j - 0.24) / 0.31) : (R) * (1 - ez54((j - 0.55) / 0.45)); pull = u; } else pull = (k < W ? wq : k < X ? 1 : 1 - rc) * (R + (M.t === 'lift' ? 0.25 : 0)) ;
+    const e = k < W ? wq : k < X ? 1 : 1 - rc; r = 0.1 * (1 - e) + pull; ox *= 1 - e; y += (1.02 - y) * e + (av.hp54 || 0);
+  } else y += av.moving ? Math.abs(Math.sin((av.ph || 0) * Math.PI / 2)) * 0.03 : 0;
+  const f = (M ? dy < 0 : dy < 0.35) ? 0.25 : -0.2, cx = Math.cos(CAM.yaw), sx = Math.sin(CAM.yaw); w.visible = true;
+  w.position.set((hx * r + ox * cx + sx * f) * S0, y * S0 + (av.rideY || 0), (hz * r - ox * sx + cx * f) * S0); w.rotation.order = 'YXZ'; w.rotation.set(-CARD_TILT, CAM.yaw, a - Math.PI / 2);
+}
+// 몸짓: 젖혔다가 치고 돌아옴. 크기는 거의 그대로 두고 기울기와 자리로만 보여 줌
+function bodyPose54(av, p, k, o) {
+  if (p.k === 'atk') {
+    const M = p.w ? mo54(p.w, p.st) : null; if (!M) { const W = 0.18; o.a = k < W ? -0.14 * ez54(k / W) : k < 0.42 ? -0.14 + 0.42 * ez51((k - W) / (0.42 - W)) : 0.28 * (1 - ez54((k - 0.42) / 0.58)); o.off = o.a * 1.2; return; }
+    const W = Math.min(0.42, M.hit * 1000 / M.d * 0.62), X = Math.min(0.62, W + 0.26), wq = ez54(clamp(k / W, 0, 1)), q = ez51(clamp((k - W) / (X - W), 0, 1)), rc = ez54(clamp((k - X) / (1 - X), 0, 1)), L = M.lean;
+    o.a = k < W ? -0.5 * L * wq : k < X ? L * (-0.5 + 1.5 * q) : L * (1 - rc); o.off = o.a * (/^thrust/.test(M.t) ? 1.9 : 1.1); if (M.hop) o.y = Math.sin(Math.PI * clamp(k / X, 0, 1)) * M.hop; av.hp54 = o.y || 0;
+    av.sp54 = M.t === 'spin' && k > W ? -TAU * (k < X ? q : 1) : 0;
+  } else { const q = (1 - k) ** 2; o.a = 0.3 * q * Math.min(1, k * 8); o.off = 0.22 * Math.sin(k * Math.PI); }
+}
+// 베는 자국도 동작에 맞춤(눈부시지 않게 조금 어둡고 작게)
+const dim54 = c => ((c >> 16 & 255) * 0.62 | 0) << 16 | ((c >> 8 & 255) * 0.62 | 0) << 8 | ((c & 255) * 0.62 | 0);
+slash51 = function (x, z, hx, hz, w, st, col) {
+  const M = mo54(w.id, st), dx = rx51(hx, hz), dy = ry51(hx, hz), a = Math.atan2(dy, dx), R = w.range, cx = x + hx * R * 0.34, cz = z + hz * R * 0.34, sd = dx >= 0 ? 1 : -1, t0 = Math.max(0, M.hit * 1000 - 45), c0 = dim54(w.id === 'club' && col === 0xffffff ? 0xd8c8a8 : col);
+  if (M.t === 'thrust' || M.t === 'thrust2') { for (let i = 0; i < (M.t === 'thrust2' ? 2 : 1); i++) fx51('b', 3, x + hx * R * 0.6, 1.1, z + hz * R * 0.6, { fr: [0], s: R * 0.95, d: 140, rot: a - 0.55, c: c0, gw: 0.3, wait: t0 + i * 160 }); return; }
+  if (M.t === 'spin') { for (const e of [0, Math.PI]) fx51('a', 0, x + Math.cos(e + a) * 0.5 * Math.cos(CAM.yaw), 1.0, z - Math.cos(e + a) * 0.5 * Math.sin(CAM.yaw), { s: R * 1.3, d: 240, rot: a + 0.62 + e, c: c0, wait: t0 + (e ? 60 : 0) }); return; }
+  if (M.t === 'lift') { fx51('a', 0, cx, 1.35, cz, { s: R * 1.1, d: 230, rot: a - sd * 0.62, fl: sd > 0, c: c0, wait: t0 }); return; }
+  if (M.t === 'over') { fx51('a', 0, cx, 1.35, cz, { s: R * (M.quake ? 1.25 : 1.0), d: M.quake ? 240 : 190, rot: (sd > 0 ? 0.1 : Math.PI - 0.1) + 0.62 * sd, fl: sd < 0, c: c0, wait: t0 }); if (M.quake) fx51('a', 3, x + hx * R * 0.7, 0.45, z + hz * R * 0.7, { s: R * 0.95 * M.quake, d: 340, c: 0xb8b8b8, wait: t0 + 50 }); return; }
+  const flip = st === 1; fx51('a', 0, cx, 1.15, cz, { s: R * (w.id === 'woldo' ? 1.35 : w.id === 'club' ? 1.0 : 1.12), d: w.id === 'woldo' ? 250 : 190, rot: flip ? a - 0.62 : a + 0.62, fl: flip, c: c0, wait: t0 });
+};
+swing51 = function (av, x, z, hx, hz, w, st, col, vol) {
+  weapMesh51(av, w.id); const M = mo54(w.id, st); pose51(av, 'atk', hx, hz, M.d, 1, st === 1 ? -1 : 1); if (av.ps51) { av.ps51.w = w.id; av.ps51.st = st; } av.hold54 = performance.now() + 2600;
+  slash51(x, z, hx, hz, w, st, col); setTimeout(() => snd51(M.quake || w.range > 3 ? 'swing2' : 'swing', 0.75 * vol, w.id === 'club' ? 0.8 : w.id === 'woldo' ? 0.85 : 1), Math.max(0, M.hit * 1000 - 70)); if (M.t === 'thrust2') setTimeout(() => snd51('swing', 0.6 * vol, 1.15), 220);
+};
+// ---------- 바깥 짐승: 체력을 올림(펫이 얻는 경험과 전리품은 한 마리에 예전과 같음) ----------
+const OLD54 = { bandit: 3, wolf: 4, boar: 6, bear: 13, tiger: 12, deer: 6, pheasant: 1, waegu: 5 };
+for (const [k, n] of Object.entries({ bandit: 8, wolf: 12, boar: 17, bear: 30, tiger: 26, deer: 9, waegu: 11 })) if (CRE[k]) CRE[k].hp = n;
+const xpo54 = t => { const o = OLD54[t.kind]; return o && !t.boss ? (o * 10) / (t.max || o) : 10; };
+{ const st = document.createElement('style'); st.textContent = '@keyframes vwarn{50%{opacity:.55}}@keyframes pop{0%{transform:none}40%{transform:translateY(-2px)}100%{transform:none}}@keyframes kick{50%{transform:translateX(2px)}}@keyframes paH{25%{transform:translateX(-6px)}60%{transform:translateX(4px)}}'; document.head.append(st); }
+const BUILD_ID = '1222181341';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -11898,10 +12007,10 @@ function trainPet43() {
 function trainBtn43(s) { return trnMax43(s) ? null : btn('훈련', trainPet43, 'sm green'); }
 
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
-const NEWS43 = { id: '1222i', date: '12월 22일', l: [
+const NEWS43 = { id: '1222j', date: '12월 22일', l: [
   ['boat47', '뱃길 장사', '포구에서 배 타고 부산포·한양·제주로, 풍랑을 이기고 사고팔기'],
   ['evo50', '펫 최종 진화', 'Lv20과 애정 80이면 진화 시험, 일곱 마리 모두 새 모습'],
-  ['sword', '새 전투', '세 번 이어 치기, 펫마다 다른 공격과 필살기'],
+  ['sword', '무기마다 다른 공격', '몽둥이는 내려치고, 환도는 돌고, 당파는 찌르고, 월도는 크게 벰'],
   ['cvclaw', '더 무서워진 호랑이굴', '짐승이 둘러싸고 앞질러 덮침, 빨간 표시를 피해야 함'],
   ['pamedal', '펫 겨루기', '목장 옆 마당, 펫이 없으면 빌려줌'],
   ['bag3', '가방 만들기', '가방에서 만들면 500칸까지, 씨앗은 칸을 안 씀'],
