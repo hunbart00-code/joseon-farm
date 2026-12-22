@@ -12211,7 +12211,7 @@ body.uiimg .s56 .ox57 .btn.green,body.uiimg .s56 .ox57 .btn.gold,body.uiimg .s56
 { const op = openPanel; openPanel = function (id, ...a) { const s = SHOP56[id], f = s && face56(s); const r = (G._f56 = f, op(id, ...a)); $('#modal').classList.toggle('m57c', !!s && !f); return r; }; }
 { const rp = refreshPanel; refreshPanel = function (force) { rp(force); const s = SHOP56[G.modal]; if (s && s.ad && !(G.minigame && !force)) try { adapt57($('#pBody'), s, G.modal); } catch (e) { console.warn('가게 화면 바꾸기', G.modal, e); } }; }
 function adapt57(b, s, id) {
-  if (b.querySelector(':scope > .s56')) return; const kids = [...b.childNodes], P = G.P, groups = [], info = [], acts = [], loose = []; let cur = null; const title = s.n || $('#pTitle').textContent.split(' · ')[0].split(' — ')[0];
+  if (b.querySelector(':scope > .s56')) return; const kids = [...b.childNodes], P = G.P, groups = [], info = [], acts = [], loose = []; let cur = null; const pt = $('#pTitle').textContent, title = id === 'sell47' && pt !== '상단 행수' ? pt : s.n || pt.split(' · ')[0].split(' — ')[0];
   const isRow = e => e.classList && e.classList.contains('row') && e.querySelector(':scope > .ic, :scope > img.ic');
   for (const e of kids) {
     if (e.nodeType !== 1) continue;
@@ -12246,7 +12246,157 @@ function adapt57(b, s, id) {
 }
 function dress57(b, main) { if (!b.classList) return b; b.className = 'go56' + (main === 'y' ? ' y' : main === true ? '' : ' s'); return b; }
 
-const BUILD_ID = '1222220839';
+/* =========================================================
+   59. 걸어 다닐 때 화면 정리 (12/22 밤) — 늘 보이는 것: 체력·돈 / 지도 / 도구 칸 / 행동·공부·메뉴. 나머지는 메뉴 안으로
+   ========================================================= */
+const IC59 = ['map', 'chat', 'news', 'help', 'sound', 'menu', 'time', 'tax'];
+const ic59 = n => h('i', { class: 'i59', style: `background-position:${IC59.indexOf(n) / 7 * 100}% 0` });
+{ const st = document.createElement('style'); st.textContent = `
+.i59{display:block;width:44px;height:44px;background:url(${IMG50('g59ic')}) 0 0/800% 100% no-repeat;pointer-events:none}
+#hud{--iv:#f3ead9;--gd:#e2b96b;--ln:rgba(243,234,217,.3);--bx:rgba(22,16,11,.66)}
+#evPlq,#clkFace,#clkHand,#clock::after,#cStatus,#cMin,#mis,#duty16,#sndBtn,#helpBtnF,#tchBtn,#tlName,#mbCraft,#mbBuild,#mbDex,#mbRank,#miniBox::after,.vbg::after,.mbtn::after{display:none!important}
+#hud::before{content:'';position:absolute;left:-600px;right:-600px;top:-300px;height:480px;background:linear-gradient(180deg,rgba(14,10,6,.62) 62%,rgba(14,10,6,0));pointer-events:none}
+/* 체력 */
+#vit{left:22px;right:auto;top:18px;width:264px;height:70px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:32px 26px;gap:10px 14px}
+.vbg{width:auto;height:auto;border-radius:0;animation:none!important}#vb_he{grid-column:1/-1;order:-1}
+.vbg::before{left:20px;right:0;top:50%;bottom:auto;width:auto;height:9px;margin-top:-5px;border-radius:5px;background:var(--bx);box-shadow:0 0 0 1.5px rgba(243,234,217,.34)}#vb_he::before{left:24px;height:18px;margin-top:-9px;border-radius:9px}
+.vbg .vfl,.vbg .vfl.full{left:20px;bottom:auto;top:50%;height:9px!important;margin-top:-5px;width:calc((100% - 20px)*var(--p,1));border-radius:5px;opacity:1;transition:width .4s}#vb_he .vfl,#vb_he .vfl.full{left:24px;height:18px!important;margin-top:-9px;width:calc((100% - 24px)*var(--p,1));border-radius:9px}
+.vbg .uic{left:-5px;top:50%;width:30px;height:30px;margin-top:-15px}#vb_he .uic{left:-7px;width:40px;height:40px;margin-top:-20px}
+.vbg .vn{display:none}#vb_he .vn{display:block;left:24px;right:0;bottom:auto;top:50%;margin-top:-9px;width:auto;font:700 14px/18px 'Noto Sans KR',sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.8)}
+.vbg.warn::before{animation:w59 .9s ease-in-out infinite}@keyframes w59{50%{box-shadow:0 0 0 3px #ff6a4a}}
+.vbg .chip{right:2px;top:50%;margin-top:-10px;height:20px;border-radius:6px}
+#vBleed{right:30px}
+/* 돈 · 세금(고지서가 나왔을 때만) */
+#res{left:16px;top:98px;width:auto;height:36px;gap:16px}#hud #res .tok{height:36px;background:none;border:0;box-shadow:none;padding:0;gap:8px}#cMoney .uic{display:none}#cMoney::before{content:'';width:30px;height:30px;background:url(${IMG50('g56coin')}) center/contain no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#cMoney{margin-left:4px}#cMoney .tv{font-size:24px;color:var(--iv)}#cTax:not(:has(.tv.red)){display:none}#cTax .uic{display:none}#hud #res #cTax{padding:0 12px;border-radius:9px;background:rgba(150,38,26,.88)}#cTax .t2{flex-direction:row;gap:8px;align-items:center}#cTax .t2 b{font-size:14px;color:#ffe0cf}#cTax .tv.red{color:#fff;font-size:16px}
+#hud #hudTL{left:20px;top:140px;width:auto;height:26px;padding:0;background:none;border:0;border-image:none;box-shadow:none;flex-direction:row}#tlSub{display:flex;gap:6px}#tlSub>span:first-child{display:none}#hudTL .chip{height:26px;padding:0 10px;border-radius:7px;font:700 14px/26px 'Noto Sans KR',sans-serif}
+#hud.ev59 #duty16{display:flex!important;left:20px;top:176px;width:264px;height:auto;padding:10px 14px;border:0;border-radius:11px;background:rgba(22,16,11,.8);box-shadow:0 0 0 1.5px var(--gd)}
+/* 지도 · 시각 */
+#miniBox{right:22px;top:18px;width:168px;height:168px;box-shadow:0 0 0 2.5px rgba(243,234,217,.62),0 4px 14px rgba(0,0,0,.45)!important;overflow:hidden}#miniBox canvas{position:absolute;left:-5%!important;top:-5%!important;width:110%!important;height:110%!important;margin:0}
+#hud #clock{right:44px;top:172px;width:124px;height:30px;background:none;border:0;box-shadow:none;z-index:2;pointer-events:auto}#clkIn{position:absolute;left:0!important;top:0!important;width:100%!important;height:100%!important;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;border-radius:15px;background:rgba(22,16,11,.92);box-shadow:0 0 0 1.5px var(--ln);color:var(--iv)}#clkIn b,#clkIn span{font:700 15px/30px 'Noto Sans KR',sans-serif!important;color:var(--iv)!important;text-shadow:none}#clkIn b,#clkIn span{position:static!important;margin:0!important;padding:0!important;height:30px;transform:none}#clkIn span{color:var(--gd)!important}
+#seal{right:22px;top:212px;width:168px}
+#toasts{top:96px}#cvHud{top:22px!important}
+/* 도구 칸 */
+#hud #quick{bottom:20px;height:70px;padding:0;background:none;border:0;gap:7px}#hud #quick .qs,#hud #quick.q9 .qs{width:58px;height:68px;padding:0;border:0;border-image:none;border-radius:11px;background:var(--bx);box-shadow:0 0 0 1.5px var(--ln);position:relative;display:block;transform:none}
+#quick .qs .ic{position:absolute;left:50%;top:8px;width:38px!important;height:38px!important;margin-left:-19px}#quick .qs .n{position:absolute;left:6px;top:3px;font:700 12px/16px 'Noto Sans KR',sans-serif;color:rgba(243,234,217,.6);background:none;border:0;width:auto;height:auto;text-shadow:none}#quick .qs .c{position:absolute;left:0;right:0;bottom:4px;text-align:center;font:700 14px/16px 'Noto Sans KR',sans-serif;color:var(--iv);text-shadow:0 1px 2px #000;background:none}
+#hud #quick .qs.sel{background:rgba(74,54,22,.86);box-shadow:0 0 0 2.5px var(--gd)}#quick .qs.z{opacity:1}#quick .qs.z .ic{opacity:.35}#quick .qs.z .c{color:rgba(243,234,217,.45)}
+#hud #prompt{bottom:104px;height:42px;width:max-content;max-width:520px;left:50%;transform:translateX(-50%);padding:0 18px 0 10px;border-radius:21px;background:rgba(22,16,11,.86);box-shadow:0 0 0 1.5px var(--ln);font:700 17px 'Noto Sans KR',sans-serif;color:var(--iv)}#prompt .key{background:var(--gd);color:#2a1c0c;border:0;box-shadow:none;height:28px;width:28px;border-radius:14px;font-size:15px}#prompt.dis{color:rgba(243,234,217,.5)}
+/* 오른쪽 아래 단추 */
+#hud #keys{right:22px;bottom:20px;width:auto;height:76px;gap:10px;align-items:flex-end}#studyBtn{display:none}
+#hud .mbtn{width:72px;height:76px;border-radius:13px;background:var(--bx);box-shadow:0 0 0 1.5px var(--ln);flex-direction:column;gap:1px;padding:0}.mbtn .uic,.mbtn .ic,.mbtn .i59{width:42px!important;height:42px!important}.mbtn b{position:static;min-width:0;height:19px;padding:0;background:none;border:0;color:var(--iv);font:700 15px/19px 'Noto Sans KR',sans-serif}
+#hud .mbtn:hover{filter:none;background:rgba(74,54,22,.8);box-shadow:0 0 0 2px var(--gd)}.mbtn.on{filter:none}
+#mbStudy::before{content:'';position:absolute;left:10px;right:10px;bottom:-7px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--gd) var(--q,0%),rgba(22,16,11,.8) 0)}
+.dot59::before{content:'';position:absolute;right:-4px;top:-4px;width:16px;height:16px;border-radius:50%;background:#e2543a;box-shadow:0 0 0 2px #1a120b;z-index:3}
+/* 대화: 평소엔 말풍선 단추, 새 말은 잠깐 떴다가 사라짐 */
+#hud #chat{left:22px;bottom:20px;width:56px;height:56px;display:block;background:none;border:0;pointer-events:none}#cb59{position:absolute;inset:0;border:0;padding:0;border-radius:13px;background:var(--bx);box-shadow:0 0 0 1.5px var(--ln);pointer-events:auto;cursor:pointer;display:flex;align-items:center;justify-content:center}#cb59 .i59{width:40px;height:40px}
+#hud #chatLog{position:absolute;left:68px;bottom:0;width:256px;height:150px;padding:6px 10px;background:none;border:0;box-shadow:none;border-radius:11px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;overflow:hidden;pointer-events:none}
+#chatLog .cl{animation:cl59 9s linear forwards;font:500 15px/1.35 'Noto Sans KR',sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 4px rgba(0,0,0,.8);background:none;padding:0;border:0}#chatLog .cl b{color:var(--gd)}#chatLog .cl.sys{color:#d9cdb6}@keyframes cl59{0%,86%{opacity:1}100%{opacity:0}}
+#hud #chatIn{position:absolute;left:68px;bottom:0;width:256px;height:44px;opacity:0;pointer-events:none;border:0;border-radius:11px;background:rgba(22,16,11,.94);box-shadow:0 0 0 2px var(--gd);color:var(--iv);font:500 16px 'Noto Sans KR',sans-serif;padding:0 12px}
+#chat.on #chatIn{opacity:1!important;pointer-events:auto}#hud #chat.on #chatLog{bottom:52px;height:190px;background:rgba(22,16,11,.8);box-shadow:0 0 0 1.5px var(--ln)}#chat.on #chatLog .cl{animation:none}
+/* 휴대폰·태블릿 */
+body.touch #hud #keys{display:flex;right:22px;bottom:auto;top:216px}body.touch #mbBag{display:none}body.touch #hud #chat{left:22px;bottom:262px}body.touch #hud.duty #chatLog{display:flex}body.touch #hud.duty #chat{height:56px}
+body.touch #tbBuild,body.touch #tbCraft,body.touch #tbBag{display:none}body.touch #hud #prompt{display:none}
+body.touch #tbtns{right:26px;bottom:26px;width:250px;height:240px}#hud .tb{border:0;background:var(--bx);box-shadow:0 0 0 2px var(--ln);color:var(--iv);font:700 19px/1.25 'Noto Sans KR',sans-serif}#hud .tb.big{width:132px;height:132px;background:rgba(74,54,22,.84);box-shadow:0 0 0 3px var(--gd);padding:0 12px;word-break:keep-all;font-size:20px}#hud .tb.on{transform:none;filter:brightness(1.3)}#hud .tb.dim{background:var(--bx);box-shadow:0 0 0 2px var(--ln);color:rgba(243,234,217,.55)}
+#hud #tbAtk{width:84px;height:84px;right:142px;bottom:4px;left:auto;top:auto}#hud #tbRide{width:84px;height:84px;right:4px;bottom:144px;left:auto;top:auto}.tb .ic{width:52px;height:52px;pointer-events:none}
+body.touch #joy{background:rgba(22,16,11,.36);border:2.5px solid rgba(243,234,217,.5)}body.touch #joy.run{border-color:var(--gd)}body.touch #joyKnob{background:rgba(243,234,217,.72);border:0}
+body.touch #placeBar{top:20px}
+/* 메뉴 */
+.m59{left:44px;right:34px;top:96px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.m59 button{all:unset;position:relative;box-sizing:border-box;height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:10px;background:rgba(243,234,217,.06);box-shadow:inset 0 0 0 1.5px var(--ln);cursor:pointer;font:700 19px/24px 'Noto Sans KR',sans-serif;color:var(--iv)}.m59 button:hover{background:rgba(226,185,107,.16);box-shadow:inset 0 0 0 2px var(--gd)}.m59 .uic,.m59 .ic,.m59 .i59{width:54px;height:54px}.m59 .dot59::before{right:8px;top:8px}
+.n59{left:44px;right:34px;top:370px;display:grid;grid-template-columns:1fr 1fr;gap:0 30px;border-top:1.5px solid var(--ln);padding-top:14px;align-content:start}.n59 h4{margin:0 0 6px;font:700 18px/26px 'Noto Sans KR',sans-serif;color:var(--gd)}.n59 .r{display:flex;justify-content:space-between;gap:10px;font:500 18px/32px 'Noto Sans KR',sans-serif;color:#d8ccb6;white-space:nowrap}.n59 .r b{color:var(--iv);font-weight:700}.n59 .r.ok{color:rgba(243,234,217,.45)}.n59 .r.ok b{color:#a9cf8a}.n59 .r.go{cursor:pointer}.n59 .r.go b{color:var(--gd)}`; document.head.append(st); }
+SHOP56.menu59 = { n: '메뉴' }; SHOP56.news43 = { ad: 1, n: '새 소식' };
+{ const st = document.createElement('style'); st.textContent = `.ox57 .nw43{background:none;border:0;border-bottom:1.5px solid var(--ln);border-radius:0;min-height:56px;margin:0;padding:6px 4px}.ox57 .nw43 b{font:700 19px/26px 'Noto Sans KR',sans-serif;color:var(--iv)}.ox57 .nw43 span{font:500 16px/22px 'Noto Sans KR',sans-serif;color:#cfc2ab}.s56:has(.nw43) .ox57{top:96px}`; document.head.append(st); }
+{ const uv = updateVitHUD; updateVitHUD = function () { uv(); const P = G.P; if (!P) return; for (const [k, v] of [['hu', P.hu], ['th', P.th], ['fa', 100 - P.fa], ['he', P.he]]) { const e = $('#vb_' + k), s = (clamp(v, 0, 100) / 100).toFixed(2); if (e.dataset.p !== s) { e.dataset.p = s; e.style.setProperty('--p', s); } } }; }
+{ // 단추 다시 놓기
+  const K = $('#keys'), s = $('#mbStudy'), bg = $('#mbBag'); bg.querySelector('b').textContent = '가방'; s.querySelector('b').textContent = '공부'; K.append(s);
+  const m = h('button', { class: 'mbtn', id: 'mbMenu' }, ic59('menu'), h('b', {}, '메뉴')); m.addEventListener('click', e => { e.stopPropagation(); if (menuOk()) { sfx('tap'); openMenu59(); } }); K.append(m);
+  const c = $('#chat'), cb = h('button', { id: 'cb59' }, ic59('chat')), ci = $('#chatIn'); ci.placeholder = ''; c.prepend(cb);
+  cb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (c.classList.contains('on')) ci.blur(); else ci.focus(); });
+  ci.addEventListener('focus', () => c.classList.add('on')); ci.addEventListener('blur', () => c.classList.remove('on'));
+  $('#clock').addEventListener('click', e => { e.stopPropagation(); if (menuOk()) openMenu59(); });
+  $('#tbAct').textContent = '행동';
+}
+{ const up = updatePrompt; updatePrompt = function () { up(); if (!TOUCH.on) return; const t = G.target, b = $('#tbAct'), on = !!(t && !G.modal && !G.minigame), l = on ? String(t.lab).split(/ — | · /)[0] : '행동'; if (b.textContent !== l) b.textContent = l; b.classList.toggle('dim', !on || !!t.dis || !t.act); }; }
+function duty59() { const d = $('#duty16'); return d && d.style.display !== 'none' && $('#duty16H').textContent ? d : null; }
+{ const uh = updateHUD; let n = 0; updateHUD = function () { uh(); if (n++ % 5) return; if (n === 1) { $('#tbAtk').replaceChildren(iconEl('sword', 52)); $('#tbRide').replaceChildren(iconEl('aniHorse', 52)); } const P = G.P, T = P.teacher; $('#mbStudy').style.display = T ? 'none' : ''; const q = T ? null : misToday()?.l.find(m => m.id === 'quiz'), v = q ? Math.min(100, Math.round(q.n / q.goal * 100)) + '%' : '100%'; const s = $('#mbStudy'); if (s.dataset.q !== v) { s.dataset.q = v; s.style.setProperty('--q', v); } $('#hud').classList.toggle('ev59', !!G.ev16); $('#mbMenu').classList.toggle('dot59', !T && (dexReady44() > 0 || !!duty59())); }; }
+function openMenu59() {
+  openPanel('menu59', '메뉴', b => {
+    const P = G.P, T = P.teacher, w = h('div', { class: 's56' }), X = h('button', { class: 'x56' }); X.addEventListener('click', () => closePanel());
+    const go = (ic, t, f, o = {}) => { const e = h('button', { class: o.dot ? 'dot59' : '', 'data-tip': o.tip || '' }, ic, t); e.addEventListener('click', () => { sfx('tap'); if (o.stay) { f(); refreshPanel(); } else { closePanel(); f(); } }); return e; };
+    const u = c => h('i', { class: 'uic ' + c }), L = [go(u('u0'), '가방', openBag), go(u('u1'), '제작', openCraft), go(u('u2'), '건축', () => { if (G.moveMode) return; G.build = !G.build; G.action = null; renderQuick(); }), go(ic59('map'), '지도', openMap18)];
+    if (!T) L.push(go(iconEl('dogam', 54), '도감', openDex, { dot: dexReady44() > 0 })); L.push(go(iconEl('trophy', 54), '순위', openRank), go(ic59('news'), '새 소식', openNews43), go(ic59('help'), '도움말', () => $('#helpBtnF').click()), go(ic59('sound'), SND.on ? '소리 끄기' : '소리 켜기', () => setSound(!SND.on), { stay: 1 }));
+    if (P.mount) L.push(go(iconEl('aniHorse', 54), P.walk ? '타기' : '내리기', toggleRide)); if (!T && duty59()) L.push(go(iconEl('ic_samo', 54), '관아 업무', () => $('#duty16').click(), { dot: 1 })); if (T) L.push(go(u('u11'), '관리', () => $('#tchBtn').click()));
+    w.append(h('div', { class: 'nm56' }, T ? '선생님' : G.nick), X, h('div', { class: 'm59' }, ...L.slice(0, 15)));
+    const r = (a, v, c = '') => h('div', { class: 'r ' + c }, h('span', {}, a), h('b', {}, v)), l = h('div', {}, h('h4', {}, '오늘의 할 일')), M = T ? null : misToday();
+    if (M) M.l.forEach(m => { const ok = m.n >= m.goal, e = r(MIS[m.id].t(m.goal), ok ? '✓' : `${fmt(m.n)}/${fmt(m.goal)}`, (ok ? 'ok' : m.id === 'quiz' ? 'go' : '')); if (!ok && m.id === 'quiz') e.addEventListener('click', () => { closePanel(); openDesk(); }); l.append(e); });
+    const R = h('div', {}, h('h4', {}, '마을'), r('신분', statusName(P)), r($('#tTaxL').textContent, $('#tTax').textContent), r('민심', (G.world.minsim || 0) + '%'), r(evNow().name, G.boom ? `${ITEMS[G.boom].name} ×1.8` : '-'));
+    w.append(h('div', { class: 'n59', style: `top:${96 + Math.ceil(L.length / 5) * 124 + 12}px` }, M ? l : h('div', {}, h('h4', {}, '학급'), r('접속', Object.keys(G.online || {}).length + '명')), R)); b.append(w);
+  });
+}
+addEventListener('keydown', e => { if (e.key !== 'Escape' || !menuOk() || G.build || G.place || G.moveMode || G.dlg || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; e.stopImmediatePropagation(); openMenu59(); }, true);
+
+/* =========================================================
+   60. 마우스를 올려놓으면 설명 (12/22 밤) — 물건·단추·표시·마을 사람·장소. 손가락 화면은 길게 누르기
+   ========================================================= */
+{ const o = iconEl; iconEl = function (id, s) { const e = o(id, s); e.dataset.it = id; return e; }; }
+const TIPUI60 = [
+  ['#vb_he', () => ['건강 ' + Math.round(G.P.he), '0이 되면 쓰러짐 · 의원, 탕약으로 회복']], ['#vb_hu', () => ['허기 ' + Math.round(G.P.hu), '먹으면 참 · 0이면 건강이 줄어듦']], ['#vb_th', () => ['갈증 ' + Math.round(G.P.th), '우물 물, 물 든 호리병 · 0이면 건강이 줄어듦']], ['#vb_fa', () => ['피로 ' + Math.round(G.P.fa), '밤에 집에서 자면 풀림 · 100이면 느려짐']],
+  ['#cMoney,.mn56', () => ['가진 돈', '작물 팔기 · 공부 · 뱃길 장사로 벎']], ['#cTax', () => ['세금 고지서', '기한 안에 관아 호방에게 내기 · 못 내면 부역']],
+  ['#miniBox', () => ['마을 지도', '누르면 크게 · 갈 곳을 누르면 길 안내', 'M']], ['#clock', () => { const e = evNow(); return [`${dayOf(G.T)}일 ${clockStr(G.T)}`, `${e.name} · ${e.desc}`]; }],
+  ['#mbBag', () => [`가방 ${invCount()}/${invCap()}칸`, '가진 물건 보기 · 먹기 · 쓰기', 'I']], ['#mbStudy', () => { const q = misToday()?.l.find(m => m.id === 'quiz'); return ['공부', `영어·수학 문제 풀고 냥 받기 · 연달아 맞히면 더 많이${q ? ` · 오늘 ${q.n}/${q.goal}` : ''}`, 'Q']; }],
+  ['#mbMenu', () => ['메뉴', '제작 · 건축 · 도감 · 순위 · 도움말 · 할 일', 'Esc']], ['#cb59', () => ['대화', '마을 사람 모두에게 보임', 'Enter']], ['#tbAtk', () => ['공격', '들고 있는 무기 휘두르기']], ['#tbRide', () => ['탈것', '타기 · 내리기']],
+  ['.up,.dn', () => ['시세', '▲ 지난번보다 비쌈 · ▼ 쌈']], ['#vSick', () => ['병', '느려지고 건강이 줄어듦 · 의원, 탕약']], ['#vBleed', () => ['피', '건강이 줄어듦 · 무명 붕대, 의원']]
+];
+const TIPCHIP60 = { 국밥: '이동이 빨라짐', 막걸리: '제작할 때 맞히는 칸이 넓어짐', 감투: '맞아도 다치지 않음', 감면: '암행어사가 다녀가 세금이 줄어듦', 건축: '집 짓는 중 · B로 끝내기', 잔치: '파는 값 +20%' };
+const TIPM60 = { 제작: '재료로 연장·옷감·음식 만들기', 건축: '마당에 벽·바닥·울타리 짓기', 지도: '갈 곳을 누르면 길 안내', 도감: '처음 얻은 물건 모으기 · 모으면 보상', 순위: '재산·정답·펫 겨루기 순위', '새 소식': '새로 생긴 것', 도움말: '선비에게 물어보기', '관아 업무': '벼슬아치가 오늘 할 일' };
+const TIPW60 = { merchant: '작물 팔기 · 씨앗, 묘목, 거름 사기', hobang: '세금 내기 · 가판대 허가', smith: '연장 사기 · 무기 강화 · 굴 장비 만들기', jumo: '밥 먹기 · 마을 잔치 열기', fisher: '낚시 · 물고기 팔기', foreigner: '외래 씨앗 · 사치품', seonbi: '공부 · 과거 시험으로 신분 올리기', doctor: '병, 상처 고치기 · 쓰러진 펫 고치기', miner: '철광석을 철괴로 · 도구 연마', herbalist: '약초, 고기, 가죽 팔기 · 덫 사기', ssireum: '씨름 이기면 상금', yeotjang: '깨진 독, 빈 병을 엿으로 바꾸기', peddler: '귀한 씨앗 한정 판매', haengsu: '먼 고을 물건 팔기 · 봇짐 늘리기', bookman: '책 사기 · 읽으면 공부 점수', cloth: '옷, 신, 망태기 · 옷 물들이기' };
+const TIPP60 = [[/^뱃사공/, '배 타고 부산포 · 마포나루 · 조천포로'], [/^호랑이굴/, '5층까지 · 문제 풀고 싸워 보물 얻기'], [/^게시판/, '시세 폭등 · 현상수배 · 투서'], [/^계급표/, '우리 반 신분표'], [/^마을 순위/, '재산 · 정답 · 도감 순위'], [/^(마을 )?곳간/, '모두 함께 채우면 작물 값이 오름'], [/모금$/, '함께 돈을 모아 마을 건물 짓기'], [/^활쏘기/, '과녁 맞히기'], [/^신문고/, '벼슬아치는 재판을 맡음'], [/^봉수대/, '불 피워 알리기'], [/^산성/, '함께 산성 쌓기'], [/^낚시$/, '찌가 움직일 때 당기기'], [/^물 마시기/, '갈증 채우기 · 호리병 채우기'], [/의 가판대$/, '친구가 파는 물건 사기'], [/가판대/, '내 물건을 직접 팔기'], [/^반짝이는 땅/, '파면 보물이 나올 수 있음'], [/^줄타기/, '구경하면 흥이 오름']];
+const TIPI60 = { fert: '밭에 주면 2배 빨리 자람', fertQ: '심기 전 밭에 주면 특상품이 잘 나옴', fertQ2: '밑거름보다 특상품이 더 잘 나옴', bait: '덫·통발에 넣는 미끼', fuel: '경운기 같은 동력 연장에 씀', ore: '돌쇠아범에게 맡기면 철괴', orb17: '도깨비에게 주고 보물과 바꿈', cveye: '대장간에서 당파 만들 때', cvfur: '당파·펫 갑옷 만들 때 · 약초 할멈에게 팔기', cvclaw: '월도·펫 목걸이 만들 때 · 약초 할멈에게 팔기', cvamber: '대장간에서 월도 만들 때', cvcrys: '펫 갑옷·목걸이 만들 때', cvbell: '굴 대왕을 물리친 증표', pfood: '펫 먹이', dfish: '펫 먹이', carrot: '펫 먹이', pbell: '펫에게 걸면 애정 +40', hori: '우물에서 물을 채움', scrap_pot: '엿장수에게 주면 엿가락 3개', scrap_bottle: '엿장수에게 주면 엿가락 2개', rotten: '엿장수에게 주면 엿가락 1개', stone: '엿장수에게 5개 주면 엿가락 1개', milseo: '가방에서 읽기', bangmangi: '하루 한 번 금 나와라 뚝딱', gamtu: '쓰는 동안 맞아도 다치지 않음', jegi: '제기차기 놀이', cvtorch: '굴에서 밝힘' };
+const TIPS60 = {}; let use60 = null;
+function uses60(id) { if (!use60) { use60 = {}; for (const r of RECIPES) for (const k in r.need) (use60[k] = use60[k] || []).push(r.name); } return use60[id] || []; }
+function tipItem60(id) {
+  const it = ITEMS[id]; if (!it || !it.name) return null; const o = [], P = G.P, b = it.base || id;
+  if (typeof TOOL_DESC !== 'undefined' && TOOL_DESC[id]) o.push(TOOL_DESC[id]); if (TIPI60[id]) o.push(TIPI60[id]);
+  if (it.kind === 'seed') { const c = CROPS[it.crop]; if (c) o.push('갈아 놓은 밭에 심기', `다 자라면 ${c.name} · 하나에 ${fmt(priceOf(c.id))}냥`); }
+  if (it.eat) { const e = it.eat, L = []; if (e.hu) L.push('허기 +' + e.hu); if (e.th) L.push('갈증 +' + e.th); if (e.he) L.push('건강 +' + e.he); if (e.cure) L.push('병 나음'); if (e.stanch) L.push('피 멎음'); o.push('먹으면 ' + L.join(' · ')); if (e.stanch) o[o.length - 1] = '감으면 피가 멎음'; }
+  const u = uses60(b); if (u.length) o.push('만들기: ' + [...new Set(u)].slice(0, 4).join(', ') + (u.length > 4 ? ' 등' : ''));
+  if (it.sell && !it.noInv) o.push(`${it.lux ? '되팔기' : (it.buyer === 'fisher' ? '강태공' : it.buyer === 'herbalist' ? '약초 할멈' : '수매상') + '에게'} ${fmt(it.lux ? luxPrice(id) : priceOf(id))}냥${G.boom === id ? ' · 오늘 시세 폭등' : ''}`);
+  if (it.q) o.unshift('특상품'); const n = P && P.inv && P.inv[id]; return o.length ? [it.name + (n ? ` ×${n}` : ''), o.join('\n')] : [it.name + (n ? ` ×${n}` : ''), '']; }
+{ const st = document.createElement('style'); st.textContent = `
+#tip60{position:fixed;left:0;top:0;z-index:2147480000;max-width:300px;padding:9px 13px 10px;border-radius:9px;background:rgba(18,13,9,.95);box-shadow:0 0 0 1.5px rgba(226,185,107,.6),0 6px 18px rgba(0,0,0,.45);color:#e4d9c4;font:500 14px/1.5 'Noto Sans KR',sans-serif;white-space:pre-line;word-break:keep-all;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}#tip60.on{opacity:1;visibility:visible}
+#tip60 b{display:block;font:700 15px/1.45 'Noto Sans KR',sans-serif;color:#f1d9a4}#tip60 kbd{display:inline-block;margin-left:8px;padding:0 6px;border-radius:5px;background:rgba(243,234,217,.16);font:700 12px/18px 'Noto Sans KR',sans-serif;color:#f3ead9;vertical-align:1px}`; document.head.append(st); }
+const TIP60 = { el: h('div', { id: 'tip60' }), t: 0, k: null }; document.body.append(TIP60.el);
+function tipOf60(e) {
+  if (!G.P || G.phase !== 'play' || !e || !e.closest) return null; const d = e.closest('[data-tip]'); if (d && d.dataset.tip) return [d.textContent.trim(), d.dataset.tip];
+  for (const [s, f] of TIPUI60) if (e.closest(s)) return f();
+  const m = e.closest('.m59 button'); if (m) { const t = m.textContent.trim(); return TIPM60[t] ? [t, TIPM60[t]] : null; }
+  const c = e.closest('#hudTL .chip'); if (c) { const w = c.textContent.trim().split(' ')[0]; return TIPCHIP60[w] ? [w, TIPCHIP60[w] + (/\d/.test(c.textContent) ? ` · ${c.textContent.match(/\d+/)[0]}분 남음` : '')] : null; }
+  const box = e.closest('.c56,.tile,.qs,.row,.nw43,.stc,.slot') || e, i = e.closest('[data-it]') || box.querySelector('[data-it]'); if (!i) return null; const t = tipItem60(i.dataset.it); if (!t) return null;
+  const n = box.querySelector && box.querySelector('.nn,.nm,.tn'); if (n && !t[1]) return null; return t; }
+function showTip60(t, x, y) { const el = TIP60.el, k = t.join('|'); if (TIP60.k !== k) { TIP60.k = k; el.replaceChildren(h('b', {}, t[0], t[2] ? h('kbd', {}, t[2]) : ''), t[1] || ''); } el.classList.add('on'); const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight; let L = x + 16, T = y + 20; if (L + r.width > W - 8) L = Math.max(8, x - r.width - 12); if (T + r.height > H - 8) T = Math.max(8, y - r.height - 14); el.style.transform = `translate(${Math.round(L)}px,${Math.round(T)}px)`; }
+function hideTip60() { if (TIP60.t) { clearTimeout(TIP60.t); TIP60.t = 0; } TIP60.el.classList.remove('on'); }
+// 화면 위 단추·물건
+let tipE60 = null, tipX60 = 0, tipY60 = 0;
+addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; tipX60 = e.clientX; tipY60 = e.clientY; if (e.target === CV) { if (tipE60) { tipE60 = null; hideTip60(); } return; } const t = tipOf60(e.target); if (!t) { if (tipE60) { tipE60 = null; hideTip60(); } return; } const k = t[0]; if (tipE60 === k && TIP60.el.classList.contains('on')) { showTip60(t, tipX60, tipY60); return; } if (tipE60 !== k) { tipE60 = k; hideTip60(); TIP60.t = setTimeout(() => { TIP60.t = 0; showTip60(t, tipX60, tipY60); }, 220); } }, { passive: true });
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { hideTip60(); tipE60 = null; } }, { passive: true, capture: true }); addEventListener('blur', hideTip60); addEventListener('keydown', hideTip60, { passive: true });
+document.addEventListener('mouseleave', hideTip60); { const op = openPanel; openPanel = function (...a) { hideTip60(); tipE60 = null; return op(...a); }; }
+// 마을 사람·장소 (마우스가 땅 위에 있을 때)
+const V60 = new THREE.Vector3(); let tipW60 = null, tipWat60 = 0;
+function world60() {
+  if (tipE60 || performance.now() - MOUSE18.at > 6000 || G.modal || G.dlg || G.minigame || CAM.drag || G.phase !== 'play' || TOUCH.on) { if (tipW60) { tipW60 = null; hideTip60(); } return; }
+  const r = CV.getBoundingClientRect(), mx = MOUSE18.x, my = MOUSE18.y, at = (x, y, z) => { V60.set(x, y, z).project(camera); return V60.z < 1 ? [r.left + (V60.x + 1) / 2 * r.width, r.top + (1 - V60.y) / 2 * r.height] : null; }; let b = null, bd = 1e9;
+  for (const n of NPCS) { const a = n.av; if (!a || !a.g.visible || !TIPW60[n.id] || (n.when && !n.when())) continue; const p = a.g.position; if (Math.hypot(p.x - ME.x, p.z - ME.z) > 40) continue; const f = at(p.x, 0, p.z); if (!f) continue; const [fx, fy] = f, t = at(p.x, 2.3, p.z), H = t ? fy - t[1] : 60; if (Math.abs(mx - fx) < H * 0.42 && my < fy + 8 && my > fy - H * 1.1) { const d = Math.abs(mx - fx); if (d < bd) { bd = d; b = [NPC_LABEL[n.id] || n.name, TIPW60[n.id]]; } } }
+  if (!b) for (const i of INTER) { const dx = i.x - ME.x, dz = i.z - ME.z; if (!(dx * dx + dz * dz < 1600)) continue; let l = null; try { l = i.label && i.label(); } catch (e) { } if (l && l.lab) l = l.lab; if (typeof l !== 'string') continue; const d = TIPP60.find(([q]) => q.test(l)); if (!d) continue; const f = at(i.x, 1.1, i.z); if (!f) continue; const q = Math.hypot(mx - f[0], my - f[1]); if (q < 52 && q < bd) { bd = q; b = [l.split(' — ')[0], d[1]]; } }
+  if (!b) { if (tipW60) { tipW60 = null; hideTip60(); } return; } if (tipW60 !== b[0]) { tipW60 = b[0]; tipWat60 = performance.now(); return; } if (performance.now() - tipWat60 > 200) showTip60(b, mx, my);
+}
+{ const up = updatePrompt; updatePrompt = function () { up(); try { world60(); } catch (e) { } }; }
+// 손가락: 길게 누르면 설명, 떼면 잠시 뒤 사라짐 (길게 누른 것은 누르기로 치지 않음)
+{ let t = 0, x = 0, y = 0, hot = 0, hid = 0; const off = () => { if (t) { clearTimeout(t); t = 0; } };
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; off(); clearTimeout(hid); hideTip60(); hot = 0; if (e.target === CV || (e.target.closest && e.target.closest('#joy,#tbtns'))) return; const q = tipOf60(e.target); if (!q) return; x = e.clientX; y = e.clientY; t = setTimeout(() => { t = 0; hot = performance.now(); showTip60(q, x - 30, y - 90); }, 450); }, { passive: true, capture: true });
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse' && t && Math.hypot(e.clientX - x, e.clientY - y) > 12) off(); }, { passive: true, capture: true });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerType === 'mouse') return; off(); if (hot) { hid = setTimeout(hideTip60, 1600); if (performance.now() - hot > 0) setTimeout(() => { hot = 0; }, 80); } }, { passive: true, capture: true });
+  addEventListener('click', e => { if (hot) { e.stopPropagation(); e.preventDefault(); hot = 0; } }, true); addEventListener('contextmenu', e => { if (TOUCH.on) e.preventDefault(); }); }
+
+const BUILD_ID = '1222223026';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -12403,15 +12553,14 @@ function trainPet43() {
 function trainBtn43(s) { return trnMax43(s) ? null : btn('훈련', trainPet43, 'sm green'); }
 
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
-const NEWS43 = { id: '1222k', date: '12월 22일', l: [
-  ['flower', '새 땅과 바람', '풀밭·흙길·장터를 새로 깔고, 나무와 풀이 바람에 흔들림'],
+const NEWS43 = { id: '1222n', date: '12월 22일', l: [
+  ['coin', '새 가게', '주인이 가까이 보이고, 물건은 그림 칸으로 고르기'],
+  ['dogam', '새 화면', '제작·건축·도감·순위·할 일은 오른쪽 아래 메뉴에'],
+  ['bk_cj', '설명', '물건·단추·마을 사람에 마우스를 올리면 설명, 손가락은 길게 누르기'],
   ['boat47', '뱃길 장사', '포구에서 배 타고 부산포·한양·제주로, 풍랑을 이기고 사고팔기'],
   ['evo50', '펫 최종 진화', 'Lv20과 애정 80이면 진화 시험, 일곱 마리 모두 새 모습'],
-  ['sword', '무기마다 다른 공격', '몽둥이는 내려치고, 환도는 돌고, 당파는 찌르고, 월도는 크게 벰'],
   ['cvclaw', '더 무서워진 호랑이굴', '짐승이 둘러싸고 앞질러 덮침, 빨간 표시를 피해야 함'],
-  ['pamedal', '펫 겨루기', '목장 옆 마당, 펫이 없으면 빌려줌'],
-  ['bag3', '가방 만들기', '가방에서 만들면 500칸까지, 씨앗은 칸을 안 씀'],
-  ['dexbook', '도감 보상', '30종 금빛 옷, 60종 해치, 90종 구미호']
+  ['pamedal', '펫 겨루기', '목장 옆 마당, 펫이 없으면 빌려줌']
 ] };
 function openNews43() {
   G.P.nw = NEWS43.id; save();
