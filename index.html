@@ -2767,7 +2767,9 @@ function farmTarget(pi, tk, c) {
     if (!isWet(cell, T)) return { ...base, lab: canTier() ? '물주기 (' + ['', '앞 3칸', '둘레 9칸', '둘레 25칸'][canTier()] + ')' : '물주기', timed: waterT(), act: () => water(pi, tk, false) };
     if (!cell.q && (has('fertQ2') || has('fertQ')) && typeof fertilizeQ === 'function') { const k = has('fertQ2') ? 'fertQ2' : 'fertQ'; return { ...base, lab: ITEMS[k].name + ' 주기', act: () => fertilizeQ(pi, tk, k) }; }
     if (has('fert') && !cell.f && typeof fertilize === 'function') return { ...base, lab: '웃거름 주기', act: () => fertilize(pi, tk) };
-    return { ...base, lab: `${CROPS[cell.c].name} ${Math.floor(growthAt(cell, T) / CROPS[cell.c].time * 100)}%${cell.q ? ' ' + '★'.repeat(cell.q) : ''}`, dis: true };
+    const gl = `${CROPS[cell.c].name} ${Math.floor(growthAt(cell, T) / CROPS[cell.c].time * 100)}%${cell.q ? ' ' + '★'.repeat(cell.q) : ''}`;
+    if (canBoost43()) return { ...base, repeat: false, soft: 1, lab: gl + ' · 앞당기기', act: () => { if (performance.now() - (G.doneAt || 0) > 700) openDesk('field'); } };
+    return { ...base, lab: gl, dis: true };
   }
   if (!cell && soil && !pd.seized && !G.P.seized) {   // 친구 밭 빈 칸: 내 씨앗 심어 주기
     const s = G.qs, id = 'seed_' + CROPS[s].id;
@@ -2802,9 +2804,9 @@ function findTarget() {
   if (G.build && t) return t;                     // 건축 중에는 건축 대상이 우선
   // 등 뒤에 있는 시설보다 바라보는 땅 칸이 우선
   const behind = o => { if (!o) return false; const dx = o.x - ME.x, dz = o.z - ME.z, l = Math.hypot(dx, dz) || 1; return (dx * Math.sin(ME.heading) + dz * Math.cos(ME.heading)) / l < -0.1; };
-  if (t && !t.dis && best && behind(best)) return t;
+  if (t && !t.dis && !t.soft && best && behind(best)) return t;
   // 바로 옆(2m 안)의 사람·시설이 우선, 아니면 바라보는 땅 칸
-  if (best && (bd < 2.0 || !t || t.dis || t.key[0] === 'L')) return best;
+  if (best && (bd < 2.0 || !t || t.dis || t.soft || t.key[0] === 'L')) return best;
   return t || best;
 }
 function tryInteract(fromRepeat) {
@@ -2821,7 +2823,7 @@ function updateAction(dt) {
   if (a) {
     a.t += dt;
     if (Math.hypot(ME.x - a.sx, ME.z - a.sz) > 0.4 || !G.target || G.target.key !== a.target.key || G.modal || G.minigame || (a.rep && !G.eHeld)) { G.action = null; }
-    else if (a.t >= a.dur) { G.action = null; a.target.act(); G.lastAct = performance.now(); }
+    else if (a.t >= a.dur) { G.action = null; a.target.act(); G.lastAct = G.doneAt = performance.now(); }
   } else if (G.eHeld && performance.now() - G.lastAct > 150) tryInteract(true);
   const pb = $('#pbar'); const w = G.action ? Math.min(100, G.action.t / G.action.dur * 100) : 0;
   pb.style.width = w + '%';
@@ -2984,7 +2986,7 @@ function openBuyer(id, title, buyer, extra) {
     const s = sec('매입');
     Object.keys(ITEMS).filter(k => ITEMS[k].buyer === buyer).forEach(k => {
       const n = G.P.inv[k] || 0;
-      s.append(row(iconEl(k), nm(ITEMS[k].name), priceSpan(k), h('span', { class: 'ow' }, '×' + n), btn('1개', () => sellTo(k, 1), 'sm', n < 1), btn('전부', () => sellTo(k, n), 'sm green', n < 1)));
+      s.append(row(iconEl(k), nm(ITEMS[k].name), priceSpan(k), h('span', { class: 'ow' }, '×' + n), btn('1개', () => sellTo(k, 1), 'sm', n < 1), btn('전부', () => sellTo(k, n), 'sm green', n < 1), n > 0 ? hgBtn43(k, n, () => openBuyer(id, title, buyer, extra)) : null));
     });
     b.append(s);
     if (extra) extra(b);
@@ -3946,7 +3948,7 @@ function updateCreatures(dt) {
 /* ---------- 움직임: 돌아다님 → 쫓아옴 → 웅크림(빨간 원) → 덮침 → 물러남 ---------- */
 function creatureAI(c, dt) {
   const def = CRE[c.kind], dx = ME.x - c.x, dz = ME.z - c.z, d = Math.hypot(dx, dz);
-  const prey = Math.hypot(ME.x, ME.z) > 146 && !G.sleep && !G.dead && !G.minigame && G.phase === 'play';
+  const prey = Math.hypot(ME.x, ME.z) > 146 && !(G.modal === 'q18' && G.q18?.o.safe) && !G.sleep && !G.dead && !G.minigame && G.phase === 'play';
   const chaseR = c.boss ? 12 : def.chase || 14;
   if (c.angry > 0) c.angry -= dt;
   c.t -= dt; let mvx = 0, mvz = 0, sp = 0;
@@ -4031,7 +4033,7 @@ function attack() {
     const dx = c.x - ME.x, dz = c.z - ME.z, d = Math.hypot(dx, dz);
     if (d > w.range + (c.boss ? 0.6 : 0)) continue;
     if (d > 0.3 && (dx * hx + dz * hz) / d < Math.cos(w.arc / 2)) continue;
-    damageFoe(c, w.dmg, d > 0.01 ? dx / d : hx, d > 0.01 ? dz / d : hz); hit++;
+    damageFoe(c, w.dmg * wpMul43(), d > 0.01 ? dx / d : hx, d > 0.01 ? dz / d : hz); hit++;
   }
   sfx(hit ? 'chop' : 'tap');
 }
@@ -4068,7 +4070,7 @@ function foeDown(c) {
   if (c.kind === 'bandit') { giveIncome(20 + Math.floor(Math.random() * 21) + c.loot, '산적 소탕'); return; }
   const got = [];
   for (const [id, q, p] of def.loot || []) if (Math.random() < p && addItem(id, q, true)) got.push(ITEMS[id].name);
-  if (got.length) { spawnFloat(got.join(' · '), '#ffd75e', c.x, c.z); sfx('good'); }
+  if (got.length) { spawnFloat(got.join(' · '), '#ffd75e', c.x, c.z); sfx('good'); addCarc43(c); }
   save(true);
 }
 function showSwing(w) {
@@ -4080,7 +4082,7 @@ function showSwing(w) {
   SWING.geometry.dispose();
   const g = new THREE.RingGeometry(w.range * 0.35, w.range, 20, 1, Math.PI / 2 - w.arc / 2, w.arc); g.rotateX(-Math.PI / 2); SWING.geometry = g;
   SWING.position.set(ME.x, 1.0, ME.z); SWING.rotation.y = ME.heading - Math.PI; SWING.visible = true; SWING.t = 0.16;
-  SWING.material.color.set(w.id === 'sword' ? 0xe8f4ff : 0xfff3dc);
+  const wl = wpLv43(); SWING.material.color.set(wl >= 10 ? 0xffc93c : wl >= 5 ? 0x7fd0ff : w.id === 'sword' ? 0xe8f4ff : 0xfff3dc);
 }
 function updateCombat(dt) {
   G.atkCd = (G.atkCd || 0) - dt;
@@ -8153,6 +8155,7 @@ function stat18() { const P = G.P; P.q18 = P.q18 || { ok: 0, n: 0, st: 0, best: 
 const qid18 = Q => Q.q + '|' + Q.a;
 function tally18(ok, Q) {
   const s = stat18(); s.n++;
+  { const k = String(G.modal === 'q18' && (G.q18?.o.by || G.q18?.o.key) || 'etc').split(':')[0]; s.by = s.by || {}; s.by[k] = (s.by[k] || 0) + 1; }   // 어디서 푼 문제인지
   try {   // 날짜별 기록(선생님 화면에서 봄): days['2026-12-15'] = [푼 수, 맞힌 수], 최근 14일
     const d = misDate(); s.days = s.days || {}; const r = s.days[d] = s.days[d] || [0, 0]; r[0]++; if (ok) r[1]++;
     const ks = Object.keys(s.days).sort(); while (ks.length > 14) delete s.days[ks.shift()];
@@ -8200,11 +8203,11 @@ function renderQ18(b) {
   const o = st.o, s = stat18();
   if (st.done) {
     b.append(h('div', { class: 'mg' }, h('div', { class: 'big' }, st.endTitle || `${st.i}문제 중 ${st.ok}문제 맞힘`), st.endSub ? h('div', { class: 'mgq' }, st.endSub) : null,
-      h('div', { class: 'btns' }, btn('확인', () => { const bk = o.back; G.q18 = null; if (bk) bk(); else closePanel(); }, 'green'))));
+      h('div', { class: 'btns' }, ...(st.act ? st.act.map(a => btn(...a)) : [btn('확인', () => { const bk = o.back; G.q18 = null; if (bk) bk(); else closePanel(); }, 'green')]))));
     return;
   }
   const Q = st.cur, rest = Math.ceil(((s.lk || 0) - Date.now()) / 1000);
-  const head = h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s), Q.re ? h('span', { class: 'chip off' }, '복습') : null, o.n > 1 ? h('span', { class: 'chip' }, `${st.i + 1} / ${o.n}`) : null, s.st >= 2 ? h('span', { class: 'chip r' }, `연속 ${s.st}`) : null);
+  const head = h('div', { class: 'q18h' }, h('span', { class: 'chip ' + (Q.s === '수학' ? 'b' : 'g') }, Q.s), Q.re ? h('span', { class: 'chip off' }, '복습') : null, o.n > 1 ? h('span', { class: 'chip' }, `${st.i + 1} / ${o.n}`) : null, s.st >= 2 ? h('span', { class: 'chip r' }, `연속 ${s.st}`) : null, o.chip ? h('span', { class: 'chip' }, o.chip()) : null);
   const box = h('div', { class: 'mg' }, head, h('div', { class: 'gwq q18q' }, Q.q));
   if (Q.say) box.append(h('div', { class: 'btns' }, btn(Q.listen ? '다시 듣기' : '듣기', () => say18(Q.say), 'sm')));
   if (st.last) box.append(h('div', { class: 'mgres', style: st.lastOk ? 'color:#3f6b3a' : 'color:#a3262a' }, st.last));
@@ -8227,7 +8230,7 @@ function pickQ18(v) {
   sfx(ok ? 'good' : 'bad'); if (Q.sayAfter) say18(Q.sayAfter);
   save(true); refreshPanel();
   setTimeout(() => {
-    if (G.q18 !== st) return;
+    if (G.q18 !== st || st.done) return;
     st.lock = 0; st.i++; st.last = null;
     if (st.o.n && st.i >= st.o.n) return endQ18();
     st.cur = next18(st.o, st.i); save(true);
@@ -8247,17 +8250,19 @@ const DESK_HAK = 20, DESK_FERT = 10;   // 게임 하루에 공부 점수 20점, 
 function openDesk(from) {
   const P = G.P, d = dayOf(G.T); P.dk18 = P.dk18 && P.dk18.d === d ? P.dk18 : { d, hak: 0, f: 0, ok: 0 };
   quiz18({
-    title: from === 'house' ? '공부 상' : '공부', subj: 'mix', n: 0, key: 'desk',
+    title: from === 'field' ? '밭 앞당기기' : from === 'house' ? '공부 상' : '공부', subj: 'mix', n: 0, key: 'desk', by: from === 'field' ? 'field' : 'desk',
+    chip: from === 'field' ? () => `밭 ${fieldPct43()}%` : null,
     each(ok) {
       if (!ok) return null; const k = P.dk18, g = typeof G16 === 'function' ? G16() : null; const out = [];
-      k.ok++;
+      k.ok++; if (boost43()) out.push('밭 +10초');
+      if (from === 'field' && !growCells43().length) { const st = G.q18; setTimeout(() => { if (G.q18 === st) endQ18(); }, 800); }
       const pay = Math.min(stat18().st, 10);   // 연속으로 맞힐수록 1냥 → 10냥
       if (P.seized && P.debt > 0) giveIncome(pay, '공부'); else P.money += pay; out.push(`+${pay}냥`);
       if (g && k.hak < DESK_HAK) { g.hak += 1; k.hak++; out.push('공부 +1'); }
       if (k.ok % 2 === 0 && k.f < DESK_FERT) { addItem('fert', 1, true); k.f++; out.push('웃거름 +1'); }
       return out.join(' · ');
     },
-    end(ok, n) { return { title: `${n}문제 중 ${ok}문제 맞힘`, sub: `오늘 웃거름 ${P.dk18.f}/${DESK_FERT} · 공부 점수 ${P.dk18.hak}/${DESK_HAK}` }; },
+    end(ok, n) { bstFlush43(); if (from === 'field') return growCells43().length ? 'close' : { title: '밭이 다 자랐어요!' }; return { title: `${n}문제 중 ${ok}문제 맞힘`, sub: `오늘 웃거름 ${P.dk18.f}/${DESK_FERT} · 공부 점수 ${P.dk18.hak}/${DESK_HAK}` }; },
     back: () => from === 'house' ? openHouse() : closePanel()
   });
 }
@@ -9118,6 +9123,7 @@ const CHIP = 'height:28px;padding:0 12px;border-radius:6px';
 function openSmithy() {
   openPanel('smithy', '대장간', b => {
     const P = G.P;
+    if (weapon()) b.append(sec('무기 강화', forgeRow43(() => openSmithy())));
     b.append(sec('견습 과정', row(iconEl('hoe'), nm('대장장이 자격증 — 담금질 5번 중 4번 성공'), P.lic.smith ? h('span', { class: 'chip g', style: CHIP }, '합격') : btn('시험 50냥', startSmithTest, 'sm gold', P.money < 50))));
     const s1 = sec('무기');
     SMITH_SHOP.forEach(id => { const it = ITEMS[id]; s1.append(row(iconEl(id), nm(`${it.name} — ${TOOL_DESC[id]}`), h('span', { class: 'pr' }, fmt(it.shop) + '냥'), h('span', { class: 'ow' }, has(id) ? '보유' : ''), btn('사기', () => buyTool(id), 'sm green', P.money < it.shop))); });
@@ -9235,7 +9241,8 @@ function openMerchant() {
     const sell = h('div', { class: 'col' }, h('div', { class: 'stitle' }, '팔기'));
     const ids = Object.keys(G.P.inv).filter(k => ITEMS[k]?.sell && !ITEMS[k].buyer && G.P.inv[k] > 0);
     if (!ids.length) sell.append(h('div', { class: 'empty' }, '팔 물건이 없습니다'));
-    ids.forEach(id => sell.append(row(iconEl(id), h('span', { class: 'nm' + (ITEMS[id].name.length >= 5 ? ' nm2' : '') }, ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'), ITEMS[id].lux ? null : btn('흥정 +50%', () => haggle18(id, G.P.inv[id]), 'sm gold'))));
+    if (cropList43().length > 1) sell.append(h('div', { class: 'btns', style: 'margin:0 0 6px' }, btn(hgLeft43() <= 0 ? '오늘 흥정 끝' : '작물 모두 흥정 +20%', () => haggle43(cropList43(), () => openMerchant()), 'sm gold', hgLeft43() <= 0)));
+    ids.forEach(id => sell.append(row(iconEl(id), h('span', { class: 'nm' + (ITEMS[id].name.length >= 5 ? ' nm2' : '') }, ITEMS[id].name), priceSpan(id), h('span', { class: 'ow' }, '×' + G.P.inv[id]), btn('1개', () => sellTo(id, 1), 'sm'), btn('전부', () => sellTo(id, G.P.inv[id]), 'sm green'), ITEMS[id].lux ? null : hgBtn43(id, G.P.inv[id], () => openMerchant(), 1))));
     buy.append(h('div', { class: 'stitle', style: 'margin-top:8px' }, '묘목'), ...treeShopRows());
     b.append(sec(`${sjName(G.T)} 곡식 시세`, marketGrid()), h('div', { class: 'cols' }, buy, sell));
   });
@@ -9446,7 +9453,7 @@ function openBoard() {
     const ms = G.world.minsim || 0, today = G.P.tusoDay === dayOf(G.T);
     const gauge = h('div', { class: 'gauge' }, h('div', { style: `width:${ms}%` }));
     const ev = evNow();
-    b.append(errandSection(), sec('오늘의 소식', kv('사건', `${ev.name} — ${ev.desc}`), kv('시세 폭등', `${ITEMS[G.boom]?.name || '-'} 1.8배`), kv('현상수배', nextBountyText()),
+    b.append(h('div', { class: 'btns', style: 'margin-bottom:8px' }, btn('업데이트 소식', openNews43, 'gold')), errandSection(), sec('오늘의 소식', kv('사건', `${ev.name} — ${ev.desc}`), kv('시세 폭등', `${ITEMS[G.boom]?.name || '-'} 1.8배`), kv('현상수배', nextBountyText()),
       kv('장돌뱅이', peddlerHere(G.T) ? '우물 옆에 와 있음' : `${Math.ceil(dayOf(G.T) / 3) * 3 + (dayOf(G.T) % 3 === 0 && hourOf(G.T) >= 18 ? 3 : 0)}일차 낮`),
       kv('외국 상인', foreignerHere(G.T) ? '포구에 와 있음' : evNow().noPort ? '왜구 때문에 안 옴' : '08:00~20:00 포구')));
     b.append(sec('민심 게이지', gauge, h('div', { class: 'big', style: 'margin:4px 0 10px' }, ms + '%'), h('div', { class: 'btns' }, btn(today ? '오늘은 투서함' : '투서하기 (+6%)', tuso, 'red', today))));
@@ -9482,13 +9489,13 @@ function openBag() {
   openPanel('bag', '가방', b => {
     const P = G.P;
     const dn = Object.keys(P.dex || {}).length, dt = DEX_IDS().length;
-    b.append(h('div', { class: 'bagtop' }, h('div', { class: 'stitle' }, `${invCount()} / ${invCap()}칸`), P.teacher ? null : btn(`농사 ${farmLv()}레벨`, openFarmInfo, 'green sm'), P.teacher ? null : btn(`도감 ${dn}/${dt}`, openDex, 'gold sm')));
+    b.append(h('div', { class: 'bagtop' }, h('div', { class: 'stitle' }, `${invCount()} / ${invCap()}칸`), P.teacher ? null : btn(`농사 ${farmLv()}레벨`, openFarmInfo, 'green sm'), P.teacher ? null : btn(`도감 ${dn}/${dt}`, openDex, 'gold sm'), weapon() && wpLv43() < WP_MAX ? btn('무기 강화', () => openForge43(() => openBag()), 'red sm') : null));
     const grid = h('div', { class: 'grid', style: 'justify-content:center' });
     const order = Object.keys(ITEMS);
     const ids = Object.keys(P.inv).filter(k => P.inv[k] > 0 && ITEMS[k]).sort((a, b) => order.indexOf(a) - order.indexOf(b));
     if (!ids.length) grid.append(h('div', { class: 'empty' }, '비어 있음'));
     if (G.bagSel && !(P.inv[G.bagSel] > 0)) G.bagSel = null;
-    ids.forEach(id => { const t = h('div', { class: 'tile bt' + (G.bagSel === id ? ' on' : '') }, iconEl(id, 44), h('div', { class: 'tn' }, ITEMS[id].name), h('div', { class: 'tc' }, '×' + P.inv[id])); t.addEventListener('pointerdown', () => { G.bagSel = G.bagSel === id ? null : id; sfx('tap'); refreshPanel(); }); grid.append(t); });
+    ids.forEach(id => { const t = h('div', { class: 'tile bt' + (G.bagSel === id ? ' on' : '') }, iconEl(id, 44), h('div', { class: 'tn' }, wpName43(id)), h('div', { class: 'tc' }, '×' + P.inv[id])); t.addEventListener('pointerdown', () => { G.bagSel = G.bagSel === id ? null : id; sfx('tap'); refreshPanel(); }); grid.append(t); });
     b.append(sec(null, grid));
     const acts = h('div', { class: 'btns', style: 'flex-wrap:wrap' });
     // 칸을 누르면 고른 물건을 버릴 수 있음(연장·무기·강화 물건은 빼고)
@@ -10299,7 +10306,168 @@ setInterval(async () => {   // 시계 담당 한 사람이 10분 지난 채팅�
 }, 60000);
 if (navigator.webdriver) window.__jfe = s => eval(s);   // 자동 시험 전용(학생 브라우저에는 없음)
 
-const BUILD_ID = '1222115716';
+const BUILD_ID = '1222123607';
+/* =========================================================
+   43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
+   아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
+   ========================================================= */
+// ---------- 밭 앞당기기: 맞힐 때마다 내 밭 전체가 현실 10초만큼 자람(현실 하루 100문제까지) ----------
+const BST_DAY = 100, BST_GM = 10 * TIME_SCALE;
+function bst43() { const P = G.P, d = misDate(); if (!P.bst || P.bst.d !== d) P.bst = { d, n: 0 }; return P.bst; }
+function growCells43() {
+  if (!G.P || G.P.seized || G.myPlot < 0) return [];
+  const T = Math.floor(G.T), acc = G.bstAcc || 0;
+  return Object.entries(plotData(G.myPlot).cells || {}).filter(([k, c]) => c && CROPS[c.c] && !c.gi && !c.gp && growthAt(c, T) + acc * SPD(c) < CROPS[c.c].time);
+}
+const canBoost43 = () => bst43().n < BST_DAY && growCells43().length > 0;
+function bstFlush43() {
+  const acc = G.bstAcc || 0; if (!acc || !G.P) return; G.bstAcc = 0;
+  const T = Math.floor(G.T), up = {};
+  for (const [tk, c] of growCells43()) {
+    const g = Math.min(CROPS[c.c].time, growthAt(c, T) + acc * SPD(c)), n = Object.assign(cellKeep(c), { g, u: T });
+    n.w = (c.w || 0) > T ? wetUntil(n, g, T) : (c.w || 0); up[tk] = n;
+  }
+  if (Object.keys(up).length) DB.update('plots/p' + G.myPlot + '/cells', up);
+}
+function boost43() {   // 한 문제 맞힘 → 밭 10초. 밭이 크면 세 문제씩 모아서 보냄
+  if (!canBoost43()) return false;
+  const s = bst43(), n = growCells43().length; s.n++; G.bstAcc = (G.bstAcc || 0) + BST_GM;
+  if (n <= 36 || G.bstAcc >= BST_GM * 3 || !growCells43().length) bstFlush43();
+  return true;
+}
+function fieldPct43() {
+  const T = Math.floor(G.T), acc = G.bstAcc || 0, L = Object.values(plotData(G.myPlot).cells || {}).filter(c => c && CROPS[c.c]);
+  return L.length ? Math.floor(L.reduce((a, c) => a + Math.min(1, (growthAt(c, T) + acc * SPD(c)) / CROPS[c.c].time), 0) / L.length * 100) : 0;
+}
+
+// ---------- 무기 강화: 맞힌 만큼 차올라 +10까지, 한 단계마다 공격 10%. 깨지거나 내려가지 않음 ----------
+const WP_MAX = 10, wpNeed43 = lv => 3 + lv;
+const wpLv43 = () => Math.min(WP_MAX, G.P?.wp?.lv || 0);
+const wpMul43 = () => 1 + 0.1 * wpLv43();
+const wpName43 = id => ITEMS[id].name + (ITEMS[id].kind === 'weapon' && WEAPONS[id] && wpLv43() ? ` +${wpLv43()}` : '');
+function openForge43(back) {
+  const w = weapon(); if (!w || wpLv43() >= WP_MAX) return;
+  const P = G.P; P.wp = P.wp || { lv: 0, x: 0 };
+  quiz18({
+    title: '무기 강화', subj: 'mix', n: 0, key: 'wpn',
+    chip: () => wpLv43() >= WP_MAX ? `${wpName43(w.id)}` : `${wpName43(w.id)} · ${P.wp.x}/${wpNeed43(P.wp.lv)}`,
+    each(ok) {
+      if (!ok) return null;
+      if (++P.wp.x < wpNeed43(P.wp.lv)) return `강화 ${P.wp.x}/${wpNeed43(P.wp.lv)}`;
+      P.wp.lv++; P.wp.x = 0; sfx('drum');
+      if (P.wp.lv % 5 === 0) pushFeed(`${G.nick}님 ${wpName43(w.id)} 강화!`);
+      if (P.wp.lv >= WP_MAX) { const st = G.q18; setTimeout(() => { if (G.q18 === st) endQ18(); }, 800); }
+      return `${wpName43(w.id)}!`;
+    },
+    end() { return { title: wpName43(w.id), sub: `공격 ${Math.round(wpMul43() * 100)}%` }; },
+    back
+  });
+}
+function forgeRow43(back) {
+  const w = weapon(); if (!w) return null; const lv = wpLv43(), x = G.P.wp?.x || 0;
+  return row(iconEl(w.id), nm(`${wpName43(w.id)} — 공격 ${Math.round(wpMul43() * 100)}%`), h('span', { class: 'ow' }, lv >= WP_MAX ? '' : `${x}/${wpNeed43(lv)}`),
+    lv >= WP_MAX ? h('span', { class: 'chip g', style: 'height:28px;padding:0 12px;border-radius:6px' }, '최고') : btn('강화', () => openForge43(back), 'sm gold'));
+}
+
+// ---------- 사냥물 손질: 잡은 자리에서 한 문제, 맞히면 하나 더(현실 하루 20번) ----------
+const SKIN43 = { pheasant: 'kkwong', deer: 'deermeat', boar: 'boar', bear: 'bearmeat', wolf: 'wolfpelt', tiger: 'tigerskin' };
+const SKIN_DAY = 20, SKIN_MS = 45000;
+function skinN43() { const P = G.P, d = misDate(); if (!P.skin || P.skin.d !== d) P.skin = { d, n: 0 }; return P.skin; }
+function dropCarc43(c) { const i = (G.carc || []).indexOf(c); if (i >= 0) G.carc.splice(i, 1); scene.remove(c.s); c.s.material.map.dispose(); }
+function addCarc43(c) {
+  if (!SKIN43[c.kind] || !G.P || skinN43().n >= SKIN_DAY) return;
+  const s = makeLabel(`${CRE[c.kind].name} 손질`, '#ffe08a', 2.6); s.position.set(c.x, 1.1, c.z); scene.add(s);
+  (G.carc = G.carc || []).push({ kind: c.kind, x: c.x, z: c.z, s, until: performance.now() + SKIN_MS });
+  while (G.carc.length > 6) dropCarc43(G.carc[0]);
+}
+function carc43() { let b = null, bd = 3; for (const c of G.carc || []) { const d = Math.hypot(c.x - ME.x, c.z - ME.z); if (d < bd) { b = c; bd = d; } } return b; }
+// 나를 노리는 짐승이 가까이 있으면 손질을 못 함(싸우는 중에 창이 뜨지 않게)
+function threat43() {
+  return G.creatures.concat(G.boss ? [G.boss] : []).some(c => {
+    const d = CRE[c.kind] || {}; if (d.passive || (d.neutral && !(c.angry > 0))) return false;
+    return Math.hypot(c.x - ME.x, c.z - ME.z) < (d.chase || 14) + 1;
+  });
+}
+function skin43() {
+  const c = carc43(); if (!c || threat43()) return;
+  const id = SKIN43[c.kind];
+  quiz18({
+    title: `${CRE[c.kind].name} 손질`, subj: 'mix', n: 1, key: 'skin', safe: 1,
+    each(ok) {
+      dropCarc43(c); if (!ok) return null;
+      skinN43().n++; addItem(id, 1, true); return `${ITEMS[id].name} +1`;
+    },
+    end: () => 'close', back: () => closePanel()
+  });
+}
+INTER.push({ get x() { return carc43()?.x ?? 0; }, get z() { return carc43()?.z ?? 0; }, reach: 1, dist: () => { const c = carc43(); return c ? Math.hypot(c.x - ME.x, c.z - ME.z) * 0.3 : 99; },
+  label: () => { const c = carc43(); return c && skinN43().n < SKIN_DAY && !threat43() ? `${CRE[c.kind].name} 손질` : null; }, act: skin43 });
+
+// ---------- 흥정: 한 문제에 덤 20%, 더 풀면 35% · 50%. 틀리면 그때까지의 덤만(현실 하루 덤 3,000냥까지) ----------
+const HG_ST = [0, 0.2, 0.35, 0.5], HG_DAY = 3000;
+function hgDay43() { const P = G.P, d = misDate(); if (!P.hgd || P.hgd.d !== d) P.hgd = { d, b: 0 }; return P.hgd; }
+const hgLeft43 = () => Math.max(0, HG_DAY - hgDay43().b);
+function haggle43(list, back, step = 0) {
+  list = list.map(([id, n]) => [id, Math.min(n, G.P.inv[id] || 0)]).filter(([id, n]) => n > 0 && ITEMS[id] && !ITEMS[id].lux); if (!list.length) return;
+  const one = list.length === 1 ? list[0] : null, sum = list.reduce((a, [id, n]) => a + priceOf(id) * n, 0), bonus = k => Math.min(hgLeft43(), Math.floor(sum * HG_ST[k]));
+  const settle = k => {
+    const before = G.P.money; for (const [id, n] of list) sellTo(id, n);
+    const got = G.P.money - before, b = Math.min(hgLeft43(), Math.floor(got * HG_ST[k]));
+    if (b > 0) { hgDay43().b += b; giveIncome(b, '흥정 성공'); } save(true); return [got, b];
+  };
+  quiz18({
+    title: '흥정', subj: 'math', n: 1, key: `h:${one ? one[0] : 'all'}:${step}`,
+    make() {
+      if (step || !one) return null;
+      const [id, n] = one, p = priceOf(id), name = ITEMS[id].name;
+      if (Math.random() < 0.5 || p * 12 % 10) { const a = p * n; return { s: '수학', q: `${name} ${n}개를 한 개에 ${fmt(p)}냥씩 팔면 모두 몇 냥?`, a: fmt(a), opts: opts18(a, [a + p, a - p, p * (n + 1), a + 10]).map(v => fmt(+v)) }; }
+      const a = p * 12 / 10; return { s: '수학', q: `한 개에 ${fmt(p)}냥인 ${jo18(name, '을', '를')} 1.2배 값으로 팔면 한 개에 몇 냥?`, a: String(a), opts: opts18(a, [p + 12, p * 12, p + 1.2, a + 1]).map(String) };
+    },
+    end(ok) {
+      if (ok && step < 2 && bonus(step + 1) < hgLeft43()) {
+        G.q18.act = [[`덤 ${fmt(bonus(step + 1))}냥 받고 팔기`, () => { settle(step + 1); G.q18 = null; back(); }, 'green'], [`한 문제 더 · 덤 ${Math.round(HG_ST[step + 2] * 100)}%`, () => haggle43(list, back, step + 1), 'gold']];
+        return { title: `덤 ${Math.round(HG_ST[step + 1] * 100)}%`, sub: `${fmt(sum)}냥 + ${fmt(bonus(step + 1))}냥` };
+      }
+      const k = ok ? step + 1 : step, [got, b] = settle(k);
+      return { title: b ? `덤 ${fmt(b)}냥` : '흥정 실패', sub: b ? `${fmt(got)}냥 + ${fmt(b)}냥` : `${fmt(got)}냥` };
+    },
+    back
+  });
+}
+haggle18 = function (id, n) { haggle43([[id, n]], () => openMerchant()); };
+const hgBtn43 = (id, n, back, short) => btn(short ? '흥정' : hgLeft43() <= 0 ? '오늘 흥정 끝' : '흥정 +20%', () => haggle43([[id, n]], back), 'sm gold', n < 1 || hgLeft43() <= 0);
+const cropList43 = () => Object.keys(G.P.inv).filter(k => ITEMS[k]?.sell && !ITEMS[k].buyer && ITEMS[k].kind === 'crop' && G.P.inv[k] > 0).map(k => [k, G.P.inv[k]]);
+
+// ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
+const NEWS43 = { id: '1222a', date: '12월 22일', l: [
+  ['byeo', '밭 앞당기기', '자라는 작물이나 공부에서 한 문제마다 밭 전체 +10초'],
+  ['sword', '무기 강화', '대장간과 가방에서 +10까지, 깨지지 않음'],
+  ['wolfpelt', '사냥물 손질', '짐승을 잡은 자리에서 한 문제, 고기나 가죽 하나 더'],
+  ['coin', '흥정', '한 문제에 덤 20%, 약초 할멈과 강태공도'],
+  ['gyoji', '고친 것', '교환 확정, 관아 업무 보고']
+] };
+function openNews43() {
+  G.P.nw = NEWS43.id; save();
+  openPanel('news43', '업데이트', b => {
+    const s = sec(NEWS43.date); NEWS43.l.forEach(([ic, t, d]) => s.append(h('div', { class: 'nw43' }, iconEl(ic, 40), h('div', {}, h('b', {}, t), h('span', {}, d)))));
+    b.append(s, h('div', { class: 'btns' }, btn('확인', () => closePanel(), 'green')));
+  });
+}
+{ const st = document.createElement('style'); st.textContent = `
+.nw43{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 12px;margin-bottom:6px;border-radius:8px;background:rgba(255,250,235,.6);border:1px solid rgba(107,79,46,.22)}
+.nw43>div:last-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nw43 b{font:800 16px 'Noto Sans KR',sans-serif;color:#7a2a1e}
+.nw43 span{font:500 14px/1.3 'Noto Sans KR',sans-serif;word-break:keep-all}`; document.head.append(st); }
+let playAt43 = 0;
+setInterval(() => {
+  if (G.phase !== 'play' || !G.P) { playAt43 = 0; return; }
+  if (!playAt43) playAt43 = Date.now();
+  if (G.bstAcc && G.modal !== 'q18') bstFlush43();
+  const now = performance.now(); for (const c of (G.carc || []).slice()) if (now > c.until) dropCarc43(c);
+  if (!G.P.nw && !G.P.harvestN && !G.P.q18) { G.P.nw = NEWS43.id; return; }   // 처음 온 학생에게는 안 띄움
+  if (G.P.nw !== NEWS43.id && Date.now() - playAt43 > 2500 && !G.modal && !G.dlg && !G.minigame && !G.sleep && !G.dead && !G.action && !G.cer16) openNews43();
+}, 1000);
+
 function checkVersion() {
   if (location.protocol !== 'https:' || BUILD_ID.indexOf('__') === 0 || G.reloading) return;
   fetch(location.pathname.replace(/[^/]*$/, '') + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(async v => {
