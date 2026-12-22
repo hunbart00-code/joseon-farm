@@ -1843,9 +1843,9 @@ function buildOuter() {
       if (onRoad(x, z, 4) || z > 160 || !free(x, z, 4.5) || (extra && !extra(a)) || MINE_AVOID.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar)) continue;
       taken.push({ x, z }); const [X, Z] = type === 'rock' ? rk61(made, x, z) : [x, z]; if (X !== x) taken.push({ x: X, z: Z });
       const gN = new THREE.Group(); gN.position.set(X, 0, Z); scene.add(gN);
-      const s = 1.1 + R() * 0.5, card = ARTOK('objs'), rk = ARTOK('g61') ? billCard('g61', type === 'rock' ? made % 2 : 2, 0, 2.9 * s, gN) : card ? billCard('objs', type === 'rock' ? 1 : 0, 0, 3.4 * s, gN) : addMesh(rkGeo, type === 'rock' ? rock : (ASSETS.tex.rock ? texMat('rock', 1, 1, 0xe2dcd2) : colMat(0x9a958c)), 0, 0.6 * s, 0, gN); if (!card) { rk.scale.set(s * 1.2, s * 0.9, s); rk.rotation.y = R() * 3; }
+      const s = 1.1 + R() * 0.5, card = ARTOK('objs'), rk = ARTOK('g61') ? billCard('g61', type === 'rock' ? made % 2 : 2, 0, 2.05 * s, gN) : card ? billCard('objs', type === 'rock' ? 1 : 0, 0, 3.4 * s, gN) : addMesh(rkGeo, type === 'rock' ? rock : (ASSETS.tex.rock ? texMat('rock', 1, 1, 0xe2dcd2) : colMat(0x9a958c)), 0, 0.6 * s, 0, gN); if (!card) { rk.scale.set(s * 1.2, s * 0.9, s); rk.rotation.y = R() * 3; }
       const vn = type === 'rock' && !card ? addMesh(vGeo, vein, 0.3 * s, 1.1 * s, -0.4 * s, gN) : null;
-      addC(X, Z, 1.2 * s);
+      addC(X, Z, ARTOK('g61') ? 0.8 * s : 1.2 * s);
       NODES.push({ id: idp + made, type, x: X, z: Z, g: gN, rk, vn, s }); made++;
     }
   };
@@ -1863,7 +1863,7 @@ function buildOuter() {
   const mIM = new THREE.InstancedMesh(mGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), mtn.length);
   mtn.forEach((m, k) => { V1.set(m.x, m.hh / 2 - 0.5, m.z); Q.identity(); M4.compose(V1, Q, new THREE.Vector3(m.w, m.hh, m.w)); mIM.setMatrixAt(k, M4); mIM.setColorAt(k, col.set(m.mine ? 0x75736e : 0x4e6b45)); });
   scene.add(mIM);
-  if (ARTOK('mtn')) { mtn.forEach((m, k) => { mIM.setMatrixAt(k, M4.makeScale(0, 0, 0)); if (m.mine) billCard('mtn', k % 2, 0, m.hh * 1.5, null, m.x, m.z); });
+  if (ARTOK('mtn')) { mtn.forEach((m, k) => { mIM.setMatrixAt(k, M4.makeScale(0, 0, 0)); });
     // 광산 입구 산: 돌쇠아범 바로 뒤에 가깝게
     if (ARTOK('g61m')) build61(); else {
     billCard('mtn', 0, 0, 22, null, Math.cos(-0.63) * 171, Math.sin(-0.63) * 171); addC(Math.cos(-0.63) * 171, Math.sin(-0.63) * 171, 7);
@@ -12405,14 +12405,13 @@ function world60() {
 SHEET_GRID.g61m = { cols: 1, rows: 1 }; SHEET_GRID.g61 = { cols: 4, rows: 2 };
 { const la = loadAllAssets; loadAllAssets = async function () { await Promise.all([la(), ...[['g61m', 'g61mine'], ['g61', 'g61props']].map(([k, f]) => loadSheet(IMG50(f), SHEET_GRID[k]).then(s => { if (s) ASSETS.sheets[k] = s; }))]); }; }
 const MINE61 = { x: 138.2, z: -100.7 }, FIRE61 = [];
-const RK61 = [[-13, -6.4], [-9.4, -8.8], [-14.6, -11], [-10, -13], [-6.2, -7], [5.8, -7.4], [9.2, -9], [13.2, -7], [16.8, -9.6], [11.6, -12.4], [6.4, -12], [17.4, -4.6], [20.8, -7], [-18.4, -8.4], [-22, -6], [1.2, -14.6], [15.6, -14.4], [-5.2, -15.4]];
+const RK61 = [[-19, -8.4], [-12.6, -8], [9.4, -7.6], [15.6, -8.6], [22, -7.4], [-22.6, -13.4], [-15.8, -13.6], [-9.2, -12.8], [-3, -14.6], [4.6, -13], [12, -13.6], [18.8, -13], [-19.4, -19], [-12.4, -18.6], [-5.8, -19.8], [1.4, -18.8], [8.4, -19.4], [15.8, -18.4]];
 function rk61(i, x, z) { const q = ARTOK('g61') && RK61[i]; return q ? [MINE61.x + (q[0] - q[1]) * Math.SQRT1_2, MINE61.z - (q[0] + q[1]) * Math.SQRT1_2] : [x, z]; }
 function build61() {
   if (!ARTOK('g61') || !ARTOK('g61m')) return; const M = MINE61, p = (r, u) => [M.x + (r - u) * Math.SQRT1_2, M.z - (r + u) * Math.SQRT1_2], put = (c, r, u, s, col) => { const [x, z] = p(r, u), m = billCard('g61', c % 4, c >> 2, s, null, x, z); if (col) addC(x, z, col); return m; };
-  { const [x, z] = p(0, -2.4); billCard('g61m', 0, 0, 23, null, x, z); } for (const [r, u, c] of [[-7.6, 1.4, 3.2], [7.6, 1.4, 3.2], [0, 2.6, 3.4], [-3.8, 2, 3], [3.8, 2, 3], [-10.4, .2, 1.6], [10.4, .2, 1.6], [-3.6, -4.2, 1.2], [3.4, -4.8, 1]]) { const [x, z] = p(r, u); addC(x, z, c); }
-  put(4, -18.5, 3.4, 6.2, 2.2); put(6, -23.4, 1.6, 2.6, 1.1); put(7, -13.2, 1.8, 2.5, 1); put(6, 14.6, .6, 2.8, 1.1); put(7, 12.6, -2.2, 2.3, .9); put(3, 17.6, 3.2, 4.4, 1.6); put(3, -10.6, 5.2, 3.4, 1.2); put(2, 20.8, .4, 3.2, 1.2);
-  for (const [r, u] of [[-12, -3.4], [11.2, -4.4], [-21, -2]]) FIRE61.push(put(5, r, u, 3.6, .3));
-  billCard('g61', 2, 0, 7.4, null, Math.cos(-0.36) * 182, Math.sin(-0.36) * 182); addC(Math.cos(-0.36) * 182, Math.sin(-0.36) * 182, 3); billCard('g61', 3, 0, 6.6, null, Math.cos(-0.9) * 180, Math.sin(-0.9) * 180); addC(Math.cos(-0.9) * 180, Math.sin(-0.9) * 180, 2.6);
+  { const [x, z] = p(0, 0); billCard('g61m', 0, 0, 13.4, null, x, z); } for (const [r, u, c] of [[-4.4, 1.8, 1.9], [4.4, 1.8, 1.9], [0, 2.4, 2.2], [-2.2, 2.2, 1.9], [2.2, 2.2, 1.9], [-6, 1, 0.9], [6, 1, 0.9], [0, 5, 2.4], [-2.8, 4.2, 1.9], [2.8, 4.2, 1.9], [-1.9, -0.6, 0.8], [2.2, -0.9, 0.7]]) { const [x, z] = p(r, u); addC(x, z, c); }
+  put(4, -19.4, 7.6, 5, 1.7); put(6, -14.4, 6.4, 1.9, 0.8); put(7, -12.2, 3.4, 1.7, 0.7); put(6, 9.4, 1.4, 2, 0.8); put(7, 8.4, -1.6, 1.6, 0.6); put(3, 12.6, 3.6, 3, 1.1); put(3, -9, 4.6, 2.5, 0.9); put(2, 16.4, 1.6, 2.6, 1);
+  for (const [r, u] of [[-7.6, -1.6], [7, -3.2], [-20.4, -1.6]]) FIRE61.push(put(5, r, u, 2.5, 0.25));
 }
 { const uf = updateFloats; let t = 0; updateFloats = function (dt) { uf(dt); t += dt; if (FIRE61.length && Math.abs(ME.x - MINE61.x) + Math.abs(ME.z - MINE61.z) < 70) FIRE61.forEach((m, i) => m && m.material.color.setScalar(1.12 + Math.sin(t * 9 + i * 2.1) * 0.07 + Math.sin(t * 23 + i) * 0.05)); }; }
 
@@ -12462,7 +12461,7 @@ function dark62() {
 // 대화 창: 말하는 사람을 크게
 { const b = h('div', { id: 'bust62' }); $('#hud').insertBefore(b, $('#npcDlg')); const od = openDlg; openDlg = function (npc) { const s = Object.values(SHOP56).find(s => s.big && s.av && s.av() === npc.av); b.classList.toggle('on', !!s); if (s) b.style.backgroundImage = `url(${s.big})`; return od(npc); }; }
 
-const BUILD_ID = '1222225846';
+const BUILD_ID = '1222231742';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
