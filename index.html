@@ -12594,7 +12594,101 @@ loadBgmFile = async function () { };
 startBgm = function () { if (!SND.on) return; audioCtx(); if (B64.hold) B64.hold = 0; if (B64.cur) { const el = B64.els[B64.cur]; if (el.paused && !B64.rest) el.play().catch(() => { }); } };
 stopBgm = function () { if (SND.timer) { clearInterval(SND.timer); SND.timer = 0; } for (const el of Object.values(B64.els)) el.pause(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopBgm(); else if (SND.on && G.phase === 'play') startBgm(); });
-const BUILD_ID = '1223083644';
+/* =========================================================
+   65. 풍랑 바다 (12/23) — 파도 그림을 세워 두던 것을 없애고 바다 자체가 출렁이게.
+   큰 너울이 뒤에서 와서 배 밑을 지나감 → 물마루와 뱃전에 거품, 부딪히면 물보라, 크게 맞으면 물이 갑판을 쓸고 감
+   높낮이 셈(H65)은 그림 쪽(GLSL)과 같은 식이라 배 기울기·물보라 때가 물결과 맞음
+   ========================================================= */
+const U65 = { uT: { value: 0 }, uK: { value: 0 }, uX: { value: 0 }, uH0: { value: 0 }, uSp: { value: 0 }, uFoam: { value: null }, uW: { value: 0 }, uWs: { value: 0 } };
+const WAVE65 = `uniform float uT, uK, uX, uH0, uSp; varying vec2 vP65; varying vec4 vW65; varying vec2 vS65;
+float hull65( vec2 p ) { vec2 q = vec2( p.x, abs( p.y ) ); return max( max( q.y - 4.2, -11.0 - q.x ), max( dot( q - vec2( 7.0, 4.2 ), vec2( 0.4258, 0.9048 ) ), dot( q - vec2( 10.4, 2.6 ), vec2( 0.7348, 0.6783 ) ) ) ); }
+float w65( vec2 p, out float cr, out float ph ) {
+  float s = dot( p, vec2( 0.32, 0.947 ) ), q = dot( p, vec2( -0.947, 0.32 ) );
+  ph = s * 0.27 - uT * 1.55 + 0.8 * sin( q * 0.11 + uT * 0.13 ) + 0.5 * sin( q * 0.047 + 1.7 ); ph -= 0.3 * cos( ph );
+  float m = 0.62 + 0.38 * sin( q * 0.17 + s * 0.05 + uT * 0.21 ), c = pow( 0.5 + 0.5 * sin( ph ), 2.4 ); cr = c * m;
+  return ( c - 0.33 ) * 3.3 * m + sin( dot( p, vec2( -0.276, 0.368 ) ) - uT * 2.2 + 0.6 * sin( dot( p, vec2( 0.1, 0.13 ) ) ) ) * 0.42 + sin( dot( p, vec2( 0.855, 0.33 ) ) - uT * 3.0 ) * 0.13;
+}`;
+const H65 = (u, z, T = U65.uT.value) => { const x = u + U65.uX.value, s = x * 0.32 + z * 0.947, q = -x * 0.947 + z * 0.32; let ph = s * 0.27 - T * 1.55 + 0.8 * Math.sin(q * 0.11 + T * 0.13) + 0.5 * Math.sin(q * 0.047 + 1.7); ph -= 0.3 * Math.cos(ph); const m = 0.62 + 0.38 * Math.sin(q * 0.17 + s * 0.05 + T * 0.21), c = Math.pow(0.5 + 0.5 * Math.sin(ph), 2.4); return [(c - 0.33) * 3.3 * m + Math.sin(-x * 0.276 + z * 0.368 - T * 2.2 + 0.6 * Math.sin(x * 0.1 + z * 0.13)) * 0.42 + Math.sin(x * 0.855 + z * 0.33 - T * 3) * 0.13, c * m, ph]; };
+const amp65 = () => 0.07 + U65.uK.value * 0.93;
+const lite65 = () => !!(typeof LITE55 !== 'undefined' && LITE55.value);
+function seaMat65() {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff }), L = lite65(); if (L) m.defines = { LITE65: '' }; const t = ASSETS.tex.water.clone(); t.needsUpdate = true; m.map = t;
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U65);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + WAVE65)
+      .replace('#include <beginnormal_vertex>', `vec2 p65 = position.xz + vec2( uX, 0.0 ); float cr65, ph65, d2, d3; float h65 = w65( p65, cr65, ph65 ), hx65 = w65( p65 + vec2( 0.4, 0.0 ), d2, d3 ), hz65 = w65( p65 + vec2( 0.0, 0.4 ), d2, d3 );
+  float hd65 = hull65( vec2( position.x, -position.z ) ), a65 = mix( 0.07, 1.0, uK ) * ( 1.0 + 0.45 * smoothstep( 5.0, 24.0, -position.z ) ); vec2 g65 = vec2( hx65 - h65, hz65 - h65 ) / 0.4 * a65;
+  vec3 objectNormal = normalize( vec3( -g65.x, 1.0, -g65.y ) ); vP65 = p65; vW65 = vec4( cr65, ph65, hd65, 0.0 ); vS65 = g65;`)
+      .replace('#include <begin_vertex>', `vec3 transformed = position; float y65 = h65 * a65 - uH0, l65 = 1.45 + max( 0.0, hd65 - 0.8 ) * 0.9; float e65 = clamp( 0.5 + 0.5 * ( l65 - y65 ) / 0.6, 0.0, 1.0 ); y65 = mix( l65, y65, e65 ) - 0.6 * e65 * ( 1.0 - e65 );
+  transformed.y += y65; transformed.xz += vec2( 0.32, 0.947 ) * cos( ph65 ) * a65 * 1.1 * smoothstep( 1.0, 5.0, hd65 );`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fc * fo * 0.20 * uK;').replace('#include <common>', '#include <common>\nuniform sampler2D uFoam; uniform float uK, uT, uSp, uX; varying vec2 vP65; varying vec4 vW65; varying vec2 vS65;')
+      .replace('#include <map_fragment>', `vec2 q65 = vP65 / 24.0; vec4 wc1 = texture2D( map, q65 ), wc2 = texture2D( map, q65 * 0.31 + vec2( 0.37, 0.61 ) ), wc3 = vec4( 0.0 ); vec3 c65;
+#ifdef LITE65
+  c65 = mix( wc1.rgb, wc2.rgb, 0.42 );
+#else
+  wc3 = texture2D( map, vec2( -q65.y, q65.x ) * 0.57 + vec2( 0.13, 0.42 ) ); c65 = mix( wc1.rgb, ( wc2.rgb + wc3.rgb ) * 0.5, 0.42 );
+#endif
+ 
+  vec3 f65 = texture2D( uFoam, vP65 / 11.0 + vec2( 0.0, sin( uT * 0.4 ) * 0.01 ) ).rgb; float n65 = texture2D( uFoam, vP65.yx / 37.0 ).b, k65 = mix( 0.25, 1.0, uK );
+  // 빛 받는 쪽과 그늘진 쪽: 손그림처럼 두 단으로
+  float s65 = dot( vS65, vec2( 0.35, -0.94 ) ), l1 = smoothstep( -0.34, -0.10, s65 ), l2 = smoothstep( 0.20, 0.42, s65 );
+  c65 *= mix( vec3( 0.36, 0.48, 0.58 ), vec3( 0.92, 0.95, 0.97 ), mix( 1.0, l1, k65 ) ); c65 *= 1.0 + vec3( 0.34, 0.50, 0.50 ) * l2 * k65; c65 *= 1.0 - vec3( 0.42, 0.34, 0.28 ) * ( 1.0 - smoothstep( -0.55, 0.45, vH65 ) ) * uK; c65 += vec3( 0.0, 0.07, 0.075 ) * smoothstep( 0.42, 0.95, vW65.x ) * uK;
+  // 물마루 거품: 앞쪽은 짧고 두껍게, 지나간 뒤쪽은 길게 풀어짐
+  float a1 = mod( vW65.y - 1.5708 + 3.14159, 6.28318 ) - 3.14159; float br = smoothstep( 0.30, 0.62, vW65.x + ( n65 - 0.5 ) * 0.7 + 0.12 ) ;
+  float cv = ( a1 > 0.0 ? 1.0 - smoothstep( 0.05, 0.62, a1 ) : 1.0 - smoothstep( 0.0, 2.3, -a1 ) ); float gate = smoothstep( 0.36, 0.60, n65 + 0.30 * sin( dot( vP65, vec2( -0.947, 0.32 ) ) * 0.17 + dot( vP65, vec2( 0.32, 0.947 ) ) * 0.05 + uT * 0.21 ) + 0.12 ); cv *= gate * uK;
+  float lip = smoothstep( 0.74, 0.82, cv * 0.8 + f65.b * 0.34 ) ;
+  float fo = max( lip, max( f65.g * smoothstep( 0.32, 0.72, cv ), f65.r * ( smoothstep( 0.04, 0.34, cv ) * 0.85 + ( 0.05 + 0.30 * uK ) * smoothstep( 0.34, 0.62, n65 ) ) ) );
+  // 뱃전 거품과 뱃길
+  float hd = vW65.z + 0.22 * sin( uT * 1.9 + vP65.x * 0.7 ) + 0.16 * sin( uT * 2.7 - vP65.x * 1.3 ), go65 = max( uSp, uK ), hf = 1.0 - smoothstep( 0.1 - 0.5 * ( 1.0 - go65 ), 0.9 * ( 0.25 + 0.75 * go65 ) + uK * 0.8, hd + ( n65 - 0.5 ) * 1.2 ), hs = smoothstep( 0.50, 0.58, hf * 0.62 + f65.b * 0.42 - 0.08 * hd ); fo = max( fo, max( f65.g * smoothstep( 0.05, 0.4, hf ), hs ) );
+  float lx = vP65.x - uX, wk = smoothstep( -10.5, -13.0, lx ) * ( 1.0 - smoothstep( -20.0, -42.0, lx ) ) * uSp; fo = max( fo, f65.g * wk * WK65 );
+  c65 *= 1.0 - 0.28 * smoothstep( 0.25, 0.6, f65.b ) * smoothstep( 0.2, 0.7, max( cv, hf ) ) * ( 1.0 - fo ); fo = clamp( fo, 0.0, 1.0 ); vec3 fc = mix( vec3( 0.50, 0.71, 0.76 ), vec3( 0.95, 0.985, 0.98 ), max( smoothstep( 0.25, 0.6, f65.g ), f65.r ) ); c65 = mix( c65, fc, fo );
+  diffuseColor.rgb *= c65;`).replace('WK65', '( 1.0 - smoothstep( 2.6, 4.4, abs( vZ65 ) + ( n65 - 0.5 ) * 2.0 ) )').replace('varying vec2 vS65;', 'varying vec2 vS65; varying float vZ65, vH65;');
+    sh.vertexShader = sh.vertexShader.replace('varying vec2 vS65;', 'varying vec2 vS65; varying float vZ65, vH65;').replace('vS65 = g65;', 'vS65 = g65; vZ65 = position.z; vH65 = h65;');
+  }; m.customProgramCacheKey = () => 'sea65' + (L ? 'L' : ''); m.L65 = L; return m;
+}
+// 갑판을 쓸고 가는 물: 갑판과 같은 모양의 판 위에 띠 하나가 뒤에서 앞으로 지나감
+function washMat65() {
+  const m = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+  m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U65); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vD65;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvD65 = position.xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uFoam; uniform float uW, uWs; varying vec2 vD65;').replace('#include <map_fragment>', `float q = uW; float fr = -5.4 + 12.5 * ( 1.0 - ( 1.0 - q ) * ( 1.0 - q ) ); vec3 f = texture2D( uFoam, vD65 / 8.0 + vec2( 0.0, -fr * 0.075 ) ).rgb; float n = texture2D( uFoam, vD65 / 26.0 + 0.3 ).b;
+  float e = fr - vD65.y + ( n - 0.5 ) * 4.0 + sin( vD65.x * 0.9 ) * 0.35, side = 1.0 - smoothstep( 5.0, 8.5, abs( vD65.x - uWs ) + ( n - 0.5 ) * 4.0 ), b = smoothstep( 0.0, 0.25, e ) * ( 1.0 - smoothstep( 1.2, 5.5, e ) ) * side * ( 1.0 - smoothstep( 0.72, 1.0, q ) );
+  float lp = smoothstep( 0.0, 0.2, e ) * ( 1.0 - smoothstep( 0.35, 0.9, e ) ) * side * ( 1.0 - smoothstep( 0.72, 1.0, q ) ); float w = max( lp, f.g * b ); diffuseColor.rgb = mix( vec3( 0.30, 0.50, 0.56 ), vec3( 0.95, 0.985, 0.98 ), clamp( w, 0.0, 1.0 ) ); diffuseColor.a = clamp( max( w, b * 0.42 ), 0.0, 1.0 );`); };
+  m.customProgramCacheKey = () => 'wash65'; return m;
+}
+let L65 = null;
+function load65() {
+  return L65 || (L65 = Promise.all([loadSheet(IMG50('g65spray'), { cols: 4, rows: 2 }).then(s => { if (s) ASSETS.sheets.spray65 = s; }), loadImg(IMG50('g65foam'), 15000).then(img => { if (!img) return; const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; U65.uFoam.value = t; })]).then(() => { if (!ASSETS.sheets.spray65 || !U65.uFoam.value) L65 = null; }));
+}
+{ const a0 = art47; art47 = () => Promise.all([a0(), load65()]); }
+{ const b0 = buildShip47; buildShip47 = function () {
+  const o = b0(); if (o.s65 && o.sea65.material.L65 !== lite65()) { o.sea65.material.dispose(); o.sea65.material = seaMat65(); } if (o.s65 || !U65.uFoam.value || !ASSETS.sheets.spray65 || !ASSETS.tex.water || !THREE.BufferGeometry) return o; o.s65 = 1;
+  const G0 = new THREE.PlaneGeometry(132, 92, lite65() ? 84 : 120, lite65() ? 60 : 92); G0.rotateX(-Math.PI / 2); G0.translate && G0.translate(0, 0, -20); const sea = new THREE.Mesh(G0, seaMat65()); sea.position.y = -1.9; sea.frustumCulled = false; o.g.add(sea); o.sea65 = sea; o.sea.visible = false;
+  for (const w of o.wv) { if (w.m) w.m.visible = false; if (w.s) w.s.visible = false; } o.wv = [];
+  const P = []; for (let i = 1; i < SHO.length - 1; i++) for (const j of [0, i, i + 1]) P.push(SHO[j][0] * 0.985, 0, -SHO[j][1] * 0.97); const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); dg.computeVertexNormals(); const wa = o.wash = new THREE.Mesh(dg, washMat65()); wa.position.y = 0.06; wa.renderOrder = 6; wa.visible = false; o.g.add(wa);
+  o.sp65 = Array.from({ length: 9 }, () => { const m = billCard('spray65', 0, 0, 4, o.g, 0, 6, -1.4); if (m) m.visible = false; return { m, t: 9 }; }); o.sm65 = Array.from({ length: 8 }, (_, i) => { const m = cardMat(cellTex(ASSETS.sheets.spray65, i % 4, i >> 2)), c = m.clone ? m.clone() : m; if (m.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; if (m.customProgramCacheKey) c.customProgramCacheKey = m.customProgramCacheKey; } if (c.emissive && c.emissive.set) { c.emissive.set(0xb4c8ce); c.emissiveMap = m.map; } return c; }); o.pk = {}; return o;
+}; }
+// 물보라 한 번: 자리(u, 뱃전 v), 크기는 처음에 정하고 움직이는 동안 바꾸지 않음
+function spray65(u, v, s, wait = 0) { const o = SH3, p = o.sp65 && (o.sp65.find(p => p.t > 0.75) || null); if (!p || !p.m) return; p.t = -wait; p.m.position.set(u, v > 0 ? -0.95 : -2.1, -v); p.m.scale.set(Math.random() < 0.5 ? -s : s, s * 1.125, 1); }
+{ const h0 = shHit; shHit = function (k) { h0(k); const o = SH3; if (!o || !o.s65) return; const c = -4 + Math.random() * 9; U65.uWs.value = c; U65.uW.value = 0; o.wt = 0.12; o.wash.visible = true; spray65(c, 4.5, 6.6); spray65(c - 4, 4.6, 5, 0.06); spray65(c + 4, 4.6, 5.2, 0.1); if (k > 1.2) { spray65(c + 7.4, 4.5, 4.4, 0.16); spray65(c - 7.4, 4.5, 4.4, 0.2); } }; }
+{ const t0 = shTick; shTick = function (dt) {
+  t0(dt); const S = G.sh, o = SH3; if (!S || !o || !o.s65) return; const T = shNow() - S.t0, tEnd = shEnd(S.n), sp = T < 0 ? 0 : Math.min(8, T * 1.6) * (T > tEnd - 5 ? Math.max(0, (tEnd - T) / 5) : 1), calm = CALM51 ? 0.35 : 1;
+  { const a = Math.max(0, T - 2.2), b = Math.max(0, tEnd - T - 2.2); o.q[0].position.z = -1.3 * a * a; o.q[1].position.z = -1.3 * b * b; if (a > 6) o.q[0].visible = false; if (b > 6) o.q[1].visible = false; }   // 풍랑 전에 뭍이 뒤로 멀어짐
+  U65.uT.value += dt; U65.uX.value += sp * dt * 0.8; U65.uSp.value = sp / 8; U65.uK.value = S.k * calm; const A = amp65();
+  // 배는 가만히 두고 바다가 그만큼 오르내림 · 기울기도 물결을 따라
+  let h = 0; for (const u of [-8, 0, 8]) h += H65(u, 0)[0]; const hs = h / 3 * A * 0.72; U65.uH0.value += (hs - U65.uH0.value) * Math.min(1, dt * 5);
+  const r = CALM51 ? 0 : clamp((H65(9, 0)[0] - H65(-9, 0)[0]) / 18 * A * 0.55, -0.06, 0.06); S.r65 = (S.r65 || 0) + (r - (S.r65 || 0)) * Math.min(1, dt * 3); S.roll = S.r65;
+  // 물마루가 뱃전에 닿는 때마다 물보라
+  if (S.k > 0.45) for (const [i, u, z] of [[0, -8.4, -4.6], [1, -3.4, -4.6], [2, 2.2, -4.6], [3, 6.8, -4.6], [4, -7, 5.5], [5, 3.5, 5.5]]) { const w = H65(u, z), q = Math.sin(w[2]), b = o.pk[i] || (o.pk[i] = { q: -1, c: 0 }); b.c -= dt; if (q > 0.86 && b.q <= 0.86 && w[1] > 0.42 && b.c < 0) { b.c = 1.6; spray65(u + (Math.random() - 0.5) * 2, -z, (z < 0 ? 3.4 : 1.7) + w[1] * (z < 0 ? 2 : 1)); if (Math.random() < 0.5) snd51('wave', 0.16 + w[1] * 0.12); } b.q = q; }
+  for (const p of o.sp65) { p.t += dt; if (!p.m) continue; const f = Math.floor(p.t / 0.075); p.m.visible = p.t >= 0 && f < 8; if (p.m.visible && p.f !== f) { p.f = f; p.m.material = o.sm65[f]; } }
+  if (o.wash.visible) { o.wt -= dt; if (o.wt < 0) { U65.uW.value += dt / 1.5; if (U65.uW.value >= 1) o.wash.visible = false; } }
+}; }
+{ const f0 = shOff; shOff = function () { f0(); U65.uK.value = 0; if (SH3 && SH3.wash) { SH3.wash.visible = false; SH3.sp65.forEach(p => { p.t = 9; if (p.m) p.m.visible = false; }); } }; }
+{ const st = document.createElement('style'); st.textContent = `
+#shBar{top:14px;width:360px;left:calc(50% - 180px);padding:9px 18px 12px;border:0;border-radius:12px;background:rgba(24,18,13,.8);box-shadow:0 0 0 1.5px rgba(243,234,217,.22);gap:7px}#shBar .a{font:700 18px/24px 'Noto Sans KR',sans-serif;color:#f3ead9}#shBar .a.st{color:#ffb08c}
+#shBar .b,#shBar .d{height:18px;border-radius:5px;background:rgba(243,234,217,.14)}#shBar .b span,#shBar .d span{font:700 13px/18px 'Noto Sans KR',sans-serif;text-shadow:0 1px 2px rgba(0,0,0,.6)}#shBar .d i{background:#c9973f}#shBar .c i{height:4px;border-radius:2px;background:rgba(243,234,217,.25)}#shBar .c .now{background:#ff9166}#shBar .c .done{background:#e2b96b}
+#shQ{padding:16px 22px 20px;border:0;border-radius:16px;background:rgba(24,18,13,.92);box-shadow:0 0 0 1.5px rgba(243,234,217,.24),0 14px 50px rgba(0,0,0,.5)}#shQ .shq{font:700 22px/30px 'Noto Sans KR',sans-serif;color:#f3ead9;margin-bottom:12px}
+#shQ .shb{border:0;border-radius:9px;background:rgba(243,234,217,.07);box-shadow:inset 0 0 0 2px rgba(226,185,107,.6);min-height:56px;padding:6px 12px 6px 38px}@media(hover:hover){#shQ .shb:hover{background:rgba(226,185,107,.2)}}#shQ .shb span{font:700 19px/25px 'Noto Sans KR',sans-serif;color:#f3ead9}#shQ .shb i{left:11px;width:20px;background:none;color:#e2b96b;font:700 15px/22px 'Noto Sans KR',sans-serif}
+#shQ .shb.ok{background:rgba(92,154,78,.85);box-shadow:none}#shQ .shb.no{background:rgba(178,66,46,.9);box-shadow:none}#shQ .shb.ok i,#shQ .shb.no i{color:#fff}`; document.head.append(st); }
+const BUILD_ID = '1223085741';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -12751,7 +12845,8 @@ function trainPet43() {
 function trainBtn43(s) { return trnMax43(s) ? null : btn('훈련', trainPet43, 'sm green'); }
 
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
-const NEWS43 = { id: '1223a', date: '12월 23일', l: [
+const NEWS43 = { id: '1223b', date: '12월 23일', l: [
+  ['storm47', '새 풍랑', '바다가 출렁이고 물결이 갑판을 덮침'],
   ['jangguIcon', '새 음악', '장터 · 숲 · 포구 · 광산 · 호랑이굴 · 밤 · 잔치마다 다른 곡'],
   ['jangchang', '새 무기 8가지', '대장간에서 다섯 가지, 굴 재료로 세 가지 · Z로 바꿔 들기'],
   ['ore', '새 광산', '갱도 입구와 철광석 바위'],
