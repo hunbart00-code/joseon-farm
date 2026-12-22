@@ -393,6 +393,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
 /* 58. 첫 화면 (12/22) */
 #tbg58{position:fixed;inset:0;background:#0d1522 url(img/g58title.webp) 62% 50%/cover no-repeat;pointer-events:none}
+#tbg58 video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;opacity:0;transition:opacity 1.2s}#tbg58 video.on{opacity:1}
 #tbg58::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,12,20,.82),rgba(8,12,20,.34) 26%,rgba(8,12,20,0) 46%),linear-gradient(90deg,rgba(8,12,20,.42),rgba(8,12,20,0) 52%)}
 #titleScr #titleWrap{left:66px!important;top:66px!important;width:600px!important;height:300px!important;background:none!important;padding:0!important;filter:none!important;text-align:left}
 #titleWrap h1{position:absolute;left:0;top:0;width:590px;height:187px;margin:0;font-size:0!important;background:url(img/g58logo.webp) 0 0/contain no-repeat;filter:drop-shadow(0 3px 18px rgba(0,0,0,.55))}
@@ -419,7 +420,7 @@ body.touch #placeBar{bottom:auto;top:54px}
 <body>
 <div id="gl"></div><div id="vig"></div>
 <div id="rotate"><svg viewBox="0 0 120 120" width="160" height="160"><rect x="38" y="14" width="44" height="78" rx="8" fill="none" stroke="#ffe9b8" stroke-width="6"/><rect x="21" y="52" width="78" height="44" rx="8" fill="rgba(255,233,184,.25)" stroke="#ffd45e" stroke-width="6" stroke-dasharray="8 6"/><path d="M92 30a26 26 0 0 1 10 24" fill="none" stroke="#ffd45e" stroke-width="6" stroke-linecap="round"/><path d="M96 54l7 2 2-8" fill="none" stroke="#ffd45e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-<div id="tbg58"></div>
+<div id="tbg58"><video src="img/g58title.mp4" muted loop autoplay playsinline preload="auto" onplaying="this.classList.add('on')"></video></div>
 <div id="stage">
   <div id="titleScr" class="screen on">
     <div id="titleWrap"><h1>조선 농장 3D</h1><h2>저잣거리와 탐관오리</h2></div>
@@ -1004,7 +1005,7 @@ function makeSheetTexture(img, keyedCanvas) {
 // M [줄, 본줄] 본줄을 뒤집어 씀 · F [줄, 칸, 크기, 옆으로] 선 모습에 맞춤 · T [줄, 칸, 몸통 칸, 다리 칸, 높이…] 몸통은 두고 다리만 · S 줄마다 크기
 const FT54 = {"ajeon_d":{"M":[[0,1],[2,3]]},"ajumma_d":{"F":[[0,1,0.98,-0.025],[0,2,0.98,-0.025],[1,1,0.98,0.025],[1,2,0.98,0.025]]},"bandit":{"F":[[1,2,1.02,0],[3,1,0.98,0]]},"banditBoss":{"F":[[1,1,1.03,0],[1,2,1.02,0],[2,1,1.02,0],[2,2,1.03,0],[3,1,0.98,0],[3,2,0.98,0]]},"bear":{"F":[[0,1,1,0.035],[1,1,1.03,0],[1,2,1.03,0.02],[2,1,1.03,0],[2,2,1.04,-0.02]],"S":[0.97,1,1,0.9]},"blacksmith":{"T":[[1,2,1,0,0.76],[2,2,1,0,0.76]]},"blacksmith_d":{"M":[[0,1],[2,3]],"F":[[1,2,1.02,0]]},"boar":{"F":[[0,1,0.97,0],[0,2,0.97,0],[3,1,0.97,0],[3,2,0.97,0]],"S":[0.92,1,1,0.92]},"chicken":{"F":[[0,1,0.97,0],[0,2,0.97,0],[2,2,1.03,0],[3,1,0.98,0],[3,2,0.98,0]]},"cvbat":{"F":[[1,1,1,0.085],[2,1,1,-0.08]]},"cvfox":{"F":[[0,1,0.98,0],[0,2,0.98,0]]},"cvsan":{"F":[[0,1,0.92,0.05],[0,2,0.94,-0.1],[1,1,0.98,0],[1,2,0.98,0],[2,1,0.98,0],[2,2,0.97,0],[3,1,0.87,-0.05],[3,2,0.89,0]],"S":[0.94,1,1,1]},"deer":{"F":[[1,1,1.02,0]]},"dog":{"F":[[0,2,1,-0.025],[2,2,1.03,-0.02],[3,2,1,0.025]]},"dokkaebi":{"F":[[3,1,1,-0.045],[3,2,1,-0.05]],"T":[[1,2,1,0,0.76],[2,2,1,0,0.76]]},"donkey":{"F":[[2,1,1,-0.02],[2,2,1,-0.02],[3,1,0.97,0],[3,2,0.97,0]],"S":[0.98,1,1,0.96]},"duck":{"F":[[0,2,1.03,0],[3,1,0.97,0],[3,2,0.98,0]]},"farmer":{"F":[[0,2,0.98,0],[2,1,1.02,0]]},"farmerF":{"F":[[2,1,1,-0.02],[3,2,0.98,0]]},"farmer_d":{"F":[[0,1,1.02,0],[1,1,1.02,0]],"M":[[3,2]]},"fisher":{"F":[[1,2,1.02,0],[2,1,1.02,0],[2,2,1.02,0],[3,1,0.98,0],[3,2,0.98,0]]},"fisher_d":{"F":[[2,1,0.98,0],[2,2,0.98,0],[3,1,0.98,0],[3,2,0.98,0]]},"foreigner":{"F":[[1,2,1.02,0],[3,2,0.98,0]]},"foreigner_d":{"F":[[3,2,0.98,0]],"T":[[1,2,1,0,0.88],[2,2,1,0,0.88]]},"goat":{"F":[[3,2,0.98,0]]},"halbae":{"F":[[0,1,0.98,0],[2,1,0.98,0]]},"halbae_d":{"F":[[2,1,0.98,0]]},"herbalist":{"F":[[2,2,1.02,0]]},"herbalist_d":{"F":[[0,1,1.02,0],[1,2,1.02,0]]},"horse":{"S":[1,1,1,0.9]},"jumo_d":{"F":[[2,2,0.98,0],[3,2,0.98,0]]},"maid":{"F":[[3,2,0.98,0]]},"maid_d":{"M":[[2,3]],"F":[[1,1,1.02,0],[1,2,1.03,0],[3,1,1.02,0],[3,2,1.02,0]]},"miner_d":{"F":[[2,1,1.02,0]]},"ox":{"F":[[0,1,0.98,0],[1,2,1.02,0],[2,2,1.02,0],[3,1,0.98,0],[3,2,0.97,0]],"S":[0.95,1,1,0.88]},"ox_d":{"F":[[1,1,1,-0.02],[1,2,1,-0.02],[2,1,1.04,0.05],[2,2,1.04,0.045],[3,1,1.04,-0.05],[3,2,1.04,-0.045]],"S":[1,1,0.94,0.94]},"p3cat":{"F":[[0,1,0.98,0],[0,2,0.98,0],[1,1,1,0.025],[1,2,1,0.025],[2,1,1,-0.02],[2,2,1,-0.025],[3,1,1,0.085],[3,2,1,0.08]]},"p3dog":{"F":[[0,1,0.94,0.045],[0,2,0.91,0.04],[1,1,0.95,0],[1,2,1,0.035],[2,1,0.93,-0.025],[2,2,1,-0.035],[3,1,0.95,-0.035],[3,2,0.89,-0.045]],"S":[0.88,1,1,0.9]},"p3gumiho":{"S":[0.94,1,1,1]},"p3haetae":{"F":[[0,2,1,0.02],[3,1,1,-0.045]]},"p3rabbit":{"F":[[1,1,1.02,0.06],[1,2,1.02,0.06],[2,1,1,-0.06],[2,2,1,-0.06]],"T":[[1,2,1,0,0.8,0.43,0.72,0.28,0.72],[2,2,1,0,0.8,0.28,0.57,0.28,0.72]]},"p3tigerc":{"F":[[0,1,0.93,0.02],[0,2,0.93,0.025],[1,1,0.95,0],[1,2,0.95,0],[2,1,0.94,0],[2,2,0.95,0],[3,2,0.94,-0.045]],"S":[0.88,1,1,0.9]},"peddler_d":{"F":[[2,2,0.98,0],[3,2,0.98,0]]},"petCat":{"F":[[0,1,1.05,0],[0,2,1.02,0],[1,2,1,0.025],[2,1,1,-0.025],[2,2,1,-0.03],[3,1,1,-0.02],[3,2,0.98,0]]},"petGumiho":{"F":[[0,1,0.98,0],[0,2,0.98,0]]},"petHaetae":{"F":[[0,1,0.98,0],[0,2,0.98,0]]},"petRabbit":{"F":[[0,1,1.05,0],[0,2,1.03,-0.03],[1,1,1.06,0.02],[1,2,1.02,0],[2,1,1.07,-0.02],[2,2,1.03,0],[3,1,1,-0.045],[3,2,1,0.05]]},"petRaccoon":{"F":[[0,1,1.02,0],[0,2,1.02,-0.025],[1,2,1.02,0],[2,1,1.02,0],[2,2,1.04,0]]},"petTiger":{"F":[[0,1,1.02,0],[0,2,1.03,-0.02],[1,1,1,0.02],[1,2,1.02,0.02],[2,2,1.02,-0.02],[3,1,1,-0.035],[3,2,1,0.035]]},"pheasant":{"F":[[0,1,0.97,-0.025],[0,2,0.97,-0.09],[1,1,1.02,0],[2,1,1.02,0]],"T":[[0,2,1,2,0.86]],"S":[0.95,1,1,0.93]},"pig":{"F":[[0,2,0.98,0],[3,1,0.96,0],[3,2,0.96,0]],"S":[0.9,1,1,0.9]},"rideDonkey":{"F":[[3,1,0.98,0],[3,2,0.98,0]]},"rideDonkeyF":{"F":[[3,2,0.98,0]]},"rideDonkeyF_d":{"F":[[2,1,1,0.035],[2,2,1.02,0.035],[3,1,1,-0.03],[3,2,1.02,-0.035]]},"rideDonkeyY":{"F":[[3,1,0.98,0],[3,2,0.98,0]]},"rideDonkeyYF":{"F":[[2,2,1,-0.02],[3,1,0.98,0],[3,2,0.98,0]]},"rideDonkeyYF_d":{"F":[[2,1,1,0.035],[2,2,1,0.04],[3,1,1.02,-0.03],[3,2,1,-0.04]]},"rideDonkeyY_d":{"F":[[2,1,1.02,0.03],[2,2,1,0.035],[3,1,1,-0.035],[3,2,1,-0.04]]},"rideDonkey_d":{"F":[[2,1,1.03,0.03],[2,2,1,0.025],[3,1,1.02,-0.03],[3,2,1,-0.02]]},"rideHorseF_d":{"F":[[2,1,1.02,0],[2,2,1.03,0.03],[3,2,1.03,-0.025]]},"rideHorseYF":{"F":[[3,2,1,0.02]]},"rideHorseYF_d":{"M":[[2,3]],"F":[[3,1,1,-0.025],[3,2,1.02,-0.035]]},"rideHorseY_d":{"F":[[1,1,1,-0.02],[2,2,1.02,0],[3,1,1.03,-0.02],[3,2,1.03,0]]},"rideHorse_d":{"F":[[2,1,1.02,0.02],[2,2,1,0.025],[3,1,1.02,0],[3,2,1,-0.035]]},"seonbi":{"F":[[3,1,0.98,0]]},"servant":{"F":[[1,2,1.02,0],[2,1,1.02,0]]},"servant_d":{"F":[[0,2,1.02,0],[3,1,1.02,0],[3,2,1.02,0]]},"thief16":{"F":[[1,2,1.02,0],[3,1,0.98,0]]},"tiger":{"F":[[0,2,1,-0.06],[3,1,0.98,0],[3,2,0.98,0]],"T":[[0,2,1,2,0.86]]},"tiger_d":{"F":[[0,1,1,0.02],[0,2,1.03,0],[2,2,1,0.02],[3,1,1.03,-0.04],[3,2,1,-0.045]]},"waegu":{"F":[[1,1,1.02,0],[1,2,1.02,0],[2,1,1.02,0],[3,1,0.98,0],[3,2,0.98,0]]},"whiteTiger":{"F":[[0,1,1.04,0],[0,2,1.03,-0.09],[1,1,1.03,0],[1,2,1.03,0],[2,1,1.02,0],[2,2,1.03,0],[3,1,1,0.05],[3,2,1,-0.08]],"S":[0.93,1,1,0.88]},"whiteTiger_d":{"F":[[1,1,1.03,0],[1,2,1.03,0],[2,1,1.05,0],[2,2,1.06,0],[3,1,1.05,0],[3,2,1.05,-0.02]],"S":[1,1,0.92,0.92]},"wolf":{"F":[[0,1,1,0.035],[0,2,1,-0.03],[1,1,1,0.04],[1,2,1,0.02],[2,1,1,-0.04],[2,2,1,-0.025],[3,1,1,-0.02]]},"yangban":{"T":[[1,2,1,0,0.855],[2,2,1,0,0.855]]},"yangbanF":{"F":[[2,1,1,-0.02],[3,1,1,-0.03],[3,2,0.98,-0.02]],"T":[[1,2,1,2,0.87],[2,2,1,2,0.87]]},"yangbanF_d":{"F":[],"T":[[0,2,1,2,0.87],[1,2,1,2,0.87]],"M":[[3,2]]},"yangban_d":{"M":[[2,3]],"F":[[0,2,1.02,0],[1,2,1.02,0],[3,1,1.03,0]],"T":[[0,2,1,0,0.86],[1,2,1,0,0.86]]},"farmerF_d":{"M":[[3,2]]}};
 // 걷는 순서(줄: 앞·오른·왼·뒤 / 대각선: 앞오·앞왼·뒤오·뒤왼): '-' 1·0·2·0, 'b' 1·2, 'c' 2·0, 'd' 0·2, 'a' 1·0, '0' 멈춘 그림
-const WK54 = { yangban: 'bbb-', yangban_d: 'bb--', yangbanF: '-bbb', yangbanF_d: 'bbbb', blacksmith: '-bbb', dokkaebi: '-bbb', jumo_d: 'bbbb', servant_d: 'bcbb', halbae_d: 'bb-a', foreigner_d: 'bbbd', p3rabbit: '-bb-', p3cat: '---b', p3dog: 'bbbb', p3tigerc: 'bbbd', p3neoguri: '0000', p3gumiho: 'b---', whiteTiger: 'b---', whiteTiger_d: 'bb--', cvsan: 'bbbb', cvbat: '-aa-', ajeon: '---b', ajeon_d: 'bb--', ajumma: '--b-', ajumma_d: 'bb--', bandit: 'bbbb', banditBoss: 'b--b', banditBoss_d: 'aabb', bandit_d: 'bbbb', blacksmith_d: '--bb', eosa: 'b-b-', farmer: 'bbb-', farmerF: 'bbb-', farmerF_d: 'bbbb', farmer_d: 'bbbb', fisher: '--bb', fisher_d: 'bbbb', foreigner: 'a-bb', halbae: '--bc', herbalist: '-bbb', herbalist_d: '-b--', jumo: '-bbb', maid: '--b-', maid_d: '-bbb', merchant: '--bb', miner: 'b--b', miner_d: 'bb-b', peddler: 'bb--', peddler_d: '--bb', seonbi: '-bbb', seonbi_d: 'bb--', servant: 'ba--', thief16: 'bbbb', waegu: 'bbbb', wrestler_d: 'b--b', yeotjang: '-b--' };
+const WK54 = { yangban: 'bbb-', yangban_d: 'bbbb', yangbanF: '-bbb', yangbanF_d: 'bbbb', blacksmith: '-bbb', dokkaebi: '-bbb', jumo_d: 'bbbb', servant_d: 'bcbb', halbae_d: 'bbba', foreigner_d: 'bbbd', p3rabbit: '-bb-', p3cat: '---b', p3dog: 'bbbb', p3tigerc: 'bbbd', p3neoguri: '0000', p3gumiho: 'b---', whiteTiger: 'b---', whiteTiger_d: 'bb--', cvsan: 'bbbb', cvbat: '-aa-', ajeon: '---b', ajeon_d: 'bbbb', ajumma: '--b-', ajumma_d: 'bbbb', bandit: 'bbbb', banditBoss: 'b--b', banditBoss_d: 'aabb', bandit_d: 'bbbb', blacksmith_d: '--bb', eosa: 'b-b-', farmer: 'bbb-', farmerF: 'bbb-', farmerF_d: 'bbbb', farmer_d: 'bbbb', fisher: '--bb', fisher_d: 'bbbb', foreigner: 'a-bb', halbae: '--bc', herbalist: '-bbb', herbalist_d: '-bbb', jumo: '-bbb', maid: '--b-', maid_d: '-bbb', merchant: '--bb', miner: 'b--b', miner_d: 'bbbb', peddler: 'bb--', peddler_d: '--bb', seonbi: '-bbb', seonbi_d: 'bbbb', servant: 'ba--', thief16: 'bbbb', waegu: 'bbbb', wrestler_d: 'b-bb', yeotjang: '-b--', merchant_d: '--bb' };
 const CY54 = { '-': [1, 0, 2, 0], b: [1, 2], c: [2, 0], d: [0, 2], a: [1, 0], 0: [0] };
 function fit54(k, sh) {
   const o = FT54[k]; if (!o || !sh || !sh.keyed || sh.fit || sh.cols !== 3 || sh.rows !== 4) return sh; sh.fit = 1;
@@ -1840,17 +1841,17 @@ function buildOuter() {
       t2++;
       const a = aMin + R() * (aMax - aMin), r = rMin + R() * (rMax - rMin), x = Math.cos(a) * r, z = Math.sin(a) * r;
       if (onRoad(x, z, 4) || z > 160 || !free(x, z, 4.5) || (extra && !extra(a)) || MINE_AVOID.some(([ax, az, ar]) => Math.hypot(x - ax, z - az) < ar)) continue;
-      taken.push({ x, z });
-      const gN = new THREE.Group(); gN.position.set(x, 0, z); scene.add(gN);
-      const s = 1.1 + R() * 0.5, card = ARTOK('objs'), rk = card ? billCard('objs', type === 'rock' ? 1 : 0, 0, 3.4 * s, gN) : addMesh(rkGeo, type === 'rock' ? rock : (ASSETS.tex.rock ? texMat('rock', 1, 1, 0xe2dcd2) : colMat(0x9a958c)), 0, 0.6 * s, 0, gN); if (!card) { rk.scale.set(s * 1.2, s * 0.9, s); rk.rotation.y = R() * 3; }
+      taken.push({ x, z }); const [X, Z] = type === 'rock' ? rk61(made, x, z) : [x, z]; if (X !== x) taken.push({ x: X, z: Z });
+      const gN = new THREE.Group(); gN.position.set(X, 0, Z); scene.add(gN);
+      const s = 1.1 + R() * 0.5, card = ARTOK('objs'), rk = ARTOK('g61') ? billCard('g61', type === 'rock' ? made % 2 : 2, 0, 2.9 * s, gN) : card ? billCard('objs', type === 'rock' ? 1 : 0, 0, 3.4 * s, gN) : addMesh(rkGeo, type === 'rock' ? rock : (ASSETS.tex.rock ? texMat('rock', 1, 1, 0xe2dcd2) : colMat(0x9a958c)), 0, 0.6 * s, 0, gN); if (!card) { rk.scale.set(s * 1.2, s * 0.9, s); rk.rotation.y = R() * 3; }
       const vn = type === 'rock' && !card ? addMesh(vGeo, vein, 0.3 * s, 1.1 * s, -0.4 * s, gN) : null;
-      addC(x, z, 1.2 * s);
-      NODES.push({ id: idp + made, type, x, z, g: gN, rk, vn, s }); made++;
+      addC(X, Z, 1.2 * s);
+      NODES.push({ id: idp + made, type, x: X, z: Z, g: gN, rk, vn, s }); made++;
     }
   };
   mkRock('rock', 'r', 18, -0.92, -0.34, 150, 176);   // 광산 바위는 돌쇠아범 근처에 모아 둠
   mkRock('boulder', 'b', 18, -Math.PI, Math.PI, 154, 192, a => !inSect(a, Math.PI - 0.85, Math.PI + 0.85) && !inSect(a, -1.1, -0.2) && !inSect(a, 0.7, 2.45));
-  const mLab = makeLabel('광산', '#e8e2d6', 3); mLab.position.set(Math.cos(-0.6) * 172, 5, Math.sin(-0.6) * 172); scene.add(mLab);
+  
   const fLab = makeLabel('숲', '#d9efc9', 3); fLab.position.set(-172, 7, 0); scene.add(fLab);
   // 산(배경)
   const mtn = [], mGeo = new THREE.ConeGeometry(1, 1, 7);
@@ -1864,9 +1865,10 @@ function buildOuter() {
   scene.add(mIM);
   if (ARTOK('mtn')) { mtn.forEach((m, k) => { mIM.setMatrixAt(k, M4.makeScale(0, 0, 0)); if (m.mine) billCard('mtn', k % 2, 0, m.hh * 1.5, null, m.x, m.z); });
     // 광산 입구 산: 돌쇠아범 바로 뒤에 가깝게
+    if (ARTOK('g61m')) build61(); else {
     billCard('mtn', 0, 0, 22, null, Math.cos(-0.63) * 171, Math.sin(-0.63) * 171); addC(Math.cos(-0.63) * 171, Math.sin(-0.63) * 171, 7);
     billCard('mtn', 1, 0, 16, null, Math.cos(-0.36) * 182, Math.sin(-0.36) * 182); addC(Math.cos(-0.36) * 182, Math.sin(-0.36) * 182, 5);
-    billCard('mtn', 1, 0, 15, null, Math.cos(-0.9) * 180, Math.sin(-0.9) * 180); addC(Math.cos(-0.9) * 180, Math.sin(-0.9) * 180, 5); mIM.instanceMatrix.needsUpdate = true; }
+    billCard('mtn', 1, 0, 15, null, Math.cos(-0.9) * 180, Math.sin(-0.9) * 180); addC(Math.cos(-0.9) * 180, Math.sin(-0.9) * 180, 5); } mIM.instanceMatrix.needsUpdate = true; }
   if (ASSETS.tex.sky) { buildSky(); mtn.forEach((m, k) => { if (!m.mine) { mIM.setMatrixAt(k, M4.makeScale(0, 0, 0)); } }); mIM.instanceMatrix.needsUpdate = true; }
   // 포구(남쪽)
   // 풀밭 → 모래 → 바다가 물결 모양으로 부드럽게 이어지게(경계를 흐리고, 얕은 물 아래로 모래가 비침)
@@ -12396,7 +12398,24 @@ function world60() {
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (e.pointerType === 'mouse') return; off(); if (hot) { hid = setTimeout(hideTip60, 1600); if (performance.now() - hot > 0) setTimeout(() => { hot = 0; }, 80); } }, { passive: true, capture: true });
   addEventListener('click', e => { if (hot) { e.stopPropagation(); e.preventDefault(); hot = 0; } }, true); addEventListener('contextmenu', e => { if (TOUCH.on) e.preventDefault(); }); }
 
-const BUILD_ID = '1222223026';
+/* =========================================================
+   61. 광산 다시 꾸미기 (12/22 밤) — 제미나이 그림: 갱도 입구 언덕, 철광석·돌·수정 바위, 움막·횃불·통나무·광석 상자
+   ========================================================= */
+SHEET_GRID.g61m = { cols: 1, rows: 1 }; SHEET_GRID.g61 = { cols: 4, rows: 2 };
+{ const la = loadAllAssets; loadAllAssets = async function () { await Promise.all([la(), ...[['g61m', 'g61mine'], ['g61', 'g61props']].map(([k, f]) => loadSheet(IMG50(f), SHEET_GRID[k]).then(s => { if (s) ASSETS.sheets[k] = s; }))]); }; }
+const MINE61 = { x: 138.2, z: -100.7 }, FIRE61 = [];
+const RK61 = [[-13, -6.4], [-9.4, -8.8], [-14.6, -11], [-10, -13], [-6.2, -7], [5.8, -7.4], [9.2, -9], [13.2, -7], [16.8, -9.6], [11.6, -12.4], [6.4, -12], [17.4, -4.6], [20.8, -7], [-18.4, -8.4], [-22, -6], [1.2, -14.6], [15.6, -14.4], [-5.2, -15.4]];
+function rk61(i, x, z) { const q = ARTOK('g61') && RK61[i]; return q ? [MINE61.x + (q[0] - q[1]) * Math.SQRT1_2, MINE61.z - (q[0] + q[1]) * Math.SQRT1_2] : [x, z]; }
+function build61() {
+  if (!ARTOK('g61') || !ARTOK('g61m')) return; const M = MINE61, p = (r, u) => [M.x + (r - u) * Math.SQRT1_2, M.z - (r + u) * Math.SQRT1_2], put = (c, r, u, s, col) => { const [x, z] = p(r, u), m = billCard('g61', c % 4, c >> 2, s, null, x, z); if (col) addC(x, z, col); return m; };
+  { const [x, z] = p(0, -2.4); billCard('g61m', 0, 0, 23, null, x, z); } for (const [r, u, c] of [[-7.6, 1.4, 3.2], [7.6, 1.4, 3.2], [0, 2.6, 3.4], [-3.8, 2, 3], [3.8, 2, 3], [-10.4, .2, 1.6], [10.4, .2, 1.6], [-3.6, -4.2, 1.2], [3.4, -4.8, 1]]) { const [x, z] = p(r, u); addC(x, z, c); }
+  put(4, -18.5, 3.4, 6.2, 2.2); put(6, -23.4, 1.6, 2.6, 1.1); put(7, -13.2, 1.8, 2.5, 1); put(6, 14.6, .6, 2.8, 1.1); put(7, 12.6, -2.2, 2.3, .9); put(3, 17.6, 3.2, 4.4, 1.6); put(3, -10.6, 5.2, 3.4, 1.2); put(2, 20.8, .4, 3.2, 1.2);
+  for (const [r, u] of [[-12, -3.4], [11.2, -4.4], [-21, -2]]) FIRE61.push(put(5, r, u, 3.6, .3));
+  billCard('g61', 2, 0, 7.4, null, Math.cos(-0.36) * 182, Math.sin(-0.36) * 182); addC(Math.cos(-0.36) * 182, Math.sin(-0.36) * 182, 3); billCard('g61', 3, 0, 6.6, null, Math.cos(-0.9) * 180, Math.sin(-0.9) * 180); addC(Math.cos(-0.9) * 180, Math.sin(-0.9) * 180, 2.6);
+}
+{ const uf = updateFloats; let t = 0; updateFloats = function (dt) { uf(dt); t += dt; if (FIRE61.length && Math.abs(ME.x - MINE61.x) + Math.abs(ME.z - MINE61.z) < 70) FIRE61.forEach((m, i) => m && m.material.color.setScalar(1.12 + Math.sin(t * 9 + i * 2.1) * 0.07 + Math.sin(t * 23 + i) * 0.05)); }; }
+
+const BUILD_ID = '1222224750';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
