@@ -391,7 +391,27 @@ body.touch #placeBar{bottom:auto;top:54px}
 #fxSub{font:700 22px 'Noto Sans KR',sans-serif;color:#f3d48a;white-space:nowrap}
 @keyframes mp{0%{transform:scale(2.4) rotate(-20deg);opacity:0}60%{transform:scale(.92) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0)}}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+/* 58. 첫 화면 (12/22) */
+#tbg58{position:fixed;inset:0;background:#0d1522 url(img/g58title.webp) 62% 50%/cover no-repeat;pointer-events:none}
+#tbg58::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,rgba(8,12,20,.82),rgba(8,12,20,.34) 26%,rgba(8,12,20,0) 46%),linear-gradient(90deg,rgba(8,12,20,.42),rgba(8,12,20,0) 52%)}
+#titleScr #titleWrap{left:66px!important;top:66px!important;width:600px!important;height:300px!important;background:none!important;padding:0!important;filter:none!important;text-align:left}
+#titleWrap h1{position:absolute;left:0;top:0;width:590px;height:187px;margin:0;font-size:0!important;background:url(img/g58logo.webp) 0 0/contain no-repeat;filter:drop-shadow(0 3px 18px rgba(0,0,0,.55))}
+#titleWrap h2{position:absolute;left:14px;top:208px;margin:0;font:700 27px/1 'Gowun Batang',serif!important;letter-spacing:7px;color:#f3e7cf!important;text-shadow:0 2px 12px rgba(0,0,0,.8)!important;white-space:nowrap}
+#titleScr #joinCard{transform:none;left:76px!important;top:auto!important;bottom:62px;width:auto;height:64px!important;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;display:flex;flex-direction:row;gap:12px!important;justify-content:flex-start}
+#joinCard .joinRow{display:flex;gap:12px;margin:0}
+#nickIn,#pinIn,#joinCard #sexRow{height:64px!important;border:1.5px solid rgba(243,231,207,.34)!important;border-radius:11px!important;background:rgba(10,14,22,.58)!important;color:#fbf4e4!important;font:700 23px 'Noto Sans KR',sans-serif!important;text-align:left!important;padding:0 20px!important;box-sizing:border-box}
+#nickIn{width:240px!important}#pinIn{width:190px!important}#nickIn::placeholder,#pinIn::placeholder{color:rgba(243,231,207,.5);letter-spacing:0;font-weight:500}#nickIn:focus,#pinIn:focus{border-color:#e2b96b!important}
+#joinCard #sexRow{display:flex;gap:0;padding:5px!important;margin:0}#sexRow .sexB{width:60px;height:51px;border:0!important;border-radius:7px!important;background:none!important;color:rgba(243,231,207,.55)!important;font:700 21px 'Noto Sans KR',sans-serif!important}#sexRow .sexB.on{background:rgba(243,231,207,.18)!important;color:#fbf4e4!important}
+#joinBtn{height:64px!important;min-width:190px!important;border:0!important;border-image:none!important;border-radius:11px!important;background:#e2b96b!important;color:#26190a!important;font:700 27px 'Noto Sans KR',sans-serif!important;text-shadow:none!important;box-shadow:none!important}#joinBtn:disabled{background:rgba(243,231,207,.2)!important;color:rgba(243,231,207,.55)!important}
+#modeBadge{position:absolute!important;left:2px;top:-38px;padding:0!important;background:none!important;color:rgba(243,231,207,.8)!important;font:500 17px 'Noto Sans KR',sans-serif!important;white-space:nowrap}#modeBadge::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#7fd08a;margin-right:8px;vertical-align:2px}#modeBadge.wait::before{background:#e2b96b}#modeBadge.local::before{background:#e2b96b}
+#joinMsg{position:absolute;left:2px;top:-39px;color:#ffc9a8!important;font:700 17px 'Noto Sans KR',sans-serif!important;white-space:nowrap}#joinCard:has(#joinMsg:not(:empty)) #modeBadge{visibility:hidden}
+#tModeBtn{position:absolute;right:44px!important;top:34px!important;left:auto!important;height:44px;border:1.5px solid rgba(243,231,207,.34)!important;border-image:none!important;border-radius:22px!important;background:rgba(10,14,22,.4)!important;color:#f3e7cf!important;font:700 18px 'Noto Sans KR',sans-serif!important;padding:0 20px!important;text-shadow:none!important}
+#parade{display:none!important}
+#titleScr,#titleScr::before,#titleScr::after{background:none!important}
+
+#loading{display:none!important}#joinCard.tmode #nickIn,#joinCard.tmode #sexRow{display:none!important}#joinCard.tmode #pinIn{width:300px!important}
 </style>
+<link rel="preload" as="image" href="img/g58title.webp"><link rel="preload" as="image" href="img/g58logo.webp">
 <script src="/grimchingu/ban/gate.js?v=2"></script>
 <script src="/grimchingu/help/tpw3.js"></script>
 <script src="/grimchingu/help/guide.js?v=3" defer></script>
@@ -399,12 +419,13 @@ body.touch #placeBar{bottom:auto;top:54px}
 <body>
 <div id="gl"></div><div id="vig"></div>
 <div id="rotate"><svg viewBox="0 0 120 120" width="160" height="160"><rect x="38" y="14" width="44" height="78" rx="8" fill="none" stroke="#ffe9b8" stroke-width="6"/><rect x="21" y="52" width="78" height="44" rx="8" fill="rgba(255,233,184,.25)" stroke="#ffd45e" stroke-width="6" stroke-dasharray="8 6"/><path d="M92 30a26 26 0 0 1 10 24" fill="none" stroke="#ffd45e" stroke-width="6" stroke-linecap="round"/><path d="M96 54l7 2 2-8" fill="none" stroke="#ffd45e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div id="tbg58"></div>
 <div id="stage">
   <div id="titleScr" class="screen on">
     <div id="titleWrap"><h1>조선 농장 3D</h1><h2>저잣거리와 탐관오리</h2></div>
     <button id="tModeBtn" class="btn">선생님</button>
     <div id="joinCard" class="hanji">
-      <div id="modeBadge">연결 중</div>
+      <div id="modeBadge" class="wait">불러오는 중</div>
       <div class="joinRow"><input id="nickIn" maxlength="8" placeholder="닉네임" autocomplete="off" spellcheck="false"><input id="pinIn" type="password" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off"></div>
       <div id="sexRow"><button id="sexM" class="sexB on">남</button><button id="sexF" class="sexB">여</button></div>
       <button id="joinBtn" class="btn lg red" disabled>입장</button>
@@ -9746,7 +9767,7 @@ async function fixOldField(plot, plots) {
 function enterGame() {
   G.phase = 'play'; G.loadAt = DB.serverNow(); G.joinT = G.T;
   setSound(SND.on);
-  $('#titleScr').classList.remove('on'); $('#hud').classList.add('on');
+  $('#titleScr').classList.remove('on'); $('#tbg58')?.remove(); $('#hud').classList.add('on');
   const p = PLOTS[G.myPlot], f = homeFront(); ME.x = f.x; ME.z = f.z; ME.heading = Math.atan2(p.cx - f.x, p.cz - f.z);
   ME.avatar = new Avatar(riderKind(null, G.P.yangban, G.P.fem, G.P.dye, costume41(G.P)), `[${statusName(G.P)}] ${G.nick}`, '#f3d48a');
   ME.avatar.setPos(ME.x, ME.z); if (ME.avatar.label) ME.avatar.label.visible = false;   // 내 이름표는 숨김(다른 이름표를 가리지 않게)
@@ -12084,7 +12105,7 @@ const S56 = { tab: 'buy', cat: 'seed', sc: 'one', sel: null, n: 5, pg: 0 }, SHOP
 .gr56{left:44px;top:170px;width:682px;display:grid;grid-template-columns:repeat(4,161px);gap:14px 12.6px}
 .c56{width:161px;height:186px;border-radius:10px;background:rgba(243,234,217,.07)!important;box-shadow:inset 0 0 0 1.5px var(--ln)}.c56.e{background:rgba(243,234,217,.025)!important;box-shadow:inset 0 0 0 1.5px rgba(243,234,217,.07)}.c56.on{background:rgba(226,185,107,.17)!important;box-shadow:inset 0 0 0 2.5px var(--gd)}
 .c56 .pi{position:absolute;left:0;right:0;top:12px;height:106px;display:flex;align-items:center;justify-content:center}.c56 .pi>.ic{width:102px;height:102px}.c56.lk .pi{opacity:.3;filter:brightness(0) invert(.55)}
-.c56 .nn{position:absolute;left:0;right:0;top:122px;font-size:20px;line-height:25px;text-align:center;white-space:nowrap}.c56.lk .nn,.c56.lk .pz56{color:var(--dim);opacity:.75}
+.c56.z .pi{opacity:.35}.c56 .nn.l{font-size:17px}.c56 .nn{position:absolute;left:0;right:0;top:122px;font-size:20px;line-height:25px;text-align:center;white-space:nowrap}.c56.lk .nn,.c56.lk .pz56{color:var(--dim);opacity:.75}
 .pz56{position:absolute;left:0;right:0;top:149px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:21px;line-height:26px;color:var(--gd);white-space:nowrap}.pz56 i{width:20px;height:20px}.pz56.no{color:#e58a78}.pz56 em{font-style:normal;font-size:13px}.pz56 .up{color:#f0826c}.pz56 .dn{color:#82b2f0}
 .ow56{position:absolute;right:11px;top:8px;font-size:19px;line-height:24px;color:var(--iv);text-shadow:0 1px 3px #000}
 .pg56{top:574px;left:44px;right:34px;height:26px;display:flex;gap:4px;justify-content:center}.pg56 button{width:40px;height:26px}.pg56 button::before{content:'';position:absolute;left:15px;top:8px;width:10px;height:10px;border-radius:50%;background:rgba(243,234,217,.26)}.pg56 button.on::before{background:var(--gd)}
@@ -12093,16 +12114,16 @@ const S56 = { tab: 'buy', cat: 'seed', sc: 'one', sel: null, n: 5, pg: 0 }, SHOP
 .gb56{display:flex;gap:12px}.go56{height:64px;min-width:190px;padding:0 26px 1px!important;border-radius:10px;background:var(--gd)!important;color:#2a1c0c!important;font-size:27px!important;white-space:nowrap}.go56.y{min-width:0;background:none!important;color:var(--gd)!important;box-shadow:inset 0 0 0 2px var(--gd);font-size:24px!important}.go56:active,.c56:active{filter:brightness(.86)}.go56:disabled{background:rgba(243,234,217,.12)!important;color:var(--dim)!important;box-shadow:none;cursor:default}
 .em56{left:44px;right:34px;top:330px;text-align:center;font-size:26px;color:var(--dim)}
 @keyframes in56{from{translate:60px 0;opacity:0}}#modal.on.m56{animation:none}#modal.on.m56 #panel{animation:in56 .28s cubic-bezier(.2,.8,.3,1)}`; document.head.append(st); }
-{ const op = openPanel, cp = closePanel; openPanel = function (id, ...a) { const on = !!SHOP56[id]; $('#modal').classList.toggle('m56', on); document.body.classList.toggle('b56', on); return op(id, ...a); }; closePanel = function (f) { const r = cp(f); if (!G.modal) { $('#modal').classList.remove('m56'); document.body.classList.remove('b56'); } return r; }; }
+{ const op = openPanel, cp = closePanel; openPanel = function (id, ...a) { const on = !!SHOP56[id]; $('#modal').classList.toggle('m56', on); document.body.classList.toggle('b56', on); return op(id, ...a); }; closePanel = function (f) { const r = cp(f); if (!G.modal) { $('#modal').classList.remove('m56', 'm57c'); document.body.classList.remove('b56'); } return r; }; }
 // 가게 주인을 화면 왼쪽에 크게: 카메라가 다가감. 내 캐릭터와 펫은 잠깐 비켜남
 const HID56 = new Set(), CAM56 = { k: 0, p: new THREE.Vector3(), t: new THREE.Vector3() };
 { const uc = updateCamera; updateCamera = function (dt) {
-  const s = SHOP56[G.modal], on = s ? 1 : 0; CAM56.k += (on - CAM56.k) * (1 - Math.exp(-dt * 9)); if (on) CAM56.s = s; if (!on && CAM56.k < 0.004) { CAM56.k = 0; }
+  const s = G._f56 !== false && SHOP56[G.modal]?.av ? SHOP56[G.modal] : null, on = s ? 1 : 0; CAM56.k += (on - CAM56.k) * (1 - Math.exp(-dt * 9)); if (on) { if (CAM56.s && CAM56.s !== s && CAM56.s.av() !== s.av()) big56(CAM56.s, 0); CAM56.s = s; } if (!on && CAM56.k < 0.004) { CAM56.k = 0; }
   if (CAM56.k > 0 && CAM56.pk == null) CAM56.pk = CAM.zoomT; uc(dt); const k = CAM56.k, me = ME.avatar && ME.avatar.g; if (me && (on || CAM56.hid || CAM56.k)) { me.visible = !on; CAM56.hid = on; const lb = CAM56.s && CAM56.s.av().label; if (lb) lb.visible = !on; if (CAM56.s) big56(CAM56.s, on || CAM56.k > 0.3); if (typeof DOG !== 'undefined' && DOG && DOG.av) DOG.av.g.visible = !on; }
   if (!k || !CAM56.s) return; const g = CAM56.s.av().g.position, y = CAM.yaw, p = 0.36, d = 5.5, o = 1.98, rx = Math.cos(y), rz = -Math.sin(y), T = CAM56.t.set(g.x + rx * o, 1.22, g.z + rz * o), P = CAM56.p.set(T.x + Math.sin(y) * Math.cos(p) * d, T.y + Math.sin(p) * d, T.z + Math.cos(y) * Math.cos(p) * d);
   const e = k * k * (3 - 2 * k), l = (a, b) => a + (b - a) * e, C = camera.position; C.set(l(C.x, P.x), l(C.y, P.y), l(C.z, P.z)); CAM_PITCH = CAM_PITCH + (p - CAM_PITCH) * e; camera.lookAt(l(CF55.x ?? T.x, T.x), l(1, T.y), l(CF55.z ?? T.z, T.z));
 }; }
-{ const up = Avatar.prototype.update; Avatar.prototype.update = function (dt, y) { const s = SHOP56[G.modal]; if (s && s.av() === this) { this.heading = y; this.moving = false; }
+{ const up = Avatar.prototype.update; Avatar.prototype.update = function (dt, y) { const s = G._f56 !== false && SHOP56[G.modal]?.av ? SHOP56[G.modal] : null; if (s && s.av() === this) { this.heading = y; this.moving = false; }
   else if (s && s.av() && this !== ME.avatar && !(DOG && DOG.av === this)) { const a = this.g.position, b = s.av().g.position, dx = a.x - b.x, dz = a.z - b.z, f = dx * Math.sin(y) + dz * Math.cos(y) > -1.2 && dx * dx + dz * dz < 150; if (f && this.g.visible) { this.g.visible = false; HID56.add(this); } else if (!f && HID56.delete(this)) this.g.visible = true; }   // 가게를 보는 동안 상인 앞을 지나가는 사람은 숨김
   else if (HID56.size && !s) { HID56.forEach(v => { v.g.visible = true; }); HID56.clear(); }
   return up.call(this, dt, y); }; }
@@ -12110,10 +12131,10 @@ const HID56 = new Set(), CAM56 = { k: 0, p: new THREE.Vector3(), t: new THREE.Ve
 async function load56(s) { if (!s.big || s.tx !== undefined) return; s.tx = null; const im = await loadImg(s.big, 20000); if (!im) { s.tx = undefined; return; } const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; try { renderer.initTexture(t); } catch (e) { } s.tx = t; }
 function big56(s, on) {
   const sp = s.av()?.sprite; if (!sp) return; if (on && s.tx === undefined) load56(s);
-  if (on && s.tx && !s.m) { const [x0, y0, x1, y1, c] = s.bx, m = s.m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / c * 1.01, (y1 - y0) / c * 1.008), new THREE.MeshBasicMaterial({ map: s.tx, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide })); m.position.set((x0 + x1) / 2 / c - 0.5, 0.98 - (y0 + y1) / 2 / c, 0); m.renderOrder = sp.renderOrder; }
+  if (on && s.tx && !s.m) { const [x0, y0, x1, y1, c] = s.bx, m = s.m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / c * 1.01, (y1 - y0) / c * 1.008), new THREE.MeshBasicMaterial({ map: s.tx, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, depthTest: false })); m.position.set((x0 + x1) / 2 / c - 0.5, 0.98 - (y0 + y1) / 2 / c, 0); m.renderOrder = 60; }
   if (!s.m) return; if (on && s.m.parent !== sp) sp.add(s.m); s.m.material.color.copy(sp.material.color); s.m.visible = !!on; sp.material.visible = !on;
 }
-setTimeout(() => Object.values(SHOP56).forEach(load56), 12000);
+setTimeout(() => load56(SHOP56.merchant), 12000);
 const ic56 = id => iconEl(id, 0);
 function trend56(id) { const m = G.world.market || {}, k = ITEMS[id]?.base || id, H = m.h && Array.isArray(m.h[k]) ? m.h[k] : [], c = m.p?.[k] || 1, p = H.length > 1 ? H[H.length - 2] : c, d = Math.round((c / p - 1) * 100); return d ? h('em', { class: d > 0 ? 'up' : 'dn' }, d > 0 ? '▲' : '▼') : ''; }
 function list56() {
@@ -12147,7 +12168,85 @@ function render56(b) {
   b.append(w);
 }
 
-const BUILD_ID = '1222212201';
+/* =========================================================
+   57. 가게 화면 통일 (12/22 밤) — 예전 가게 창의 물건 줄을 새 카드로 자동으로 바꿈. 사고파는 기능은 원래 버튼을 그대로 옮겨 씀
+   ========================================================= */
+const nav57 = id => () => NPCS.find(n => n.id === id)?.av, B57 = (k, ...bx) => ({ big: IMG50('g57' + k), bx });
+Object.assign(SHOP56, {
+  smithy:    { ad: 1, n: '대장간', id: 'smith', av: () => SMITH, ...B57('blacksmith', 48, 13, 142, 183, 192) },
+  smithTest: { ad: 1, n: '대장간', id: 'smith', av: () => SMITH, ...B57('blacksmith', 48, 13, 142, 183, 192) },
+  tavern:    { ad: 1, n: '주막', id: 'jumo', av: nav57('jumo'), ...B57('jumo', 44, 12, 147, 183, 192) },
+  doctor:    { ad: 1, n: '의원', id: 'doctor', av: nav57('doctor'), ...B57('yangban', 57, 15, 198, 243, 256) },
+  peddler:   { ad: 1, n: '장돌뱅이', id: 'peddler', av: nav57('peddler'), ...B57('peddler', 45, 11, 146, 183, 192) },
+  foreign:   { ad: 1, n: '외국 상인', id: 'foreigner', av: nav57('foreigner'), ...B57('foreigner', 52, 10, 139, 183, 192) },
+  fisher:    { ad: 1, n: '강태공', id: 'fisher', av: nav57('fisher'), ...B57('fisher', 35, 12, 156, 183, 192) },
+  herbalist: { ad: 1, n: '약초 할멈', id: 'herbalist', av: nav57('herbalist'), ...B57('herbalist', 50, 12, 142, 183, 192) },
+  miner:     { ad: 1, n: '돌쇠아범', id: 'miner', av: nav57('miner'), ...B57('miner', 35, 12, 157, 184, 192) },
+  yeot:      { ad: 1, n: '엿장수', id: 'yeotjang', av: nav57('yeotjang'), ...B57('yeotjang', 45, 10, 148, 183, 192) },
+  cloth:     { ad: 1, n: '포목점', id: 'cloth', av: nav57('cloth'), ...B57('ajumma', 44, 10, 146, 186, 192) },
+  books:     { ad: 1, n: '책방', id: 'bookman', av: nav57('bookman'), ...B57('halbae', 51, 11, 140, 184, 192) },
+  sell47:    { ad: 1, n: '상단 행수', id: 'haengsu', av: nav57('haengsu'), big: IMG50('g57merchant'), bx: [36, 12, 156, 183, 192] },
+  dok17s:    { ad: 1, n: '도깨비', id: 'dokkaebi', av: nav57('dokkaebi'), ...B57('dokkaebi', 48, 12, 141, 185, 192) },
+  shop47: { ad: 1 }, ranch: { ad: 1, n: '목장' }, yard: { ad: 1, n: '마당 꾸미기' }, barn: { ad: 1, n: '외양간' }, craft: { ad: 1, n: '부업 제작' }, stall: { ad: 1 }, boat47: { ad: 1, n: '뱃길', tab: '갈 곳' }, gotgan: { ad: 1, n: '마을 곳간' }, jangdok: { ad: 1, n: '장독대' }, compost: { ad: 1, n: '두엄간' }, jang: { ad: 1, n: '부엌' }
+});
+// 주인이 가까이 있을 때만 카메라가 다가감. 아니면 가운데 판만
+const face56 = s => { if (!s || !s.av) return false; const a = s.av(); if (!a || !a.sprite || !a.g.visible) return false; const p = a.g.position; return Math.hypot(p.x - ME.x, p.z - ME.z) < 16; };
+const U57 = {};
+{ const st = document.createElement('style'); st.textContent = `
+#modal.m56.m57c{background:rgba(14,10,7,.55)}#modal.m56.m57c #panel{left:270px}#modal.m56.m57c .s56::before{left:-1200px;background:linear-gradient(90deg,rgba(24,18,13,.55),rgba(24,18,13,.9) 1150px,rgba(24,18,13,.9) 1990px,rgba(24,18,13,.55) 3100px)}
+#modal.m56.m57c .nm56{left:44px;top:30px;font-size:32px;line-height:42px}
+.tb56.t5{gap:24px}.tb56.t5 button{font-size:24px}.tb56.t7{gap:18px}.tb56.t7 button{font-size:20px}
+.ds56{left:44px;right:34px;top:590px;font-size:19px;line-height:26px;color:#cfc2ab;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds56 b{color:var(--iv);font-weight:700;margin-right:10px}.ds56 .lack{color:#f0826c}
+.s56.w .pg56{top:566px}.s56.w .gr56{top:164px;gap:12px 12.6px}.s56.w .c56{height:182px}.s56.w .ft56{height:80px;padding-top:16px;bottom:24px}
+.pz56.t{font-size:18px;color:var(--iv)}
+.in57{right:34px;top:104px;display:flex;gap:16px;font-size:18px;color:#cfc2ab;font-weight:500;white-space:nowrap}.ft56 .in57{position:static!important;gap:2px 14px;flex-wrap:wrap;max-width:340px;max-height:62px;overflow:hidden;align-items:center;font-size:17px;line-height:28px}.in57 .info{all:unset;color:#cfc2ab!important}body.uiimg .s56 .in57 .btn{height:28px;padding:0 10px;font-size:16px;background:rgba(243,234,217,.14);color:var(--gd)}.tb56 button{white-space:nowrap}.in57 .chip,.in57 .btn{all:unset;font:500 18px/28px 'Noto Sans KR',sans-serif;color:#cfc2ab;cursor:inherit}.in57 .btn{cursor:pointer;color:var(--gd);font-weight:700}
+.go56.s{min-width:0;background:rgba(243,234,217,.12)!important;color:var(--iv)!important}
+.ox57{left:44px;right:34px;top:170px;bottom:120px;overflow:auto;font-weight:500}.ox57.f{bottom:30px}.ox57 .sec{margin:0 0 18px}.ox57 .stitle{font:700 21px 'Noto Sans KR',sans-serif!important;color:var(--gd)!important;height:auto;line-height:30px}.ox57 .stitle::after{background:var(--ln)!important}
+.ox57 .kv{height:46px;padding:0 6px;border-bottom:1.5px solid var(--ln);font:500 21px 'Noto Sans KR',sans-serif}.ox57 .big,.ox57 .info,.ox57 .empty,.ox57 .gwq,.ox57 .mgq,.ox57 .mgres{color:var(--iv)!important;font-family:'Noto Sans KR',sans-serif!important}.ox57 .info,.ox57 .empty,.ox57 .gwq{font-size:20px;line-height:1.55}.ox57 .big{font-size:30px}
+.ox57 .form{display:flex;gap:8px;align-items:center;justify-content:center}.ox57 input,.ox57 select{height:46px;background:rgba(243,234,217,.1)!important;border:1.5px solid var(--ln)!important;border-radius:9px;color:var(--iv)!important;font:500 18px 'Noto Sans KR',sans-serif!important;padding:0 10px}.ox57 select option{color:#222}
+.ox57 .row{background:rgba(243,234,217,.07)!important;border:0;box-shadow:inset 0 0 0 1.5px var(--ln);height:58px;border-radius:9px;margin-bottom:8px;padding:0 12px}.ox57 .row .nm{font-size:19px}.ox57 .row .pr,.ox57 .row .ow{font-size:18px;color:var(--gd)!important}
+body.uiimg .s56 .ox57 .btn,.s56 .ox57 .btn,body.uiimg .s56 .btn{border:0;border-image:none;border-radius:9px;background:rgba(243,234,217,.12);color:var(--iv);text-shadow:none;font:700 19px 'Noto Sans KR',sans-serif;height:46px;padding:0 20px}
+body.uiimg .s56 .ox57 .btn.green,body.uiimg .s56 .ox57 .btn.gold,body.uiimg .s56 .ox57 .btn.red{background:var(--gd);color:#2a1c0c}body.uiimg .s56 .ox57 .btn:disabled{background:rgba(243,234,217,.1);color:var(--dim);filter:none}
+.ft57{left:44px;right:34px;bottom:26px;height:80px;padding-top:16px;border-top:1.5px solid var(--ln);display:flex;align-items:center;justify-content:center;gap:12px}`; document.head.append(st); }
+{ const op = openPanel; openPanel = function (id, ...a) { const s = SHOP56[id], f = s && face56(s); const r = (G._f56 = f, op(id, ...a)); $('#modal').classList.toggle('m57c', !!s && !f); return r; }; }
+{ const rp = refreshPanel; refreshPanel = function (force) { rp(force); const s = SHOP56[G.modal]; if (s && s.ad && !(G.minigame && !force)) try { adapt57($('#pBody'), s, G.modal); } catch (e) { console.warn('가게 화면 바꾸기', G.modal, e); } }; }
+function adapt57(b, s, id) {
+  if (b.querySelector(':scope > .s56')) return; const kids = [...b.childNodes], P = G.P, groups = [], info = [], acts = [], loose = []; let cur = null; const title = s.n || $('#pTitle').textContent.split(' · ')[0].split(' — ')[0];
+  const isRow = e => e.classList && e.classList.contains('row') && e.querySelector(':scope > .ic, :scope > img.ic');
+  for (const e of kids) {
+    if (e.nodeType !== 1) continue;
+    if (e.classList.contains('ld47')) { info.push(...[...e.children].filter(x => !/^가진 돈/.test(x.textContent))); continue; }
+    if (e.classList.contains('info')) { info.push(e); continue; }
+    if (e.classList.contains('tabs')) { groups.tabs = [...e.children]; continue; }
+    if (isRow(e)) { if (!cur) groups.push(cur = { t: '', rows: [], etc: [] }); cur.rows.push(e); continue; }
+    if (e.classList.contains('sec')) { const t = e.querySelector(':scope > .stitle'), rows = [...e.children].filter(isRow), etc = [...e.children].filter(x => x !== t && !isRow(x)); if (rows.length || (t && etc.length)) groups.push(cur = { t: t ? t.textContent : '', rows, etc, el: e }); else loose.push(e); cur = null; continue; }
+    if (e.classList.contains('btns')) { acts.push(...e.children); continue; } loose.push(e);
+  }
+  const rowG = groups.filter(g => g.rows.length), txtG = groups.filter(g => !g.rows.length), U = U57[id] || (U57[id] = { t: 0, sel: {}, pg: {} }), B = (c, t, f, d) => { const e = h('button', { class: c }, ...[].concat(t)); e.disabled = !!d; e.addEventListener('click', v => { v.stopPropagation(); f(); }); return e; };
+  const cen = $('#modal').classList.contains('m57c'), w = h('div', { class: 's56 w' }, h('div', { class: 'mn56' }, h('i'), P.teacher ? '무한' : fmt(P.money)), $('#pClose').style.display === 'none' ? '' : B('x56', '', () => closePanel()), h('div', { class: 'nm56' }, title)), re = () => { sfx('tap'); refreshPanel(); };
+  b.replaceChildren(w);
+  if (groups.tabs) { const L = groups.tabs; w.append(h('div', { class: 'tb56' + (L.length > 3 ? ' t5' : '') }, ...L.map(o => { const n = B(o.classList.contains('on') ? 'on' : '', o.textContent, () => o.click()); return n; }))); }
+  // 줄이 하나도 없는 창(의원 진료·담금질 시험 등): 내용은 그대로, 색만 맞춤
+  if (!rowG.length) { w.append(h('div', { class: 'ox57' + (acts.length ? '' : ' f') }, ...txtG.map(g => g.el), ...loose)); if (acts.length) w.append(h('div', { class: 'ft57' }, ...acts.map(a => dress57(a, acts.length === 1)))); if (info.length) w.append(h('div', { class: 'in57' }, ...info)); return; }
+  const cut = t => { const i = t.indexOf(' — '); return i > 0 ? t.slice(0, i) : t; }, T = [...rowG.map(g => ({ t: cut(g.t || s.tab || '물건'), sub: g.t.includes(' — ') ? g.t.slice(g.t.indexOf(' — ') + 3) : '', g })), ...(txtG.length ? [{ t: txtG[0].t, x: txtG }] : [])]; if (U.t >= T.length) U.t = 0; const tab = T[U.t];
+  if (!groups.tabs) w.append(h('div', { class: 'tb56' + (T.length > 4 || T.reduce((a, x) => a + x.t.length, 0) > 15 ? ' t7' : T.length > 2 ? ' t5' : '') }, ...T.map((x, i) => B(i === U.t ? 'on' : '', x.t, () => { U.t = i; re(); }))));
+  if (tab.sub) info.push(h('span', {}, tab.sub));
+  if (tab.x) { w.append(h('div', { class: 'ox57' }, ...tab.x.map(g => g.el), ...loose)); if (acts.length) w.append(h('div', { class: 'ft57' }, ...acts.map(a => dress57(a, acts.length === 1)))); if (info.length) w.append(h('div', { class: 'in57' }, ...info)); return; }
+  const C = tab.g.rows.map(r => { const nmE = r.querySelector('.nm'), raw = nmE ? nmE.textContent : '', i = raw.indexOf(' — '), bs = [...r.querySelectorAll('button')], ch = [...r.querySelectorAll('.chip')], pr = r.querySelector('.pr'), ow = r.querySelector('.ow, .sdH'), nd = r.querySelector('.nd'); const j = raw.indexOf(' → '), long = i <= 0 && raw.length > 11, own0 = ow ? ow.textContent.trim() : ''; return { r, ic: r.querySelector('.ic'), name: i > 0 ? raw.slice(0, i) : long && j > 0 ? raw.slice(0, j).replace(/ \d+개$/, '') : long ? tab.t : raw, desc: i > 0 ? raw.slice(i + 3) : long ? raw : /매입|팔기/.test(tab.t) && /^×?\d+$/.test(own0) ? '가진 것 ' + own0.replace('×', '') + '개' : '', pr: pr ? pr.textContent.trim() : '', ow: ow ? ow.textContent.trim() : '', nd, bs, ch }; });
+  const key = tab.t, pages = Math.max(1, Math.ceil(C.length / 8)); U.pg[key] = Math.min(U.pg[key] || 0, pages - 1); let it = C.find(x => x.name === U.sel[key]); if (!it) { it = C.find(x => x.bs.some(k => !k.disabled)) || C[0]; U.sel[key] = it.name; U.pg[key] = Math.floor(C.indexOf(it) / 8); }
+  const V = C.slice(U.pg[key] * 8, U.pg[key] * 8 + 8), g = h('div', { class: 'gr56' });
+  V.forEach(x => { const m = x.pr.match(/^([\d,]+)냥$/), cost = m ? +m[1].replace(/,/g, '') : 0, own = x.ow.replace(/^×/, '').replace(/^오늘 |^남음 /, ''), can = x.bs.some(k => !k.disabled), sellT = /매입|팔기/.test(tab.t), low = m && !sellT && !can && cost > P.money, ic = x.ic.cloneNode(true); ic.removeAttribute('style'); if (x.ic.style.backgroundImage) ic.style.cssText = 'background-image:' + x.ic.style.backgroundImage + ';background-size:contain;background-position:center;background-repeat:no-repeat';
+    const st = x.ch.map(c => c.textContent).join(' '); g.append(B('c56' + (x === it ? ' on' : '') + (sellT && own === '0' ? ' z' : ''), [h('div', { class: 'pi' }, ic), h('div', { class: 'nn' + (x.name.length > 8 ? ' l' : '') }, x.name), m ? h('div', { class: 'pz56' + (low ? ' no' : '') }, h('i'), m[1]) : h('div', { class: 'pz56 t' }, x.pr || st || (x.bs[0] ? x.bs[0].textContent : '')), own && !/^0(\D|$)/.test(own.replace(/^0 \//, '1')) ? h('span', { class: 'ow56' }, own) : ''], () => { U.sel[key] = x.name; re(); })); });
+  for (let i = V.length; i < 8; i++) g.append(h('div', { class: 'c56 e' })); w.append(g);
+  if (pages > 1) w.append(h('div', { class: 'pg56' }, ...Array.from({ length: pages }, (_, i) => B(i === U.pg[key] ? 'on' : '', '', () => { U.pg[key] = i; re(); }))));
+  const extra = tab.g.etc.filter(e => !e.classList.contains('stitle')), ds = h('div', { class: 'ds56' }, h('b', {}, it.name), it.desc); if (it.nd) { ds.append(' ', it.nd); } else if (extra.length && !it.desc) ds.append(extra[0].textContent.slice(0, 60)); w.append(ds);
+  const sell = /매입|팔기/.test(tab.t), hg = it.bs.filter(k => /흥정/.test(k.textContent)), nb = it.bs.filter(k => !hg.includes(k)); if (sell) nb.forEach(k => { if (/^(1개|전부)$/.test(k.textContent)) k.textContent += ' 팔기'; }); else nb.forEach(k => { if (/^(1개|5개|10개|1통|10통)$/.test(k.textContent)) k.textContent += ' 사기'; });
+  const R = [...hg.map(k => dress57(k, 'y')), ...nb.map((k, i) => dress57(k, i === nb.length - 1))]; if (!nb.length) R.push(...it.ch.map(c => h('button', { class: 'go56', disabled: true }, c.textContent)));
+  w.append(h('div', { class: 'ft56' }, h('div', { class: 'gb56' }, ...acts.map(a => dress57(a, 's')), info.length ? h('div', { class: 'in57' }, ...info) : ''), h('div', { class: 'gb56' }, ...R)));
+}
+function dress57(b, main) { if (!b.classList) return b; b.className = 'go56' + (main === 'y' ? ' y' : main === true ? '' : ' s'); return b; }
+
+const BUILD_ID = '1222220839';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -12413,7 +12512,7 @@ function autoRelog() {
   const mb = $('#modeBadge');
   mb.textContent = (BAN.home ? '' : BAN.s + ' · ') + (DB.mode === 'online' ? '온라인 마을' : '로컬 모드 (이 기기에만 저장)');
   mb.classList.toggle('local', DB.mode !== 'online');
-  $('#loading').style.display = 'none'; startParade();
+  $('#loading').style.display = 'none'; mb.classList.remove('wait');
   { const d = $('#mbDex .dexic'); if (d) d.replaceWith(iconEl('dogam', 34)); const r = $('#mbRank .rkic'); if (r) r.replaceWith(iconEl('trophy', 34)); const sb = $('#mbStudy .stic'); if (sb) sb.replaceWith(iconEl('bk_cj', 34)); }
   $('#joinBtn').disabled = false;
   try { const last = localStorage.getItem('joseonFarm_lastNick'); if (last) $('#nickIn').value = last; } catch (e) { }
