@@ -12064,7 +12064,90 @@ function walk55(av, sheet, key, row, tex, go, mv) {
   else { u.a.value.set(0, 0, 0.5, 0.5); const f = cy === 'b' ? 0 : o / 1000; u.h.value.set(-d[i + 4] * f, -d[i + 5] * f, d[i + 4] * e, d[i + 5] * e); }
 }
 { const st = document.createElement('style'); st.textContent = '@keyframes md55{from{opacity:0}}@keyframes pn55{from{translate:0 16px}}#modal.on{animation:md55 .15s ease-out}#modal.on #panel{animation:pn55 .2s cubic-bezier(.2,.8,.3,1)}'; document.head.append(st); }
-const BUILD_ID = '1222201240';
+/* =========================================================
+   56. 가게 화면 새로 (12/22 밤) — 카메라가 가게 주인을 가까이 비추고, 옆에 단색 물건판만(질감·광택·테두리 없음). 가게마다 색 하나
+   ========================================================= */
+const S56 = { tab: 'buy', cat: 'seed', sc: 'one', sel: null, n: 5, pg: 0 }, SHOP56 = { merchant: { av: () => MERCHANT, n: '수매상', big: IMG50('g57merchant'), bx: [36, 12, 156, 183, 192] } };
+{ const st = document.createElement('style'); st.textContent = `
+#modal.m56{background:none}body.b56 #hud{visibility:hidden}body.b56 #gdC,body.b56 #gdB,body.b56 #gdR{visibility:hidden!important}
+#modal.m56 #panel{position:absolute;left:520px;top:0;width:760px!important;height:720px;max-height:none;padding:0;margin:0;border:0!important;border-image:none!important;border-radius:0;background:none!important;box-shadow:none!important;overflow:visible}
+#modal.m56 #panel::before,#modal.m56 #panel::after,#modal.m56 .phead{display:none}
+#modal.m56 #pBody{position:absolute;inset:0;height:auto;max-height:none;padding:0;overflow:visible}
+.s56{position:absolute;inset:0;--iv:#f3ead9;--dim:#a3957f;--ln:rgba(243,234,217,.16);--gd:#e2b96b;color:var(--iv);font-family:'Noto Sans KR',sans-serif;font-weight:700;letter-spacing:-.2px}
+.s56::before{content:'';position:absolute;left:-150px;top:-600px;bottom:-600px;right:-1200px;background:linear-gradient(90deg,rgba(24,18,13,0),rgba(24,18,13,.62) 130px,rgba(24,18,13,.9) 230px)}
+.s56 *{box-sizing:border-box}.s56 button{position:relative;font:inherit;letter-spacing:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}.s56>*,.s56>button{position:absolute}
+.nm56{left:-484px;top:596px;font:700 46px/1 'Gowun Batang',serif;text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
+.mn56{right:98px;top:30px;height:40px;display:flex;align-items:center;gap:8px;font-size:25px}.mn56 i,.pz56 i{display:block;width:28px;height:28px;background:url(img/g56coin.webp) center/contain no-repeat;flex:none}
+.x56{right:28px;top:25px;width:50px;height:50px}.x56::before,.x56::after{content:'';position:absolute;left:10px;top:24px;width:30px;height:2.5px;background:var(--iv);rotate:45deg}.x56::after{rotate:-45deg}
+.tb56{left:44px;right:34px;top:90px;height:56px;border-bottom:1.5px solid var(--ln);display:flex;gap:34px}.tb56 button{height:56px;font-size:29px;color:var(--dim)}.tb56 button.on{color:var(--iv)}.tb56 button.on::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:3px;background:var(--gd)}
+.ct56{right:34px;top:96px;display:flex;gap:8px}.ct56 button{height:38px;padding:0 15px 1px;border-radius:19px;font-size:20px;color:var(--dim)}.ct56 button.on{background:rgba(243,234,217,.14);color:var(--iv)}
+.gr56{left:44px;top:170px;width:682px;display:grid;grid-template-columns:repeat(4,161px);gap:14px 12.6px}
+.c56{width:161px;height:186px;border-radius:10px;background:rgba(243,234,217,.07)!important;box-shadow:inset 0 0 0 1.5px var(--ln)}.c56.e{background:rgba(243,234,217,.025)!important;box-shadow:inset 0 0 0 1.5px rgba(243,234,217,.07)}.c56.on{background:rgba(226,185,107,.17)!important;box-shadow:inset 0 0 0 2.5px var(--gd)}
+.c56 .pi{position:absolute;left:0;right:0;top:12px;height:106px;display:flex;align-items:center;justify-content:center}.c56 .pi>.ic{width:102px;height:102px}.c56.lk .pi{opacity:.3;filter:brightness(0) invert(.55)}
+.c56 .nn{position:absolute;left:0;right:0;top:122px;font-size:20px;line-height:25px;text-align:center;white-space:nowrap}.c56.lk .nn,.c56.lk .pz56{color:var(--dim);opacity:.75}
+.pz56{position:absolute;left:0;right:0;top:149px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:21px;line-height:26px;color:var(--gd);white-space:nowrap}.pz56 i{width:20px;height:20px}.pz56.no{color:#e58a78}.pz56 em{font-style:normal;font-size:13px}.pz56 .up{color:#f0826c}.pz56 .dn{color:#82b2f0}
+.ow56{position:absolute;right:11px;top:8px;font-size:19px;line-height:24px;color:var(--iv);text-shadow:0 1px 3px #000}
+.pg56{top:574px;left:44px;right:34px;height:26px;display:flex;gap:4px;justify-content:center}.pg56 button{width:40px;height:26px}.pg56 button::before{content:'';position:absolute;left:15px;top:8px;width:10px;height:10px;border-radius:50%;background:rgba(243,234,217,.26)}.pg56 button.on::before{background:var(--gd)}
+.ft56{left:44px;right:34px;bottom:26px;height:86px;padding-top:22px;border-top:1.5px solid var(--ln);display:flex;align-items:center;justify-content:space-between}
+.st56{display:flex;align-items:center}.st56 button{width:58px;height:58px;border-radius:10px;background:rgba(243,234,217,.1)}.st56 button::before,.st56 button.p::after{content:'';position:absolute;left:18px;top:28px;width:22px;height:3px;background:var(--iv)}.st56 button.p::after{rotate:90deg}.st56 button:disabled{opacity:.35}.st56 b{width:80px;text-align:center;font-size:32px;font-weight:700}
+.gb56{display:flex;gap:12px}.go56{height:64px;min-width:190px;padding:0 26px 1px!important;border-radius:10px;background:var(--gd)!important;color:#2a1c0c!important;font-size:27px!important;white-space:nowrap}.go56.y{min-width:0;background:none!important;color:var(--gd)!important;box-shadow:inset 0 0 0 2px var(--gd);font-size:24px!important}.go56:active,.c56:active{filter:brightness(.86)}.go56:disabled{background:rgba(243,234,217,.12)!important;color:var(--dim)!important;box-shadow:none;cursor:default}
+.em56{left:44px;right:34px;top:330px;text-align:center;font-size:26px;color:var(--dim)}
+@keyframes in56{from{translate:60px 0;opacity:0}}#modal.on.m56{animation:none}#modal.on.m56 #panel{animation:in56 .28s cubic-bezier(.2,.8,.3,1)}`; document.head.append(st); }
+{ const op = openPanel, cp = closePanel; openPanel = function (id, ...a) { const on = !!SHOP56[id]; $('#modal').classList.toggle('m56', on); document.body.classList.toggle('b56', on); return op(id, ...a); }; closePanel = function (f) { const r = cp(f); if (!G.modal) { $('#modal').classList.remove('m56'); document.body.classList.remove('b56'); } return r; }; }
+// 가게 주인을 화면 왼쪽에 크게: 카메라가 다가감. 내 캐릭터와 펫은 잠깐 비켜남
+const HID56 = new Set(), CAM56 = { k: 0, p: new THREE.Vector3(), t: new THREE.Vector3() };
+{ const uc = updateCamera; updateCamera = function (dt) {
+  const s = SHOP56[G.modal], on = s ? 1 : 0; CAM56.k += (on - CAM56.k) * (1 - Math.exp(-dt * 9)); if (on) CAM56.s = s; if (!on && CAM56.k < 0.004) { CAM56.k = 0; }
+  if (CAM56.k > 0 && CAM56.pk == null) CAM56.pk = CAM.zoomT; uc(dt); const k = CAM56.k, me = ME.avatar && ME.avatar.g; if (me && (on || CAM56.hid || CAM56.k)) { me.visible = !on; CAM56.hid = on; const lb = CAM56.s && CAM56.s.av().label; if (lb) lb.visible = !on; if (CAM56.s) big56(CAM56.s, on || CAM56.k > 0.3); if (typeof DOG !== 'undefined' && DOG && DOG.av) DOG.av.g.visible = !on; }
+  if (!k || !CAM56.s) return; const g = CAM56.s.av().g.position, y = CAM.yaw, p = 0.36, d = 5.5, o = 1.98, rx = Math.cos(y), rz = -Math.sin(y), T = CAM56.t.set(g.x + rx * o, 1.22, g.z + rz * o), P = CAM56.p.set(T.x + Math.sin(y) * Math.cos(p) * d, T.y + Math.sin(p) * d, T.z + Math.cos(y) * Math.cos(p) * d);
+  const e = k * k * (3 - 2 * k), l = (a, b) => a + (b - a) * e, C = camera.position; C.set(l(C.x, P.x), l(C.y, P.y), l(C.z, P.z)); CAM_PITCH = CAM_PITCH + (p - CAM_PITCH) * e; camera.lookAt(l(CF55.x ?? T.x, T.x), l(1, T.y), l(CF55.z ?? T.z, T.z));
+}; }
+{ const up = Avatar.prototype.update; Avatar.prototype.update = function (dt, y) { const s = SHOP56[G.modal]; if (s && s.av() === this) { this.heading = y; this.moving = false; }
+  else if (s && s.av() && this !== ME.avatar && !(DOG && DOG.av === this)) { const a = this.g.position, b = s.av().g.position, dx = a.x - b.x, dz = a.z - b.z, f = dx * Math.sin(y) + dz * Math.cos(y) > -1.2 && dx * dx + dz * dz < 150; if (f && this.g.visible) { this.g.visible = false; HID56.add(this); } else if (!f && HID56.delete(this)) this.g.visible = true; }   // 가게를 보는 동안 상인 앞을 지나가는 사람은 숨김
+  else if (HID56.size && !s) { HID56.forEach(v => { v.g.visible = true; }); HID56.clear(); }
+  return up.call(this, dt, y); }; }
+// 가까이 볼 때는 큰 그림(제미나이로 같은 인물을 또렷하게 다시 그림)으로 바꿈. bx: 원래 칸 안에서 몸이 차지하는 자리 [왼, 위, 오른, 아래, 칸]
+async function load56(s) { if (!s.big || s.tx !== undefined) return; s.tx = null; const im = await loadImg(s.big, 20000); if (!im) { s.tx = undefined; return; } const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; try { renderer.initTexture(t); } catch (e) { } s.tx = t; }
+function big56(s, on) {
+  const sp = s.av()?.sprite; if (!sp) return; if (on && s.tx === undefined) load56(s);
+  if (on && s.tx && !s.m) { const [x0, y0, x1, y1, c] = s.bx, m = s.m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) / c * 1.01, (y1 - y0) / c * 1.008), new THREE.MeshBasicMaterial({ map: s.tx, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide })); m.position.set((x0 + x1) / 2 / c - 0.5, 0.98 - (y0 + y1) / 2 / c, 0); m.renderOrder = sp.renderOrder; }
+  if (!s.m) return; if (on && s.m.parent !== sp) sp.add(s.m); s.m.material.color.copy(sp.material.color); s.m.visible = !!on; sp.material.visible = !on;
+}
+setTimeout(() => Object.values(SHOP56).forEach(load56), 12000);
+const ic56 = id => iconEl(id, 0);
+function trend56(id) { const m = G.world.market || {}, k = ITEMS[id]?.base || id, H = m.h && Array.isArray(m.h[k]) ? m.h[k] : [], c = m.p?.[k] || 1, p = H.length > 1 ? H[H.length - 2] : c, d = Math.round((c / p - 1) * 100); return d ? h('em', { class: d > 0 ? 'up' : 'dn' }, d > 0 ? '▲' : '▼') : ''; }
+function list56() {
+  const P = G.P, own = id => P.inv[id] || 0;
+  if (S56.tab === 'sell') return Object.keys(P.inv).filter(k => ITEMS[k]?.sell && !ITEMS[k].buyer && own(k) > 0 && (S56.sc !== 'all' || ITEMS[k].kind === 'crop')).map(id => ({ id, ic: id, name: ITEMS[id].name, price: ITEMS[id].lux ? luxPrice(id) : priceOf(id), own: own(id), max: own(id), up: ITEMS[id].kind === 'crop' }));
+  const mx = p => Math.max(1, Math.min(99, Math.floor(P.money / p)));
+  if (S56.cat === 'tree') return TREE_ORDER.map(k => ({ id: 'pl_' + k, ic: 'pl_' + k, name: OBJ[k].name, price: OBJ[k].price, own: own('pl_' + k), max: mx(OBJ[k].price), n0: 1, buy: n => { for (let i = 0; i < n; i++) buyPlace(k); } }));
+  if (S56.cat === 'fert') return Object.entries(FERT_SHOP).map(([id, p]) => ({ id, ic: id, name: ITEMS[id].name, price: p, own: own(id), max: mx(p), buy: n => buyFert(id, n) }));
+  const lv = farmLv(); return CROPS.map((c, i) => ({ c, i })).filter(({ c, i }) => i < 3 || c.lv).sort((a, b) => (a.c.lv || 0) - (b.c.lv || 0)).map(({ c, i }) => { const p = seedPrice(i), id = 'seed_' + c.id; return { id, ic: c.id, name: c.name, price: p, own: own(id), max: mx(p), lock: c.lv && lv < c.lv && !P.teacher ? c.lv : 0, buy: n => buySeed(i, n) }; });
+}
+openMerchant = function () { openPanel('merchant', '수매상', render56); };
+function render56(b) {
+  const P = G.P, S = S56, sell = S.tab === 'sell', L = list56(), pages = Math.max(1, Math.ceil(L.length / 8)), K = SHOP56[G.modal] || SHOP56.merchant, all = sell && S.sc === 'all' && L.length > 0; S.pg = Math.min(S.pg, pages - 1);
+  const n0 = x => sell ? x.max : Math.min(x.n0 || 5, x.max); let it = L.find(x => x.id === S.sel && !x.lock); if (!it) { it = L.find(x => !x.lock) || null; S.sel = it && it.id; if (it) S.n = n0(it); } if (it) S.n = Math.max(1, Math.min(S.n, it.max));
+  const re = () => { sfx('tap'); refreshPanel(); }, B = (c, t, f, d) => { const e = h('button', { class: c }, ...[].concat(t)); e.disabled = !!d; e.addEventListener('click', v => { v.stopPropagation(); f(); }); return e; };
+  const w = h('div', { class: 's56' }, h('div', { class: 'mn56' }, h('i'), P.teacher ? '무한' : fmt(P.money)), B('x56', '', () => closePanel()), h('div', { class: 'nm56' }, K.n));
+  w.append(h('div', { class: 'tb56' }, ...[['buy', '사기'], ['sell', '팔기']].map(([k, t]) => B(S.tab === k ? 'on' : '', t, () => { S.tab = k; S.sel = null; S.pg = 0; re(); }))));
+  w.append(h('div', { class: 'ct56' }, ...(sell ? [['one', '하나씩'], ['all', '작물 모두']] : [['seed', '씨앗'], ['tree', '묘목'], ['fert', '거름']]).map(([k, t]) => B((sell ? S.sc : S.cat) === k ? 'on' : '', t, () => { if (sell) S.sc = k; else S.cat = k; S.sel = null; S.pg = 0; re(); }))));
+  const V = L.slice(S.pg * 8, S.pg * 8 + 8), g = h('div', { class: 'gr56' });
+  V.forEach(x => g.append(B('c56' + (x === it || all ? ' on' : '') + (x.lock ? ' lk' : ''), [
+    h('div', { class: 'pi' }, ic56(x.ic)), h('div', { class: 'nn' }, x.name), h('div', { class: 'pz56' + (!sell && !x.lock && P.money < x.price ? ' no' : '') }, ...(x.lock ? [`농사 Lv${x.lock}`] : [h('i'), fmt(x.price), x.up ? trend56(x.id) : ''])),
+    x.own > 0 ? h('span', { class: 'ow56' }, String(x.own)) : ''], () => { if (x.lock) return sfx('bad'); if (all) S.sc = 'one'; S.sel = x.id; S.n = n0(x); re(); })));
+  for (let i = V.length; i < 8; i++) g.append(h('div', { class: 'c56 e' }));
+  w.append(L.length ? g : h('div', { class: 'em56' }, '팔 물건이 없음'));
+  if (pages > 1) w.append(h('div', { class: 'pg56' }, ...Array.from({ length: pages }, (_, i) => B(i === S.pg ? 'on' : '', '', () => { S.pg = i; re(); }))));
+  if (it) {
+    const LA = all ? L.map(x => [x.id, x.own]) : [[it.id, S.n]], sum = all ? L.reduce((a, x) => a + x.price * x.own, 0) : it.price * S.n, step = d => { S.n = Math.max(1, Math.min(it.max, S.n + d)); re(); };
+    const acts = sell ? [ITEMS[it.id]?.lux ? null : B('go56 y', hgLeft43() <= 0 ? '흥정 끝' : '흥정 +20%', () => haggle43(LA, () => openMerchant()), hgLeft43() <= 0), B('go56', `팔기 ${fmt(sum)}냥`, () => LA.forEach(([k, n]) => sellTo(k, n)))] : [B('go56', `사기 ${fmt(sum)}냥`, () => it.buy(S.n), P.money < sum)];
+    w.append(h('div', { class: 'ft56' }, all ? h('span') : h('div', { class: 'st56' }, B('', '', () => step(-1), S.n <= 1), h('b', {}, String(S.n)), B('p', '', () => step(1), S.n >= it.max)), h('div', { class: 'gb56' }, ...acts.filter(Boolean))));
+  }
+  b.append(w);
+}
+
+const BUILD_ID = '1222210952';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
