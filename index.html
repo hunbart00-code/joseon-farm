@@ -12050,7 +12050,7 @@ vec4 leg55( vec2 o, vec4 l, vec2 m, vec2 p ) {
   mat.customProgramCacheKey = () => key + 'leg55'; mat.needsUpdate = true; return u;
 }
 const L0 = [700, 950, 0, 0, 500, 500, 0, 0, 0, 0, 500, 500, 0, 0];
-let LEGON55 = false;
+const LEGON55 = true;
 function walk55(av, sheet, key, row, tex, go, mv) {
   const m = av.sprite.material, cy = (WK54[key] || '----')[row], on = LEGON55 && (av._wk || 0) > 0.03 && av.fr54 == null && go && cy !== '0' && sheet.cols === 3 && sheet.rows === 4, u = on ? wk55(m) : W55.get(m);
   if (!on || !u) { if (m.map !== tex) m.map = tex; if (u) u.p.value.w = 0; return; }
@@ -12064,7 +12064,7 @@ function walk55(av, sheet, key, row, tex, go, mv) {
   else { u.a.value.set(0, 0, 0.5, 0.5); const f = cy === 'b' ? 0 : o / 1000; u.h.value.set(-d[i + 4] * f, -d[i + 5] * f, d[i + 4] * e, d[i + 5] * e); }
 }
 { const st = document.createElement('style'); st.textContent = '@keyframes md55{from{opacity:0}}@keyframes pn55{from{translate:0 16px}}#modal.on{animation:md55 .15s ease-out}#modal.on #panel{animation:pn55 .2s cubic-bezier(.2,.8,.3,1)}'; document.head.append(st); }
-const BUILD_ID = '1222200527';
+const BUILD_ID = '1222201240';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
