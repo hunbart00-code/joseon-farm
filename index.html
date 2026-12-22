@@ -10187,7 +10187,7 @@ function pgBar41(label, v, max, col) {
 function renderCare41(b) {
   const k = petOut(); if (!k) { b.append(h('div', { class: 'empty' }, '-')); return; }
   const P = G.P, s = pg41(k), now = Date.now() / 1000, T = pgT41(), pcd = T ? 0 : Math.ceil(PG_PET_CD - (now - (s.pc || 0))), fcd = T ? 0 : Math.ceil(PG_FEED_CD - (now - (s.fc || 0)));
-  const top = h('div', { class: 'pgtop' }, petIcon50(k, s, 72), h('div', { class: 'pgnm' }, h('b', {}, pgName41(k, s)), h('span', { class: 'chip' + (s.gr ? ' g' : '') }, ['아기', '어른', '최종형태'][s.gr | 0]), h('span', { class: 'chip' }, `Lv${s.lv}`)));
+  const top = h('div', { class: 'pgtop' }, petIcon50(k, s, 72), h('div', { class: 'pgnm' }, h('b', {}, pgName41(k, s)), h('span', { class: 'chip' + (s.gr ? ' g' : '') }, ['아기', '어른', '최종형태'][s.gr | 0]), h('span', { class: 'chip' }, `Lv${s.lv}`), s.lv < 20 ? h('span', { class: 'chip' }, `오늘 싸움 경험 ${fxp51(s)}/${FXP_DAY}`) : null));
   if (G.pgEdit) {
     const inp = h('input', { class: 'pgin', maxlength: '6', value: s.nm || '' });
     top.append(inp, btn('저장', () => { const v = inp.value.replace(/[<>\s]/g, '').slice(0, 6); s.nm = v; G.pgEdit = false; save(true); $('#pTitle').textContent = pgName41(k, s); refreshPanel(); }, 'sm green'));
@@ -11492,10 +11492,13 @@ function petAtk51(k, s, t) {
   DOG.a51 = { k, t: 0, tg: t, f, sp, mv: PS51[k][f ? 1 : 0], d, hx: (t.x - DOG.x) / d, hz: (t.z - DOG.z) / d, n: pgAtk41(k, s) * (sp ? 1.8 : 1) }; if (sp) spawnFloat(FIN50[k].sp[0] + '!', '#ffe14a', DOG.x, DOG.z);
   snd51('swing', 0.35, f ? 0.8 : 1.15);
 }
+// 싸움 경험은 펫마다 현실 하루 400까지(굴만 돌아서 금방 크지 않게 — 나머지는 훈련 문제와 겨루기로)
+const FXP_DAY = 400, fxp51 = s => { const d = misDate(); if (s.bd !== d) { s.bd = d; s.bx = 0; } return s.bx || 0; };
+function petXp51(s, n) { const g = G.P?.teacher ? n : Math.min(n, FXP_DAY - fxp51(s)); if (g > 0 && s.lv < 20) { s.xp += g; s.bx = (s.bx || 0) + g; } }
 function petHit51(a) {
   const { k, tg: t, f, sp } = a, s = G.P?.pg?.[k]; if (!s || t.hp <= 0 || !(G.creatures.includes(t) || G.boss === t)) return;
   petFx51(k, f, sp, t.x, t.z, a.hx, a.hz); G._petHit = true; try { damageFoe(t, a.n, a.hx, a.hz); } finally { G._petHit = false; }
-  t.pgAggro = 4; s.xp += Math.round(a.n * 10) + (t.hp <= 0 ? 30 : 0); pgLevel41(k, s); if (sp) { stop51(0.09); shake51(0.26); } else if (f) shake51(0.08);
+  t.pgAggro = 4; petXp51(s, Math.round(a.n * 10) + (t.hp <= 0 ? 30 : 0)); pgLevel41(k, s); if (sp) { stop51(0.09); shake51(0.26); } else if (f) shake51(0.08);
   if (t.hp <= 0) { DOG.tg = null; spawnFloat(DOG.nm + ' 승리!', '#ffd75e', DOG.x, DOG.z); }
 }
 function petFx51(k, f, sp, x, z, hx, hz) {
@@ -11540,7 +11543,7 @@ function arenaHit51(st, who, a, sp) {
 }
 { const st = document.createElement('style'); st.textContent = `.fxd51{position:absolute;z-index:3;pointer-events:none;background-size:400% 400%;mix-blend-mode:screen}.fxd51.a{background-image:url("${FX51_IMG.a}")}.fxd51.b{background-image:url("${FX51_IMG.b}")}
 .paP.f3{width:220px;height:220px}.paP.hit canvas{animation:paW51 .22s}@keyframes paW51{0%,45%{filter:brightness(6)}100%{filter:none}}`; document.head.append(st); }
-const BUILD_ID = '1222161153';
+const BUILD_ID = '1222161621';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
