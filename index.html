@@ -3919,7 +3919,8 @@ const WEAPONS = {
   club:  { id: 'club', name: '몽둥이', dmg: 1, range: 2.3, arc: 2.0, cd: 0.55 },
   sword: { id: 'sword', name: '환도', dmg: 2, range: 2.8, arc: 2.2, cd: 0.42 }
 };
-const weapon = () => has('woldo') ? WEAPONS.woldo : has('dangpa') ? WEAPONS.dangpa : has('sword') ? WEAPONS.sword : has('club') ? WEAPONS.club : null;
+const BEST63 = ['saingeom', 'woldo', 'cheoltoe', 'pyeongon', 'dangpa', 'ssanggeom', 'jangchang', 'sword', 'gakgung', 'dorikkae', 'jukchang', 'club'];
+const weapon = () => { const P = G.P; if (P && P.wsel && WEAPONS[P.wsel] && has(P.wsel)) return WEAPONS[P.wsel]; for (const k of BEST63) if (WEAPONS[k] && has(k)) return WEAPONS[k]; return null; };
 // 들짐승(러스트식): 꿩·사슴은 먼저 덤비지 않고 달아남, 멧돼지는 건드리면 돌진, 늑대는 무리로 덤빔, 곰은 튼튼하고 셈, 호랑이는 등 뒤로 몰래 다가옴
 // hp: 러스트 체력을 25로 나눈 값(몽둥이 1 · 환도 2씩 깎음) · cap: 하루에 고기·가죽을 얻는 횟수
 const CRE = {
@@ -9109,7 +9110,7 @@ let lastPres = '';
 function presenceTick() {
   if (DB.mode !== 'online' || !G.key || G.reloading) return;
   const s = { n: G.nick, x: +ME.x.toFixed(2), z: +ME.z.toFixed(2), h: +ME.heading.toFixed(2), mv: ME.moving ? 1 : 0, y: G.P.yangban ? 1 : 0, f: G.P.fem ? 1 : 0, c: G.P.dye || 0, st: statusName(G.P), t: Math.floor(DB.serverNow() / 1000),
-    sv: SERV.map(o => o.maid ? [+o.x.toFixed(1), +o.z.toFixed(1), 1] : [+o.x.toFixed(1), +o.z.toFixed(1)]), ox: 0, sl: G.sleep ? 1 : 0, mt: ridingKind() || 0, dg: DOG ? [+DOG.x.toFixed(1), +DOG.z.toFixed(1), DOG.ki || 0, DOG.gr | 0, DOG.lv || 1] : 0, dn: DOG ? (DOG.nm || '') : '', cs: costume41(G.P) || 0, ak: G.ak51 || 0, aw: weapon() ? ['club', 'sword', 'dangpa', 'woldo'].indexOf(weapon().id) : 0, sh: G.sh ? [G.sh.id, G.sh.act, G.sh.cnt, G.sh.wr, G.sh.ok] : 0 };
+    sv: SERV.map(o => o.maid ? [+o.x.toFixed(1), +o.z.toFixed(1), 1] : [+o.x.toFixed(1), +o.z.toFixed(1)]), ox: 0, sl: G.sleep ? 1 : 0, mt: ridingKind() || 0, dg: DOG ? [+DOG.x.toFixed(1), +DOG.z.toFixed(1), DOG.ki || 0, DOG.gr | 0, DOG.lv || 1] : 0, dn: DOG ? (DOG.nm || '') : '', cs: costume41(G.P) || 0, ak: G.ak51 || 0, aw: weapon() ? WL63.indexOf(weapon().id) : 0, wk: weapon()?.id || 0, sh: G.sh ? [G.sh.id, G.sh.act, G.sh.cnt, G.sh.wr, G.sh.ok] : 0 };
   const sig = JSON.stringify([s.x, s.z, s.h, s.mv, s.y, s.f, s.c, s.st, s.sv, s.ox, s.sl, s.mt, s.dg, s.dn, s.cs, s.ak, s.sh]);
   if (sig === lastPres && Date.now() - (presenceTick.t || 0) < 10000) return;
   lastPres = sig; presenceTick.t = Date.now();
@@ -9500,6 +9501,7 @@ function openBag() {
     // 칸을 누르면 고른 물건을 버릴 수 있음(연장·무기·강화 물건은 빼고)
     const sel = G.bagSel, drop = k => { const n = Math.min(k, P.inv[sel] || 0); if (n <= 0) return; P.inv[sel] -= n; if (P.inv[sel] <= 0) delete P.inv[sel]; save(); sfx('tap'); refreshPanel(); };
     if (sel && P.inv[sel] > 0 && !['tool', 'weapon'].includes(ITEMS[sel].kind) && !ITEMS[sel].stat) { acts.append(btn(`${ITEMS[sel].name} 1개 버리기`, () => drop(1), 'red')); if (P.inv[sel] > 1) acts.append(btn('전부 버리기', () => drop(P.inv[sel]), 'red')); }
+    if (sel && P.inv[sel] > 0 && WEAPONS[sel] && ITEMS[sel].kind === 'weapon') acts.append(btn(weapon()?.id === sel ? '들고 있음' : `${ITEMS[sel].name} 들기`, () => { P.wsel = sel; save(); sfx('tap'); renderQuick(); refreshPanel(); }, 'gold', weapon()?.id === sel));
     ids.filter(id => ITEMS[id].stat).forEach(id => acts.append(btn(`${ITEMS[id].name} 사용`, () => useUpgrade(id), 'green')));
     ids.filter(id => ITEMS[id].kind === 'deco').forEach(id => acts.append(btn(`${ITEMS[id].name.replace(' 묘목', '')} 놓기`, () => startPlace(id), 'green')));
     if (P.mount) acts.append(btn(P.walk ? `${MOUNT[P.mount].name} 타기` : `${MOUNT[P.mount].name}에서 내리기`, toggleRide, 'green'));
@@ -11254,7 +11256,7 @@ function gearRows48() {
   return CV_GEAR.map(g => { const own = g.pg ? !!P.pgear?.[g.pg] : has(g.id), nd = h('span', { class: 'nd' }); let ok = P.money >= g.cost;
     Object.entries(g.need).forEach(([k, n]) => { const hv = has(k, n); ok = ok && hv; nd.append(h('span', { class: hv ? '' : 'lack' }, `${ITEMS[k].name} ${cntOf(k)}/${n}`), ' · '); }); nd.append(h('span', { class: P.money >= g.cost ? '' : 'lack' }, fmt(g.cost) + '냥'));
     return row(iconEl(g.id), nm(`${wpName43(g.id)} — ${g.d}`), own ? null : nd, own ? h('span', { class: 'chip g', style: 'height:28px;padding:0 12px;border-radius:6px' }, '완료') : btn('만들기', () => {
-      if (P.money < g.cost || Object.entries(g.need).some(([k, n]) => !has(k, n))) return; for (const [k, n] of Object.entries(g.need)) takeItem(k, n); P.money -= g.cost; mlog(-g.cost, ITEMS[g.id].name);
+      if (P.money < g.cost || Object.entries(g.need).some(([k, n]) => !has(k, n))) return; if (g.qz) { forge63(g); return; } for (const [k, n] of Object.entries(g.need)) takeItem(k, n); P.money -= g.cost; mlog(-g.cost, ITEMS[g.id].name);
       if (g.pg) { P.pgear = P.pgear || {}; P.pgear[g.pg] = 1; } else addItem(g.id, 1, true); save(true); sfx('drum'); celebrate16(); toast(`${ITEMS[g.id].name} 완성!`, 'good'); refreshPanel(); }, 'sm green', !ok)); });
 }
 RANKS.push({ k: 'cv48', name: '호랑이굴', v: P => (P?.cv?.best || 0) * 1000 + Math.min(999, P?.cv?.san || 0), f: v => `${Math.floor(v / 1000)}층${v % 1000 ? ` · 굴 대왕 ${v % 1000}번` : ''}` });
@@ -11419,7 +11421,7 @@ const flash51 = (av, ms = 90) => { if (av) av.fl51 = performance.now() + ms; };
     }
   }
   const l = this.ln51; if (l) { a += l.a || 0; m = l.m ?? m; sx *= l.sx || 1; sy *= l.sy || 1; sp.position.y += l.y || 0; this.ln51 = null; }
- if (this.wp51) { if (p && this.ps51 && p.w) weapPose54(this, p, k); else if (this.hold54 > now && this.kind && !/^ride/.test(this.kind)) weapPose54(this, null, 0); else this.wp51.visible = false; }
+ if (this.wp51) { if (p && this.ps51 && p.w) weapPose54(this, p, k); else if ((this.hold54 > now || this.wh63) && this.kind && !/^ride/.test(this.kind)) weapPose54(this, null, 0); else this.wp51.visible = false; }
   if (this.fd54 < 1) { this.fd54 = Math.min(1, this.fd54 + dt * 2.8); sp.material.opacity = this.fd54; sp.material.alphaTest = 0.3 * this.fd54; }
   {   // 자세가 바뀔 때도 뚝 끊기지 않게 이어 줌
     const kk = Math.min(1, dt * 30), P5 = this.p54 || (this.p54 = { a: 0, x: 0, z: 0 }), s5 = p ? p.s : 1; P5.a += (-a * m - P5.a) * kk; P5.x += (hx * off * s5 - P5.x) * kk; P5.z += (hz * off * s5 - P5.z) * kk;
@@ -11474,7 +11476,7 @@ function land51() {   // 휘두른 무기가 닿는 순간
   }
   if (!hit) return;
   stop51(crit ? 0.11 : st === 2 ? 0.085 : 0.045); shake51(crit ? 0.3 : st === 2 ? 0.22 : 0.09);
-  snd51(w.id === 'club' ? 'club' : st === 1 ? 'hit2' : 'hit1', 0.95); if (st === 2) snd51('hit2', 0.8, 0.85); if (crit) snd51('crit', 0.9);
+  snd51(/^(club|dorikkae|cheoltoe|pyeongon)$/.test(w.id) ? 'club' : st === 1 ? 'hit2' : 'hit1', 0.95); if (st === 2) snd51('hit2', 0.8, 0.85); if (crit) snd51('crit', 0.9);
 }
 { const uc = updateCombat; updateCombat = function (dt) { if (AT51 && (AT51.t -= dt) <= 0) land51(); uc(dt); }; }
 // ---------- 맞는 쪽 ----------
@@ -11536,7 +11538,7 @@ function evoFx51(st) {
   snd51('crit', 1, 0.8); snd51('thunder', 0.7); shake51(0.5); flash51(DOG.av, 220); fx51('b', 1, x, 1.4, z, { s: 6, d: 420 }); fx51('a', 3, x, 0.5, z, { s: 6.5, d: 520 }); fx51('b', 1, x, 1.6, z, { s: 4, d: 380, wait: 130, rot: 1 }); pose51(DOG.av, 'hit', 0, 0, 500, 1);
 }
 // ---------- 친구가 싸우는 모습: 휘두를 때마다 번호가 바뀌어 보임 ----------
-{ const sx = syncExtras; syncExtras = function (r, s) { sx(r, s); const v = s.ak | 0; if (r.ak51 === undefined) r.ak51 = v; else if (v !== r.ak51) { r.ak51 = v; if (v) { const w = WEAPONS[['club', 'sword', 'dangpa', 'woldo'][s.aw | 0]] || WEAPONS.club, d = Math.hypot(r.x - ME.x, r.z - ME.z); if (d < 40) { r.th = s.h || 0; swing51(r.av, r.x, r.z, Math.sin(r.th), Math.cos(r.th), w, v % 3, 0xffffff, Math.max(0, 0.6 - d / 40)); } } } }; }
+{ const sx = syncExtras; syncExtras = function (r, s) { sx(r, s); const v = s.ak | 0; if (r.ak51 === undefined) r.ak51 = v; else if (v !== r.ak51) { r.ak51 = v; if (v) { const w = WEAPONS[WL63[s.aw | 0]] || WEAPONS.club, d = Math.hypot(r.x - ME.x, r.z - ME.z); if (d < 40) { r.th = s.h || 0; swing51(r.av, r.x, r.z, Math.sin(r.th), Math.cos(r.th), w, v % 3, 0xffffff, Math.max(0, 0.6 - d / 40)); } } } }; }
 // ---------- 겨루기 마당(창 안 그림)도 같은 이펙트·소리 ----------
 function fxDom51(box, sh, r, left, bottom, s, o = {}) {
   const e = h('div', { class: 'fxd51 ' + sh, style: `left:${left}%;bottom:${bottom}px;width:${s}px;height:${s}px;margin-left:${-s / 2}px;${o.fl ? 'transform:scaleX(-1);' : ''}${o.c ? 'filter:' + o.c : ''}` }); let i = 0; const fr = o.fr || [0, 1, 2, 3];
@@ -11832,11 +11834,11 @@ const MO54 = {
 };
 const mo54 = (id, st) => (MO54[id] || MO54.club)[st % 3];
 // 들고 있는 자세: 몽둥이는 어깨에, 환도는 아래로 비껴, 긴 무기는 세워서
-const rest54 = (id, sd) => id === 'club' ? Math.PI / 2 + sd * 0.75 : id === 'sword' ? (sd > 0 ? -0.55 : Math.PI + 0.55) : Math.PI / 2 - sd * 0.16;
+const rest54 = (id, sd) => REST63[id] ? REST63[id][0](sd) : id === 'club' ? Math.PI / 2 + sd * 0.75 : id === 'sword' ? (sd > 0 ? -0.55 : Math.PI + 0.55) : Math.PI / 2 - sd * 0.16;
 const near54 = (a, b) => b + Math.round((a - b) / TAU) * TAU;   // b를 a에 가장 가까운 바퀴로
 function weapPose54(av, p, k) {   // p 없으면 들고만 있음
   const w = av.wp51; if (!w) return; const id = av._wid, M = p ? mo54(p.w, p.st) : null, h = av.vh ?? av.heading, hx = p ? p.hx : Math.sin(h), hz = p ? p.hz : Math.cos(h), dx = rx51(hx, hz), dy = ry51(hx, hz), sd = Math.abs(dx) > 0.25 ? (dx > 0 ? 1 : -1) : (av._sd5 || 1); av._sd5 = sd;
-  const S0 = (av.sprite?.userData.s || 2.4) / 2.4, R0 = rest54(id, sd), a0 = Math.atan2(dy + 0.12, dx); let a = R0, r = 0.1, ox = sd * 0.24, y = id === 'club' ? 1.0 : id === 'sword' ? 0.88 : 0.72;
+  const S0 = (av.sprite?.userData.s || 2.4) / 2.4, R0 = rest54(id, sd), a0 = Math.atan2(dy + 0.12, dx); let a = R0, r = 0.1, ox = sd * 0.24, y = REST63[id] ? REST63[id][1] : id === 'club' ? 1.0 : id === 'sword' ? 0.88 : 0.72;
   if (M) {
     const W = Math.min(0.42, M.hit * 1000 / M.d * 0.62), X = Math.min(0.62, W + 0.26), wq = ez54(clamp(k / W, 0, 1)), q = ez51(clamp((k - W) / (X - W), 0, 1)), rc = ez54(clamp((k - X) / (1 - X), 0, 1)), R = M.r || 0.42, fl = p.fl;
     let A, E; if (M.t === 'over') { A = Math.PI / 2 + sd * 0.6; E = A - sd * ((((sd * (A - (a0 - sd * 0.3))) % TAU) + TAU) % TAU); } else if (M.t === 'spin') { A = a0 + 1.4; E = A - TAU * 1.05; } else if (M.t === 'lift') { A = a0 - sd * 0.75; E = a0 + sd * 1.5; } else if (/^thrust/.test(M.t)) A = E = a0; else { A = a0 + fl * M.A; E = a0 - fl * M.B; }
@@ -12461,7 +12463,94 @@ function dark62() {
 // 대화 창: 말하는 사람을 크게
 { const b = h('div', { id: 'bust62' }); $('#hud').insertBefore(b, $('#npcDlg')); const od = openDlg; openDlg = function (npc) { const s = Object.values(SHOP56).find(s => s.big && s.av && s.av() === npc.av); b.classList.toggle('on', !!s); if (s) b.style.backgroundImage = `url(${s.big})`; return od(npc); }; }
 
-const BUILD_ID = '1222231742';
+/* =========================================================
+   63. 무기 여덟 가지 (12/22 밤) — 무기마다 거리·빠르기·닿는 모양이 다름. 늘 손에 들고 다님. Z 또는 무기 칸을 누르면 바꿔 들기
+   ========================================================= */
+SHEET_GRID.g63 = { cols: 9, rows: 1 };
+const WL63 = ['club', 'sword', 'dangpa', 'woldo', 'jukchang', 'dorikkae', 'jangchang', 'ssanggeom', 'cheoltoe', 'pyeongon', 'gakgung', 'saingeom'], NEW63 = WL63.slice(4);
+Object.assign(WEAPONS, {
+  jukchang:  { id: 'jukchang', name: '죽창', dmg: 1.3, range: 3.1, arc: 1.3, cd: 0.5 },
+  dorikkae:  { id: 'dorikkae', name: '도리깨', dmg: 0.95, range: 2.6, arc: 2.5, cd: 0.56, dbl: 1 },
+  jangchang: { id: 'jangchang', name: '장창', dmg: 2.5, range: 4.4, arc: 0.95, cd: 0.52 },
+  ssanggeom: { id: 'ssanggeom', name: '쌍검', dmg: 1.55, range: 2.6, arc: 2.4, cd: 0.29 },
+  cheoltoe:  { id: 'cheoltoe', name: '철퇴', dmg: 4.6, range: 2.8, arc: 2.1, cd: 0.82, push: 2 },
+  pyeongon:  { id: 'pyeongon', name: '편곤', dmg: 2.9, range: 3.3, arc: 6.2, cd: 0.52 },
+  gakgung:   { id: 'gakgung', name: '각궁', dmg: 2.7, range: 11, arc: 0.6, cd: 0.72, bow: 1 },
+  saingeom:  { id: 'saingeom', name: '사인검', dmg: 5.2, range: 3.4, arc: 2.6, cd: 0.44 }
+});
+Object.assign(TOOL_DESC, { jukchang: '공격 1.3 · 찌르기', dorikkae: '공격 1 · 한 번에 두 대', jangchang: '공격 2.5 · 멀리 찌르기', ssanggeom: '공격 1.5 · 아주 빠름', cheoltoe: '공격 4.6 · 느리지만 멀리 밀어냄', pyeongon: '공격 2.9 · 둘레 모두 맞힘', gakgung: '공격 2.7 · 멀리서 활쏘기', saingeom: '공격 5.2 · 굴 대왕의 증표로 만든 칼', dangpa: '공격 3 · 세 갈래로 찌르기', woldo: '공격 4 · 넓게 휘두름' });
+NEW63.forEach((id, i) => { ITEMS[id] = { name: WEAPONS[id].name, short: WEAPONS[id].name, icon: 400 + i, kind: 'weapon' }; });
+for (const [id, p] of Object.entries({ jukchang: 150, dorikkae: 320, jangchang: 1300, ssanggeom: 2000, cheoltoe: 2800 })) { ITEMS[id].shop = p; SMITH_SHOP.push(id); }
+SMITH_SHOP.sort((a, b) => ITEMS[a].shop - ITEMS[b].shop);
+CV_GEAR.splice(2, 0, { id: 'pyeongon', d: TOOL_DESC.pyeongon, need: { cvfur: 5, cvcrys: 6 }, cost: 3200 }, { id: 'gakgung', d: TOOL_DESC.gakgung, need: { cvwing: 8, cveye: 5 }, cost: 3800 }, { id: 'saingeom', d: '공격 5.2', need: { cvbell: 1, cvclaw: 5, cvamber: 5 }, cost: 12000, qz: 1 });
+{ const la = loadAllAssets; loadAllAssets = async function () { await Promise.all([la(), loadSheet(IMG50('g63weap'), SHEET_GRID.g63).then(s => { if (s) ASSETS.sheets.g63 = s; }), loadImg(IMG50('g63ic')).then(im => { if (!im) return; const w = im.width / 4, H = im.height / 2; for (let i = 0; i < 8; i++) { const c = document.createElement('canvas'); c.width = c.height = 112; const g = c.getContext('2d'); if (!g) return; g.drawImage(im, (i % 4) * w, (i >> 2) * H, w, H, 0, 0, 112, 112); try { ASSETS.icon.urls[400 + i] = c.toDataURL(); } catch (e) { } } }).catch(() => { })]); }; }
+// 사인검: 굴 재료 + 문제. 틀려도 재료는 그대로
+function forge63(g) {
+  quiz18({ title: '사인검 만들기', subj: 'mix', n: 12, key: 'wpn', chip: () => `${G.q18 ? G.q18.ok : 0} / 10`,
+    end(ok) { if (ok < 10) return { title: `${ok}개 맞힘`, sub: '10개를 맞혀야 만들 수 있음' }; const P = G.P; if (P.money < g.cost || Object.entries(g.need).some(([k, n]) => !has(k, n))) return { title: '재료 모자람' };
+      for (const [k, n] of Object.entries(g.need)) if (k !== 'cvbell') takeItem(k, n); P.money -= g.cost; mlog(-g.cost, '사인검'); addItem('saingeom', 1, true); P.wsel = 'saingeom'; save(true); sfx('drum'); celebrate16(); pushFeed(`${G.nick}님이 사인검을 만들었습니다!`); return { title: '사인검 완성!', sub: TOOL_DESC.saingeom }; }, back: () => openSmithy() });
+}
+// ---------- 동작 ----------
+Object.assign(MO54, {
+  jukchang: [{ t: 'thrust', d: 330, hit: 0.1, r: 1.2, lean: 0.24, far: 0.2 }, { t: 'thrust', d: 320, hit: 0.1, r: 1.2, lean: 0.22, far: 0.2 }, { t: 'arc', d: 420, hit: 0.14, A: 1.8, B: 1.5, lean: 0.26, r: 0.5 }],
+  dorikkae: [{ t: 'over', d: 430, hit: 0.13, lean: 0.3, r: 0.4 }, { t: 'arc', d: 420, hit: 0.13, A: 2, B: 1.6, lean: 0.24, r: 0.4 }, { t: 'over', d: 500, hit: 0.18, hop: 0.5, lean: 0.38, r: 0.5, quake: 0.8 }],
+  jangchang: [{ t: 'thrust', d: 360, hit: 0.11, r: 1.7, lean: 0.28, far: 0.5 }, { t: 'thrust2', d: 430, hit: 0.1, r: 1.5, lean: 0.24, far: 0.5 }, { t: 'thrust', d: 480, hit: 0.17, r: 2.1, lean: 0.36, far: 0.9 }],
+  ssanggeom: [{ t: 'arc', d: 215, hit: 0.06, A: 1.6, B: 1.3, lean: 0.16 }, { t: 'arc', d: 215, hit: 0.06, A: 1.6, B: 1.3, lean: 0.16 }, { t: 'spin', d: 330, hit: 0.09, lean: 0.12, around: 1 }],
+  cheoltoe: [{ t: 'over', d: 600, hit: 0.27, hop: 0.45, lean: 0.42, r: 0.5, quake: 1.1 }, { t: 'arc', d: 580, hit: 0.25, A: 2.6, B: 1.9, lean: 0.34, r: 0.5 }, { t: 'over', d: 700, hit: 0.32, hop: 0.95, lean: 0.48, r: 0.6, quake: 1.6, around: 1 }],
+  pyeongon: [{ t: 'arc', d: 400, hit: 0.13, A: 2.9, B: 2.7, lean: 0.22, r: 0.5, around: 1 }, { t: 'arc', d: 390, hit: 0.13, A: 2.9, B: 2.7, lean: 0.22, r: 0.5, around: 1 }, { t: 'spin', d: 520, hit: 0.16, lean: 0.14, r: 0.6, around: 1 }],
+  gakgung: [{ t: 'bow', d: 460, hit: 0.2, A: 0, B: 0, lean: 0.1, r: 0.5 }],
+  saingeom: [{ t: 'arc', d: 330, hit: 0.1, A: 2.4, B: 1.9, lean: 0.24, r: 0.5 }, { t: 'arc', d: 320, hit: 0.1, A: 2.2, B: 2.1, lean: 0.22, r: 0.5 }, { t: 'over', d: 520, hit: 0.22, hop: 0.9, lean: 0.4, r: 0.6, quake: 1.4, around: 1 }]
+});
+const SZ63 = { jukchang: 2.5, dorikkae: 2.5, jangchang: 2.95, ssanggeom: 1.35, cheoltoe: 1.8, pyeongon: 2.6, gakgung: 1.75, saingeom: 2.0 }, TH63 = { jukchang: 0.6, jangchang: 0.8, cheoltoe: 0.92 }, OUT63 = { jukchang: 0.3, jangchang: 0.34, dangpa: 0.3, woldo: 0.32, dorikkae: 0.3, pyeongon: 0.3, gakgung: 0.22 };
+const REST63 = { jukchang: [sd => Math.PI / 2 - sd * 0.12, 0.62], dorikkae: [sd => Math.PI / 2 - sd * 0.1, 0.66], jangchang: [sd => Math.PI / 2 - sd * 0.1, 0.62], ssanggeom: [sd => sd > 0 ? -0.75 : Math.PI + 0.75, 0.86], cheoltoe: [sd => Math.PI / 2 + sd * 0.7, 0.96], pyeongon: [sd => Math.PI / 2 - sd * 0.1, 0.62], gakgung: [() => Math.PI / 2, 0.92], saingeom: [sd => sd > 0 ? -0.55 : Math.PI + 0.55, 0.9] };
+{ const wm = weapMesh51; weapMesh51 = function (av, id) {
+  const i = NEW63.indexOf(id); if (i < 0) { if (av.wx63) av.wx63.visible = false; const m = wm(av, id); return m; } if (!ARTOK('g63')) return wm(av, 'club');
+  if (!av.wp51) wm(av, 'club'); if (!av.wp51) return null; const s = SZ63[id];
+  if (av._wid !== id) { av._wid = id; av.wp51.material.map = cellTex(ASSETS.sheets.g63, i, 0); av.wp51.material.needsUpdate = true; av.wp51.scale.set(s * 160 / 380 * (TH63[id] || 1), s, 1); if (id === 'ssanggeom') { if (!av.wx63) { av.wx63 = new THREE.Mesh(av.wp51.geometry, av.wp51.material); av.wx63.renderOrder = 4; av.g.add(av.wx63); } av.wx63.scale.copy(av.wp51.scale); } }
+  if (av.wx63) av.wx63.visible = id === 'ssanggeom'; return av.wp51;
+}; }
+{ const wp = weapPose54; weapPose54 = function (av, p, k) {
+  wp(av, p, k); const w = av.wp51, id = av._wid; if (!w) return; const S0 = (av.sprite?.userData.s || 2.4) / 2.4, sd = av._sd5 || 1, cx = Math.cos(CAM.yaw), sx = Math.sin(CAM.yaw);
+  if (id === 'gakgung') { const a = p ? Math.atan2(ry51(p.hx, p.hz) + 0.12, rx51(p.hx, p.hz)) : sd > 0 ? -0.12 : Math.PI + 0.12; w.rotation.z = a + Math.PI; w.translateY(-0.36 * SZ63.gakgung); }
+  const o = !p && OUT63[id]; if (o) { w.position.x += sd * o * cx * S0; w.position.z -= sd * o * sx * S0; } if (id === 'dorikkae' || id === 'pyeongon') w.scale.x = Math.abs(w.scale.x) * (p ? (p.fl > 0 ? -1 : 1) : sd);
+  if (id === 'ssanggeom' && av.wx63) { const x = av.wx63; x.visible = w.visible; x.position.copy(w.position); x.rotation.copy(w.rotation); if (!p) { x.position.x -= sd * 0.62 * cx * S0; x.position.z += sd * 0.62 * sx * S0; x.rotation.z = -w.rotation.z; } else x.rotation.z += (p.fl || 1) * 0.75; }
+}; }
+// 늘 들고 다님(탈것·잠·일하는 중에는 넣음)
+function hold63(av, id) { if (!av) return; av.wh63 = id || 0; if (id && ARTOK('weap51')) weapMesh51(av, id); else if (!id) { if (av.wx63) av.wx63.visible = false; } }
+{ const uh = updatePrompt; let wq = ''; updatePrompt = function () { uh(); const w = weapon(), id = w && !ridingKind() && !G.action && !G.sleep && !G.dead && !G.sh ? w.id : 0; if (ME.avatar && (ME.avatar.wh63 || 0) !== id) hold63(ME.avatar, id); const q = w ? w.id : ''; if (q !== wq) { wq = q; renderQuick(); const b = $('#tbAtk'); if (b && w) b.replaceChildren(iconEl(w.id, 52)); } }; }
+{ const sx = syncExtras; syncExtras = function (r, s) { sx(r, s); const id = WEAPONS[s.wk] && !s.mt && !s.sl ? s.wk : 0; if (r.av && (r.av.wh63 || 0) !== id) hold63(r.av, id); }; }
+// 바꿔 들기
+const mine63 = () => WL63.filter(id => has(id));
+function swap63() { const L = mine63(); if (L.length < 2) return; const i = L.indexOf(weapon().id); G.P.wsel = L[(i + 1) % L.length]; save(); sfx('tap'); const w = weapon(); toast(wpName43(w.id)); renderQuick(); }
+addEventListener('keydown', e => { if (e.code !== 'KeyZ' || e.repeat || !menuOk() || G.dlg || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; swap63(); });
+{ const rq = renderQuick; renderQuick = function () { rq(); const w = weapon(); if (G.build || !w) return; const e = h('div', { class: 'qs hanji wq63' }, h('span', { class: 'n' }, 'Z'), iconEl(w.id, 30), h('span', { class: 'c' }, wpLv43() ? '+' + wpLv43() : '')); e.addEventListener('pointerdown', v => { v.stopPropagation(); swap63(); }); $('#quick').prepend(e); }; }
+{ const st = document.createElement('style'); st.textContent = '#hud #quick .qs.wq63{margin-right:12px;box-shadow:0 0 0 1.5px rgba(226,185,107,.6)}#quick .wq63 .ic{width:46px!important;height:46px!important;margin-left:-23px!important;top:12px!important}#quick .wq63 .c{color:var(--gd)!important}body.touch #quick .wq63 .n{display:none}'; document.head.append(st); }
+TIPUI60.unshift(['.wq63', () => { const w = weapon(); return w ? [wpName43(w.id), `${TOOL_DESC[w.id]}${mine63().length > 1 ? '\n누르면 다른 무기 들기' : ''}`, 'Z'] : ['무기', '']; }]);
+// ---------- 도리깨는 두 대, 철퇴는 멀리 밀어냄 ----------
+{ const ld = land51; land51 = function () { const A = AT51; ld(); if (A && A.w.dbl && !A.two && !G.dead) AT51 = { t: 0.13, w: A.w, st: A.st, two: 1 }; }; }
+{ const df = damageFoe; damageFoe = function (c, n, nx, nz) { const H = G._hit51; df(c, n, nx, nz); if (H && H.w.push && c && c.hp > 0 && !c.boss) { c.kvx = (c.kvx || 0) * H.w.push; c.kvz = (c.kvz || 0) * H.w.push; c.kb = Math.max(c.kb || 0, 0.26); } }; }
+// ---------- 활: 가장 가까운 짐승을 보고 쏨 ----------
+const AR63 = [];
+function arrow63(x, z, hx, hz, w, own, st) {
+  if (!ARTOK('g63')) return; let a = AR63.find(o => !o.on); if (!a) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: cellTex(ASSETS.sheets.g63, 8, 0), transparent: true, depthWrite: false, alphaTest: 0.25, side: THREE.DoubleSide, fog: false })); m.scale.set(1.5 * 160 / 380, 1.5, 1); m.renderOrder = 5; scene.add(m); a = { m }; AR63.push(a); }
+  Object.assign(a, { on: 1, x: x + hx * 0.8, z: z + hz * 0.8, hx, hz, d: 0, w, own, st }); a.m.rotation.order = 'YXZ'; a.m.rotation.set(-CARD_TILT, CAM.yaw, Math.atan2(ry51(hx, hz), rx51(hx, hz)) - Math.PI / 2); a.m.position.set(a.x, 1.1, a.z); a.m.visible = true;
+}
+function fly63(dt) {
+  for (const a of AR63) { if (!a.on) continue; const L = Math.min(1.6, 27 * dt); a.x += a.hx * L; a.z += a.hz * L; a.d += L; a.m.position.set(a.x + (G._cvS ? G._cvS.x : 0), 1.1, a.z + (G._cvS ? G._cvS.z : 0)); let end = a.d > a.w.range + 1.5;
+    if (a.own && !end) for (const c of G.creatures.concat(G.boss ? [G.boss] : [])) { if (c.hp <= 0) continue; const r = clamp((c.av?.sprite?.userData.s || 2.2) * 0.3, 0.7, 1.6); if (Math.hypot(c.x - a.x, c.z - a.z) > r) continue; const cr = Math.random() < 0.15; G._hit51 = { cr, st: 0, w: a.w }; try { damageFoe(c, a.w.dmg * wpMul43() * coop48() * (cr ? 1.5 : 1), a.hx, a.hz); } finally { G._hit51 = null; } snd51('hit1', 0.9, 1.15); if (cr) snd51('crit', 0.8); shake51(0.06); end = true; break; }
+    if (end) { a.on = 0; a.m.visible = false; } }
+}
+{ const uc = updateCombat; updateCombat = function (dt) { uc(dt); fly63(dt); }; }
+function bow63(w) {
+  if ((G.atkCd || 0) > 0 || AT51) return; G.atkCd = w.cd; G.action = null; G.ak51 = Math.floor((G.ak51 || 0) / 3 + 1) % 30 * 3; if (!G.ak51) G.ak51 = 3; let near = null, nd = 1e9; for (const c of G.creatures.concat(G.boss ? [G.boss] : [])) { const d = Math.hypot(c.x - ME.x, c.z - ME.z); if (c.hp > 0 && d < w.range + 0.5 && d < nd) { near = c; nd = d; } }
+  if (near && nd > 0.05) ME.heading = Math.atan2(near.x - ME.x, near.z - ME.z); swing51(ME.avatar, ME.x, ME.z, Math.sin(ME.heading), Math.cos(ME.heading), w, 0, tint51(), 1);
+}
+{ const at = attack; attack = function () { const w = weapon(); if (w && w.bow) return bow63(w); return at(); }; }
+{ const sw = swing51; swing51 = function (av, x, z, hx, hz, w, st, col, vol) { if (!w.bow) return sw(av, x, z, hx, hz, w, st, col, vol); weapMesh51(av, w.id); const M = mo54(w.id, 0); pose51(av, 'atk', hx, hz, M.d, 1, 1); if (av.ps51) { av.ps51.w = w.id; av.ps51.st = 0; } av.hold54 = performance.now() + 2600; setTimeout(() => { if (G.dead) return; snd51('swing', 0.7 * vol, 1.5); arrow63(x, z, hx, hz, w, av === ME.avatar, st); }, M.hit * 1000); }; }
+// 새로 얻은 무기는 바로 듦
+{ const ad = addItem; addItem = function (id, ...a) { const had = WEAPONS[id] && has(id), r = ad(id, ...a); if (r && WEAPONS[id] && !had && has(id)) G.P.wsel = id; return r; }; }
+
+const BUILD_ID = '1222232237';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -12618,14 +12707,15 @@ function trainPet43() {
 function trainBtn43(s) { return trnMax43(s) ? null : btn('훈련', trainPet43, 'sm green'); }
 
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
-const NEWS43 = { id: '1222n', date: '12월 22일', l: [
+const NEWS43 = { id: '1222p', date: '12월 22일', l: [
+  ['jangchang', '새 무기 8가지', '대장간에서 다섯 가지, 굴 재료로 세 가지 · Z로 바꿔 들기'],
+  ['ore', '새 광산', '갱도 입구와 철광석 바위'],
   ['coin', '새 가게', '주인이 가까이 보이고, 물건은 그림 칸으로 고르기'],
   ['dogam', '새 화면', '제작·건축·도감·순위·할 일은 오른쪽 아래 메뉴에'],
   ['bk_cj', '설명', '물건·단추·마을 사람에 마우스를 올리면 설명, 손가락은 길게 누르기'],
   ['boat47', '뱃길 장사', '포구에서 배 타고 부산포·한양·제주로, 풍랑을 이기고 사고팔기'],
   ['evo50', '펫 최종 진화', 'Lv20과 애정 80이면 진화 시험, 일곱 마리 모두 새 모습'],
-  ['cvclaw', '더 무서워진 호랑이굴', '짐승이 둘러싸고 앞질러 덮침, 빨간 표시를 피해야 함'],
-  ['pamedal', '펫 겨루기', '목장 옆 마당, 펫이 없으면 빌려줌']
+  ['cvclaw', '더 무서워진 호랑이굴', '짐승이 둘러싸고 앞질러 덮침, 빨간 표시를 피해야 함']
 ] };
 function openNews43() {
   G.P.nw = NEWS43.id; save();
