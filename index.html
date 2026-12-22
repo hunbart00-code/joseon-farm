@@ -11143,7 +11143,7 @@ function cvEnter(f) {
     ME.x = C.x + L.in.x; ME.z = C.z + L.in.z; ME.heading = Math.PI * 1.25; G.invuln = 1.5; if (DOG) { DOG.x = ME.x + 1; DOG.z = ME.z + 1; DOG.tg = null; }
     CVF[f].mon.forEach((M, i) => { const R = L.R[i + 1]; for (const [k, n] of Object.entries(M)) for (let j = 0; j < n; j++) {
       let p; for (let t = 0; t < 40; t++) { const a = Math.random() * TAU, r = Math.random() * R.r * 0.6; p = { x: R.x + Math.cos(a) * r, z: R.z + Math.sin(a) * r }; if (cvSD(L, p.x, p.z) > 1.4 && !cvBlock(L).some(([b, q]) => Math.hypot(b.x - p.x, b.z - p.z) < q + 1)) break; }
-      const c = newCreature(k, C.x + p.x, C.z + p.z); c.cv = f; c.hm = R; c.boss48 = i + 1 === L.last; G.creatures.push(c); if (c.boss48) G.cv.left++;
+      const c = newCreature(k, C.x + p.x, C.z + p.z); c.cv = f; c.hm = R; c.boss48 = i + 1 === L.last; tune52(c, f); G.creatures.push(c); G.cv.left++;
     } });
     cvShow(f); cvHud(); updateLighting(G.T, ME.x, ME.z); CARD_YAW = 1e9; ZONE.cur = null;
   });
@@ -11159,7 +11159,7 @@ function busy48() {
 function cvLeave() { if (G.cvBusy) return; G.cvBusy = 1; G.action = null; cvFade(() => { G.cvBusy = 0; if (G.dead) return; cvClear(); ME.x = CV_AT.x; ME.z = CV_AT.z + 6.2; ME.heading = 0; if (DOG) { DOG.x = ME.x + 1; DOG.z = ME.z + 1; DOG.tg = null; } updateLighting(G.T, ME.x, ME.z); ZONE.cur = null; }); }
 function cvHud() {
   let el = document.getElementById('cvHud'); if (!el) { el = h('div', { id: 'cvHud' }); (document.getElementById('hud') || document.body).append(el); }
-  const s = G.cv ? `${G.cv.f}층 · ${G.cv.left ? `우두머리 방 ${G.cv.left}마리` : '길이 열림'}${cvMate() ? ' · 함께 공격 +30%' : ''}` : ''; if (el.textContent !== s) el.textContent = s; el.style.display = s && !G.modal ? '' : 'none';
+  const s = G.cv ? `${G.cv.f}층 · ${G.cv.left ? `남은 짐승 ${G.cv.left}` : '길이 열림'}${cvMate() ? ' · 함께 공격 +30%' : ''}` : ''; if (el.textContent !== s) el.textContent = s; el.style.display = s && !G.modal ? '' : 'none';
 }
 // 같은 층에 친구가 있으면 공격 +30%
 function cvMate() { if (!G.cv) return false; for (const [k, r] of G.remote) if (G.online[k] && cvIn(r.x) && Math.hypot(r.x - ME.x, r.z - ME.z) < 40) return true; return false; }
@@ -11194,7 +11194,7 @@ const coop48 = () => cvMate() ? 1.3 : 1;
   const S = cv48(), P = G.P, id = CV_LOOT[c.kind];
   if (id && (S.k[c.kind] || 0) < CV_CAP) { S.k[c.kind] = (S.k[c.kind] || 0) + 1; addItem(id, 1, true); spawnFloat(ITEMS[id].name, '#ffd75e', c.x, c.z); sfx('good'); }
   if (c.kind === 'cvsan') { S.san = (S.san || 0) + 1; if (S.san === 1) { addItem('cvbell', 1, true); if (!P.teacher) pushFeed(`${G.nick}님이 호랑이굴의 굴 대왕을 물리쳤습니다!`); celebrate16(); } }
-  if (G.cv) { const was = G.cv.left; G.cv.left = G.creatures.filter(o => o.cv && o.boss48).length; if (was && !G.cv.left) { S.best = Math.max(S.best || 0, G.cv.f); sfx('drum'); bigNews16(G.cv.f < CV_TOP ? '길이 열렸다!' : '대왕의 보물이 열렸다!'); } cvHud(); }
+  if (G.cv) { const was = G.cv.left; G.cv.left = G.creatures.filter(o => o.cv).length; if (was && !G.cv.left) { S.best = Math.max(S.best || 0, G.cv.f); sfx('drum'); bigNews16(G.cv.f < CV_TOP ? '길이 열렸다!' : '대왕의 보물이 열렸다!'); } cvHud(); }
   save(true);
 }; }
 { const d0 = die; die = function () { if (!G.cv) return d0(); const l = VIT.DEATH_LOSS; VIT.DEATH_LOSS = 0; try { d0(); } finally { VIT.DEATH_LOSS = l; } }; }
@@ -11210,7 +11210,7 @@ const coop48 = () => cvMate() ? 1.3 : 1;
   g.lineCap = 'round'; L.M.c.forEach(([a, b]) => { const on = see.has(a) || see.has(b), p = P2(C.x + L.R[a].x, C.z + L.R[a].z), q = P2(C.x + L.R[b].x, C.z + L.R[b].z); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.lineWidth = 7 * k; g.strokeStyle = on ? '#5a4c40' : '#2a211a'; g.stroke(); });
   L.R.forEach((r, i) => { const [a, b] = P2(C.x + r.x, C.z + r.z); g.beginPath(); g.arc(a, b, r.r * k, 0, TAU); g.fillStyle = see.has(i) ? '#6b5b4d' : '#2a211a'; g.fill(); });
   dot(C.x + L.up.x, C.z + L.up.z, 10, '#fff2b0', '밖'); if (see.has(L.last)) { if (f < CV_TOP) dot(C.x + L.down.x, C.z + L.down.z, 10, G.cv && !G.cv.left ? '#7fd06a' : '#8a7a6a', '아래'); dot(C.x + L.box.x, C.z + L.box.z, 10, '#ffd23f', '상자'); }
-  for (const [, r] of G.remote) if (cvIn(r.x, r.z) && cvF(r.x) === f) dot(r.x, r.z, 9, '#9fd3ff'); for (const o of G.creatures) if (o.cv && Math.hypot(o.x - ME.x, o.z - ME.z) < 26) dot(o.x, o.z, o.boss48 ? 11 : 7, '#ff5a46'); dot(ME.x, ME.z, 10, '#ffffff'); g.restore();
+  for (const [, r] of G.remote) if (cvIn(r.x, r.z) && cvF(r.x) === f) dot(r.x, r.z, 9, '#9fd3ff'); for (const o of G.creatures) if (o.cv) { const e = Math.hypot(o.x - ME.x, o.z - ME.z); if (e > 26 && !(G.cv && G.cv.left <= 5)) continue; const q = Math.min(1, 27 / (e || 1)); dot(ME.x + (o.x - ME.x) * q, ME.z + (o.z - ME.z) * q, o.boss48 ? 11 : 7, '#ff5a46'); } dot(ME.x, ME.z, 10, '#ffffff'); g.restore();
 }; }
 
 // ---------- 할 수 있는 일 ----------
@@ -11227,8 +11227,8 @@ INTER.push({ x: CV_AT.x, z: CV_AT.z + 3, reach: 5, label: () => '호랑이굴 �
 const cvAt = p => ({ get x() { const q = G.cv && p(cvL(G.cv.f)); return q ? cvC(G.cv.f).x + q.x : 0; }, get z() { const q = G.cv && p(cvL(G.cv.f)); return q ? cvC(G.cv.f).z + q.z : 0; } });
 const cvPut = (p, o) => { const e = Object.assign({ reach: 3 }, o); Object.defineProperties(e, Object.getOwnPropertyDescriptors(cvAt(p))); INTER.push(e); };
 cvPut(L => L.up, { label: () => G.cv ? '밖으로 나가기' : null, act: () => cvLeave() });
-cvPut(L => L.down, { label: () => !G.cv || G.cv.f >= CV_TOP ? null : G.cv.left ? { lab: `내려가는 계단 · 우두머리 방 ${G.cv.left}마리`, dis: true } : `${G.cv.f + 1}층으로 내려가기`, act: () => cvEnter(G.cv.f + 1) });
-cvPut(L => L.box, { label: () => !G.cv ? null : cv48().ch['f' + G.cv.f] ? { lab: '오늘은 열었음', dis: true } : G.cv.left ? { lab: `보물 상자 · 우두머리 방 ${G.cv.left}마리`, dis: true } : '보물 상자 열기', act: () => cvChest() });
+cvPut(L => L.down, { label: () => !G.cv || G.cv.f >= CV_TOP ? null : G.cv.left ? { lab: `내려가는 계단 · 남은 짐승 ${G.cv.left}`, dis: true } : `${G.cv.f + 1}층으로 내려가기`, act: () => cvEnter(G.cv.f + 1) });
+cvPut(L => L.box, { label: () => !G.cv ? null : cv48().ch['f' + G.cv.f] ? { lab: '오늘은 열었음', dis: true } : G.cv.left ? { lab: `보물 상자 · 남은 짐승 ${G.cv.left}`, dis: true } : '보물 상자 열기', act: () => cvChest() });
 [0, 1, 2, 3, 4].forEach(i => cvPut(L => L.rock[i], { reach: 2.4, timed: 1.1, label: () => { const r = G.cv && CV3[G.cv.f]?.rocks[i]; return r && performance.now() > r.at && cv48().rk < CV_ROCKS ? `${ITEMS[CVF[G.cv.f].rock].name} 캐기` : null; }, act: () => cvMine(i) }));
 function cvMine(i) {
   const f = G.cv?.f, r = f && CV3[f].rocks[i], S = cv48(); if (!r || performance.now() < r.at || S.rk >= CV_ROCKS || !addItem(CVF[f].rock, 1)) return;
@@ -11503,12 +11503,12 @@ function petAtk51(k, s, t) {
   DOG.a51 = { k, t: 0, tg: t, f, sp, mv: PS51[k][f ? 1 : 0], d, hx: (t.x - DOG.x) / d, hz: (t.z - DOG.z) / d, n: pgAtk41(k, s) * (sp ? 1.8 : 1) }; if (sp) spawnFloat(FIN50[k].sp[0] + '!', '#ffe14a', DOG.x, DOG.z);
   snd51('swing', 0.35, f ? 0.8 : 1.15);
 }
-// 싸움 경험: 바깥 짐승은 예전 그대로, 굴 짐승은 수가 많아 적게(문제로 훈련하는 쪽이 더 빠르게). 하루 한도는 없음
-function petXp51(s, t, n) { if (s.lv >= PG_MAX) return; const k = t.hp <= 0; s.fx = (s.fx || 0) + (t.cv ? n * 2 + (k ? 12 : 0) : Math.round(n * 10) + (k ? 30 : 0)); const g = Math.floor(s.fx); if (g > 0) { s.xp += g; s.fx -= g; } }
+// 싸움 경험: 바깥 짐승은 예전 그대로, 굴 짐승은 준 피해의 몫만큼(문제로 훈련하는 쪽이 더 빠르게). 하루 한도는 없음
+function petXp51(s, t, n) { if (s.lv >= PG_MAX) return; const k = t.hp <= 0; s.fx = (s.fx || 0) + (t.cv ? Math.min(1, n / (t.max || 1)) * (XP52[t.kind] || 10) : Math.round(n * 10) + (k ? 30 : 0)); const g = Math.floor(s.fx); if (g > 0) { s.xp += g; s.fx -= g; } }
 function petHit51(a) {
   const { k, tg: t, f, sp } = a, s = G.P?.pg?.[k]; if (!s || t.hp <= 0 || !(G.creatures.includes(t) || G.boss === t)) return;
   petFx51(k, f, sp, t.x, t.z, a.hx, a.hz); G._petHit = true; try { damageFoe(t, a.n, a.hx, a.hz); } finally { G._petHit = false; }
-  t.pgAggro = 4; petXp51(s, t, a.n); pgLevel41(k, s); if (sp) { stop51(0.09); shake51(0.26); } else if (f) shake51(0.08);
+  t.pgAggro = !t.cv ? 4 : isK52(t) ? ((t.ag52 = ((t.ag52 || 0) + 1) % 4) ? 0 : 1.2) : 2; petXp51(s, t, a.n);   // 굴 우두머리는 펫만 붙잡고 있지 않음 pgLevel41(k, s); if (sp) { stop51(0.09); shake51(0.26); } else if (f) shake51(0.08);
   if (t.hp <= 0) { DOG.tg = null; spawnFloat(DOG.nm + ' 승리!', '#ffd75e', DOG.x, DOG.z); }
 }
 function petFx51(k, f, sp, x, z, hx, hz) {
@@ -11553,7 +11553,82 @@ function arenaHit51(st, who, a, sp) {
 }
 { const st = document.createElement('style'); st.textContent = `.fxd51{position:absolute;z-index:3;pointer-events:none;background-size:400% 400%;mix-blend-mode:screen}.fxd51.a{background-image:url("${FX51_IMG.a}")}.fxd51.b{background-image:url("${FX51_IMG.b}")}
 .paP.f3{width:220px;height:220px}.paP.hit canvas{animation:paW51 .22s}@keyframes paW51{0%,45%{filter:brightness(6)}100%{filter:none}}`; document.head.append(st); }
-const BUILD_ID = '1222165037';
+/* =========================================================
+   52. 호랑이굴 어렵게 (12/22 17시) — 체력·피해를 올리고, 연달아 때려도 계속 굳지 않게, 우두머리는 기술을 쓰고 화를 냄
+   빨간 동그라미가 다 차기 전에 벗어나야 함 · 층의 짐승을 모두 물리쳐야 상자와 계단이 열림
+   ========================================================= */
+for (const [k, [hp, dmg]] of Object.entries({ cvbat: [5, 8], cvfox: [13, 11], cvwolf: [18, 13], cvboar: [28, 17], cvbear: [62, 22], cvtiger: [78, 23], cvbatK: [46, 11], cvfoxK: [130, 15], cvwolfK: [185, 16], cvbearK: [390, 23], cvsan: [760, 26] })) Object.assign(CRE[k], { hp, dmg });
+const CVB52 = { cvbat: 1, cvfox: 2, cvwolf: 3, cvboar: 3, cvbear: 4, cvtiger: 5 };   // 제 층보다 깊은 곳에 나오면 더 튼튼함
+function tune52(c, f) { c.hp = c.max = Math.round(c.max * (1 + 0.4 * Math.max(0, f - (CVB52[c.kind] || f)))); return c; }
+// 굴 펫 경험: 준 피해의 몫만큼(체력이 늘어도 경험이 새지 않게)
+const XP52 = { cvbat: 8, cvfox: 14, cvwolf: 18, cvboar: 20, cvbear: 36, cvtiger: 50, cvbatK: 40, cvfoxK: 70, cvwolfK: 100, cvbearK: 140, cvsan: 220 };
+const isK52 = c => !!(c && c.cv && c.boss48 && /K$|^cvsan$/.test(c.kind));
+// 한 번 굳으면 2.2초 동안은 다시 굳지 않음 · 한 마리를 때리면 같은 방 짐승이 모두 덤빔
+{ const df = damageFoe; damageFoe = function (c, n, nx, nz) {
+  if (!c.cv) return df(c, n, nx, nz); const st = c.st, t = c.t; df(c, n, nx, nz); if (c.hp <= 0) return;
+  if (c.st === 'stun' && st !== 'stun') { if (c.sta > 0) { c.st = st; c.t = t; c.kb *= 0.3; } else c.sta = 2.2; }
+  for (const o of G.creatures) if (o.cv && o.hm === c.hm) o.angry = 12;
+}; }
+// 방 하나를 다 비우면 숨을 돌림: 체력 +15, 상처 아묾
+{ const fd = foeDown; foeDown = function (c) { const R = c && c.cv && c.hm; fd(c); if (R && G.cv && !G.dead) room52(c, R); }; }
+function room52(c, R) { if (G.creatures.some(o => o.cv && o.hm === R)) return; const P = G.P; P.he = Math.min(100, P.he + 15); P.bleed = 0; spawnFloat('체력 +15', '#a8ff9a'); snd51('magic', 0.4, 1.3); }
+// ---------- 바닥에 차오르는 빨간 동그라미 ----------
+const ZN52 = [], ZP52 = [];
+CRE.cvz = { name: '우두머리', dmg: 10, hp: 1, sp: 0, wind: 1, hitMsg: '기술에 맞았습니다!' };
+function zone52(x, z, r, T, dmg, wait = 0) {
+  let m = ZP52.find(m => !m.on); if (!m) {
+    const g = new THREE.Group(), mk = (geo, o) => { geo.rotateX(-Math.PI / 2); const q = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: o, depthWrite: false, fog: false, side: THREE.DoubleSide })); q.renderOrder = 2; g.add(q); return q; };
+    m = { g, a: mk(new THREE.CircleGeometry(1, 36), 0.18), b: mk(new THREE.CircleGeometry(1, 36), 0.34), c: mk(new THREE.RingGeometry(0.94, 1, 44), 0.9) }; m.b.position.y = 0.01; m.c.position.y = 0.02; scene.add(g); ZP52.push(m);
+  }
+  m.on = true; m.g.visible = false; m.g.position.set(x, 0.2, z); m.g.scale.set(r, 1, r); ZN52.push({ x, z, r, T, dmg, t: -wait, m });
+}
+function clear52() { for (const q of ZN52) { q.m.on = false; q.m.g.visible = false; } ZN52.length = 0; }
+function zTick52(dt) {
+  if (ZN52.length && !G.cv) return clear52();
+  for (let i = ZN52.length - 1; i >= 0; i--) {
+    const q = ZN52[i]; q.t += dt; if (q.t < 0) continue; q.m.g.visible = true; const k = Math.min(1, q.t / q.T); q.m.b.scale.set(k, 1, k); if (q.t < q.T) continue;
+    ZN52.splice(i, 1); q.m.on = false; q.m.g.visible = false; fx51('b', 1, q.x, 0.9, q.z, { s: q.r * 1.7, d: 300, rot: i }); fx51('a', 3, q.x, 0.45, q.z, { s: q.r * 2.2, d: 340 }); snd51('thud', 0.8, 0.8); shake51(0.12 + q.r * 0.02);
+    CRE.cvz.dmg = q.dmg; const e = { kind: 'cvz', hp: 0, x: q.x, z: q.z, loot: 0 };
+    if (!G.dead && G.invuln <= 0 && Math.hypot(ME.x - q.x, ME.z - q.z) < q.r) hurtPlayer(e); if (DOG && !G.dead && Math.hypot(DOG.x - q.x, DOG.z - q.z) < q.r) pgHurt41(e);
+  }
+}
+{ const uc = updateCreatures; updateCreatures = function (dt) { uc(dt); zTick52(dt); }; }
+// ---------- 우두머리 기술 ----------
+function call52(c, L) {   // 부하 부르기
+  const f = c.cv, R = c.hm, C = cvC(f); for (const [k, n] of L) for (let i = 0; i < n; i++) { const a = Math.random() * TAU, q = cvFit(cvL(f), R.x + Math.cos(a) * R.r * 0.6, R.z + Math.sin(a) * R.r * 0.6, 0.6), o = tune52(newCreature(k, C.x + q.x, C.z + q.z), f); o.cv = f; o.hm = R; o.boss48 = true; o.angry = 20; G.creatures.push(o); fx51('a', 3, o.x, 0.5, o.z, { s: 3, d: 320 }); }
+  if (G.cv) { G.cv.left = G.creatures.filter(o => o.cv).length; cvHud(); }
+}
+function rage52(c) {
+  c.r1 = 1; c.pt = 1.6; snd51('thunder', 0.7, 1.2); shake51(0.35); fx51('a', 3, c.x, 0.5, c.z, { s: 8, d: 480 }); fx51('b', 1, c.x, 1.4, c.z, { s: 5, d: 360, c: 0xff7a5a }); flash51(c.av, 160); spawnFloat(`${CRE[c.kind].name} 화났다!`, '#ff7a5a', c.x, c.z);
+  call52(c, { cvbatK: [['cvbat', 4]], cvfoxK: [['cvfox', 3]], cvwolfK: [['cvwolf', 2]], cvbearK: [['cvboar', 2]], cvsan: [['cvtiger', 1], ['cvwolf', 2]] }[c.kind] || []);
+}
+function skill52(c) {
+  const dx = ME.x - c.x, dz = ME.z - c.z, d = Math.hypot(dx, dz) || 1, k = c.kind, r = c.r1 ? 0.8 : 1; let n = c.sk = (c.sk || 0) + 1, w = k === 'cvsan' ? ['slam', 'rain', 'line'][n % 3] : k === 'cvfoxK' ? 'chase' : k === 'cvwolfK' ? 'line' : 'slam';
+  c.pt = ({ cvbatK: 6, cvfoxK: 5.4, cvwolfK: 5.4, cvbearK: 5.8, cvsan: 4.6 }[k] || 6) * r; const dm = { cvbatK: 14, cvfoxK: 15, cvwolfK: 18, cvbearK: 28, cvsan: 28 }[k];
+  if (w === 'slam') { const R = { cvbatK: 4.4, cvbearK: 6.2, cvsan: 7 }[k], T = R > 5 ? 1.15 : 0.95; zone52(c.x, c.z, R, T, dm); c.cast = T; if (k !== 'cvbatK' && c.r1) zone52(ME.x, ME.z, 2.8, 0.95, dm, T * 0.6); }
+  else if (w === 'chase') { c.cast = 0.5; for (let i = 0; i < (c.r1 ? 5 : 3); i++) (c.q52 = c.q52 || []).push([0.4 * i, 2.4, 0.85, dm]); }
+  else if (w === 'line') { c.cast = 0.55; const N = k === 'cvsan' ? 6 : 4, s = k === 'cvsan' ? 3.6 : 3; for (let i = 1; i <= N; i++) zone52(c.x + dx / d * s * i, c.z + dz / d * s * i, s * 0.62, 0.75, dm, i * 0.09); }
+  else { c.cast = 0.6; zone52(ME.x, ME.z, 2.8, 0.95, dm); const a0 = Math.random() * TAU; for (let i = 0; i < 5; i++) { const a = a0 + i / 5 * TAU; zone52(ME.x + Math.cos(a) * 5.4, ME.z + Math.sin(a) * 5.4, 2.6, 0.95, dm, 0.25 + i * 0.12); } }
+}
+{ const ai = creatureAI; creatureAI = function (c, dt) {
+  if (!c.cv) return ai(c, dt); if (c.sta > 0) c.sta -= dt; if (!isK52(c)) return ai(c, dt);
+  const on = !G.dead && !G.sleep && Math.hypot(ME.x - c.x, ME.z - c.z) < 19 && G.phase === 'play' && !(G.modal === 'q18' && G.q18?.o.safe);
+  if (c.q52) { for (const q of c.q52) if ((q[0] -= dt) <= 0 && !q.x) { q.x = 1; zone52(ME.x, ME.z, q[1], q[2], q[3]); } c.q52 = c.q52.filter(q => !q.x); if (!c.q52.length) c.q52 = null; }
+  c.aw = on ? 0 : (c.aw || 0) + dt; if (c.aw > 3 && c.hp < c.max) c.hp = Math.min(c.max, c.hp + c.max * 0.05 * dt);   // 멀리 도망가 있으면 체력을 되찾음(치고 빠지기 막기)
+  if (on && !c.r1 && c.hp < c.max * 0.5) rage52(c);
+  if (c.cast > 0) { c.cast -= dt; c.flash = (c.flash || 0) - dt; c.warn.visible = false; c.av.moving = false; c.av.heading = Math.atan2(ME.x - c.x, ME.z - c.z); c.av.ln51 = { sx: 1.05, sy: 0.93 + Math.sin(performance.now() / 45) * 0.03 }; c.av.setPos(c.x, c.z); c.av.update(dt, CAM.yaw); return; }
+  if (on && c.st !== 'lunge' && c.st !== 'wind' && (c.pt = (c.pt ?? 3) - dt) <= 0) { skill52(c); return; }
+  ai(c, c.r1 ? dt * 1.18 : dt);
+}; }
+// ---------- 우두머리 체력 막대(위 가운데) ----------
+function boss52() {
+  $('#hud').classList.toggle('cv52', !!G.cv); let el = document.getElementById('cvBoss'); const c = G.cv && !G.dead ? G.creatures.find(c => isK52(c) && Math.hypot(c.x - ME.x, c.z - ME.z) < 20) : null;
+  if (!c) { if (el) el.classList.remove('on'); $('#hud').classList.remove('bs52'); return; } if (!el) { el = h('div', { id: 'cvBoss' }, h('b', {}), h('div', {}, h('i', {}))); $('#hud').append(el); }
+  el.classList.add('on'); $('#hud').classList.add('bs52'); el.classList.toggle('r', !!c.r1); el.firstChild.textContent = CRE[c.kind].name; el.lastChild.firstChild.style.width = clamp(c.hp / c.max * 100, 0, 100) + '%';
+}
+setInterval(() => { if (G.phase === 'play') try { boss52(); } catch (e) { } }, 120);
+{ const st = document.createElement('style'); st.textContent = `#hud.cv52 #toasts{top:184px}#hud.bs52 #toasts{top:238px}#cvBoss{position:absolute;left:calc(50% - 190px);width:380px;top:180px;display:none;pointer-events:none;text-align:center}#cvBoss.on{display:block}#cvBoss b{font:800 17px/22px 'Noto Sans KR',sans-serif;color:#ffe0b0;text-shadow:0 0 3px #000,0 1px 3px #000}#cvBoss.r b{color:#ff8a6a}#cvBoss>div{height:14px;border-radius:7px;background:rgba(30,14,10,.85);border:2px solid #c9a15a;overflow:hidden;margin-top:2px}#cvBoss i{display:block;height:100%;background:linear-gradient(#ff6a4a,#b0201a);transition:width .15s}#cvBoss.r i{background:linear-gradient(#ffb03a,#d8401a)}`; document.head.append(st); }
+const BUILD_ID = '1222170537';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -11710,11 +11785,11 @@ function trainPet43() {
 function trainBtn43(s) { return trnMax43(s) ? null : btn('훈련', trainPet43, 'sm green'); }
 
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
-const NEWS43 = { id: '1222g', date: '12월 22일', l: [
+const NEWS43 = { id: '1222h', date: '12월 22일', l: [
   ['boat47', '뱃길 장사', '포구에서 배 타고 부산포·한양·제주로, 풍랑을 이기고 사고팔기'],
   ['evo50', '펫 최종 진화', 'Lv20과 애정 80이면 진화 시험, 일곱 마리 모두 새 모습'],
   ['sword', '새 전투', '세 번 이어 치기, 펫마다 다른 공격과 필살기'],
-  ['cvclaw', '넓어진 호랑이굴', '관아 뒤 산 너머, 방마다 짐승과 층마다 우두머리'],
+  ['cvclaw', '더 무서워진 호랑이굴', '우두머리가 기술을 씀, 빨간 동그라미를 피해야 함'],
   ['pamedal', '펫 겨루기', '목장 옆 마당, 펫이 없으면 빌려줌'],
   ['bag3', '가방 만들기', '가방에서 만들면 500칸까지, 씨앗은 칸을 안 씀'],
   ['dexbook', '도감 보상', '30종 금빛 옷, 60종 해치, 90종 구미호'],
