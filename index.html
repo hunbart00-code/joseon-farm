@@ -12327,11 +12327,11 @@ function openMenu59() {
     const P = G.P, T = P.teacher, w = h('div', { class: 's56' }), X = h('button', { class: 'x56' }); X.addEventListener('click', () => closePanel());
     const go = (ic, t, f, o = {}) => { const e = h('button', { class: o.dot ? 'dot59' : '', 'data-tip': o.tip || '' }, ic, t); e.addEventListener('click', () => { sfx('tap'); if (o.stay) { f(); refreshPanel(); } else { closePanel(); f(); } }); return e; };
     const u = c => h('i', { class: 'uic ' + c }), L = [go(u('u0'), '가방', openBag), go(u('u1'), '제작', openCraft), go(u('u2'), '건축', () => { if (G.moveMode) return; G.build = !G.build; G.action = null; renderQuick(); }), go(ic59('map'), '지도', openMap18)];
-    if (!T) L.push(go(iconEl('dogam', 54), '도감', openDex, { dot: dexReady44() > 0 }), go(iconEl('bk_cj', 54), '오답 노트', openNote66, { dot: (P.q18?.wr || []).length > 0 })); L.push(go(iconEl('trophy', 54), '순위', openRank), go(ic59('news'), '새 소식', openNews43), go(ic59('help'), '도움말', () => $('#helpBtnF').click()), go(ic59('sound'), SND.on ? '소리 끄기' : '소리 켜기', () => setSound(!SND.on), { stay: 1 }));
+    if (!T) L.push(go(iconEl('dogam', 54), '도감', openDex, { dot: dexReady44() > 0 })); L.push(go(iconEl('trophy', 54), '순위', openRank), go(ic59('news'), '새 소식', openNews43), go(ic59('help'), '도움말', () => $('#helpBtnF').click()), go(ic59('sound'), SND.on ? '소리 끄기' : '소리 켜기', () => setSound(!SND.on), { stay: 1 }));
     if (P.mount) L.push(go(iconEl('aniHorse', 54), P.walk ? '타기' : '내리기', toggleRide)); if (!T && duty59()) L.push(go(iconEl('ic_samo', 54), '관아 업무', () => $('#duty16').click(), { dot: 1 })); if (T) L.push(go(u('u11'), '관리', () => $('#tchBtn').click()));
     w.append(h('div', { class: 'nm56' }, T ? '선생님' : G.nick), X, h('div', { class: 'm59' }, ...L.slice(0, 15)));
     const r = (a, v, c = '') => h('div', { class: 'r ' + c }, h('span', {}, a), h('b', {}, v)), l = h('div', {}, h('h4', {}, '오늘의 할 일')), M = T ? null : misToday();
-    if (M) M.l.forEach(m => { const ok = m.n >= m.goal, e = r(MIS[m.id].t(m.goal), ok ? '✓' : `${fmt(m.n)}/${fmt(m.goal)}`, (ok ? 'ok' : m.id === 'quiz' ? 'go' : '')); if (!ok && m.id === 'quiz') e.addEventListener('click', () => { closePanel(); m.w && left66() ? openNote66() : openDesk(); }); l.append(e); });
+    if (M) M.l.forEach(m => { const ok = m.n >= m.goal, e = r(MIS[m.id].t(m.goal), ok ? '✓' : `${fmt(m.n)}/${fmt(m.goal)}`, (ok ? 'ok' : m.id === 'quiz' ? 'go' : '')); if (!ok && m.id === 'quiz') e.addEventListener('click', () => { closePanel(); openDesk(); }); l.append(e); });
     const R = h('div', {}, h('h4', {}, '마을'), r('신분', statusName(P)), r($('#tTaxL').textContent, $('#tTax').textContent), r('민심', (G.world.minsim || 0) + '%'), r(evNow().name, G.boom ? `${ITEMS[G.boom].name} ×1.8` : '-'));
     w.append(h('div', { class: 'n59', style: `top:${96 + Math.ceil(L.length / 5) * 124 + 12}px` }, M ? l : h('div', {}, h('h4', {}, '학급'), r('접속', Object.keys(G.online || {}).length + '명')), R)); b.append(w);
   });
@@ -12697,6 +12697,7 @@ function spray65(u, v, s, wait = 0) { const o = SH3, p = o.sp65 && (o.sp65.find(
    ========================================================= */
 const n66 = s => +String(s).replace(/,/g, '').replace(/[^0-9.]/g, ''), f66 = v => typeof v === 'number' ? (Number.isInteger(v) ? v.toLocaleString('ko-KR') : String(+v.toFixed(6))) : String(v);
 const div66 = n => { const o = []; for (let i = 1; i <= n; i++) if (n % i === 0) o.push(i); return o; }, mul66 = (a, l) => { const o = []; for (let i = a; i <= l; i += a) o.push(i); return o.length > 7 ? o.slice(0, 3).join(', ') + ', …, ' + l : o.join(', '); };
+const ro66 = n => String(n) + (/[036]$/.test(String(n)) ? '으로' : '로');   // 숫자 + (으)로
 const eun66 = v => jo18(f66(v), '은', '는');
 // ---------- 문제 만들기 다듬기: 오답이 흔한 실수에서 나오게 ----------
 Object.assign(MQ, {
@@ -12743,19 +12744,19 @@ const A66 = {
   divCount([, n], p) {
     n = +n; const D = div66(n), k = n66(p), R = [D.filter(x => x * x <= n).map(x => `${x} × ${n / x}`).join(', '), `모두 ${D.length}개`], mid = D.filter(x => x > 1 && x < n);
     if (k < D.length && mid.length) { const miss = sh18(mid).slice(0, D.length - k), no = []; for (let i = 2; no.length < 2 && i < n; i++) if (n % i && Math.random() < 0.5) no.push(i); for (let i = 2; no.length < 2; i++) if (n % i && !no.includes(i)) no.push(i); const O = sh18([miss[0], ...no]);
-      return [R, { code: '약수 빠뜨림', show: D.filter(x => !miss.includes(x)).join(', '), ask: '빠뜨린 약수는?', path: O.map(String), bad: [O.indexOf(miss[0])], tip: `${miss[0]} × ${n / miss[0]} = ${n}. 곱해서 ${jo18(n, '이', '가')} 되는 두 수를 짝지어 찾아요`, pickOnly: 1 }]; }
+      return [R, { code: '약수 빠뜨림', show: D.filter(x => !miss.includes(x)).join(', '), ask: '빠뜨린 약수는?', path: O.map(String), bad: [O.indexOf(miss[0])], tip: `빠뜨린 약수가 있어요. 두 수씩 짝지어 찾으면 안 빠뜨려요`, pickOnly: 1 }]; }
     if (k > D.length) { const ex = []; for (let i = 2; ex.length < k - D.length && i < n; i++) if (n % i && (Math.random() < 0.4 || i > n - 4)) ex.push(i); while (ex.length < k - D.length) { const i = R18(2, n - 1); if (n % i && !ex.includes(i)) ex.push(i); } const O = sh18([ex[0], ...sh18(mid).slice(0, 2)]);
-      return [R, { code: '약수가 아닌 수', show: D.concat(ex).sort((x, y) => x - y).join(', '), ask: '약수가 아닌 수는?', path: O.map(String), bad: [O.indexOf(ex[0])], tip: `${n} ÷ ${eun66(ex[0])} 나누어떨어지지 않아요`, pickOnly: 1 }]; }
+      return [R, { code: '약수가 아닌 수', show: D.concat(ex).sort((x, y) => x - y).join(', '), ask: '약수가 아닌 수는?', path: O.map(String), bad: [O.indexOf(ex[0])], tip: `약수가 아닌 수까지 셌어요. ${jo18(n, '을', '를')} 나누어떨어지게 하는 수만 세요`, pickOnly: 1 }]; }
     return [R, null];
   },
   gcd([, a, b], p) {
     a = +a; b = +b; const g = gcd18(a, b), v = n66(p), R = [`${a}의 약수: ${div66(a).join(', ')}`, `${b}의 약수: ${div66(b).join(', ')}`, `둘 다 있는 가장 큰 수 ${g}`], bad = [a, b].map((x, i) => x % v ? i : -1).filter(i => i >= 0);
-    if (bad.length) return [R, { code: '공약수가 아닌 수', path: [`${eun66(v)} ${a}의 약수`, `${eun66(v)} ${b}의 약수`], bad, tip: `${[a, b][bad[0]]} ÷ ${eun66(v)} 나누어떨어지지 않아요` }];
+    if (bad.length) return [R, { code: '공약수가 아닌 수', path: [`${eun66(v)} ${a}의 약수`, `${eun66(v)} ${b}의 약수`], bad, tip: `${eun66(v)} ${[a, b][bad[0]]}의 약수가 아니에요. ${[a, b][bad[0]]} ÷ ${eun66(v)} 나누어떨어지지 않아요` }];
     return [R, { code: '가장 큰 수를 못 찾음', path: [`${eun66(v)} ${a}의 약수`, `${eun66(v)} ${b}의 약수`, `${jo18(v, '이', '가')} 가장 큰 공약수`], bad: [2], tip: `더 큰 공약수 ${jo18(g, '이', '가')} 있어요` }];
   },
   lcm([, a, b], p) {
     a = +a; b = +b; const l = lcm18(a, b), v = n66(p), R = [`${a}의 배수: ${mul66(a, l)}`, `${b}의 배수: ${mul66(b, l)}`, `처음 만나는 수 ${l}`], bad = [a, b].map((x, i) => v % x ? i : -1).filter(i => i >= 0), P = [`${eun66(v)} ${a}의 배수`, `${eun66(v)} ${b}의 배수`];
-    if (bad.length) return [R, { code: v < Math.max(a, b) ? '약수와 배수 헷갈림' : '공배수가 아닌 수', path: P, bad, tip: v < Math.max(a, b) ? `배수는 그 수보다 작을 수 없어요` : `${v} ÷ ${eun66([a, b][bad[0]])} 나누어떨어지지 않아요` }];
+    if (bad.length) return [R, { code: v < Math.max(a, b) ? '약수와 배수 헷갈림' : '공배수가 아닌 수', path: P, bad, tip: v < Math.max(a, b) ? `배수는 그 수보다 작을 수 없어요` : `${eun66(v)} ${[a, b][bad[0]]}의 배수가 아니에요. ${v} ÷ ${eun66([a, b][bad[0]])} 나누어떨어지지 않아요` }];
     return [R, { code: '가장 작은 수를 못 찾음', path: [...P, `${jo18(v, '이', '가')} 가장 작은 공배수`], bad: [2], tip: `더 작은 공배수 ${jo18(l, '이', '가')} 있어요` }];
   },
   common([, a, b], p) { const [R, A] = A66.lcm([0, a, b], p), v = n66(p); if (A && v === +a + +b) { A.code = '분모끼리 더함'; A.tip = '공통분모는 두 분모의 공배수예요. 더하면 안 돼요'; } return [R, A]; },
@@ -12780,7 +12781,7 @@ const A66 = {
   fadd([, a, b, op, c, d], p) {
     a = +a; b = +b; c = +c; d = +d; const sub = op === '-', L = lcm18(b, d), x = a * L / b, y = c * L / d, r = sub ? x - y : x + y, ans = fr18(r, L), last = `${x}/${L} ${op} ${y}/${L} = ${r}/${L}`, R = [`${a}/${b} = ${x}/${L}`, `${c}/${d} = ${y}/${L}`, last + (ans !== `${r}/${L}` ? ` = ${ans}` : '')];
     const w = `${sub ? Math.abs(a - c) : a + c}/${sub ? Math.abs(b - d) || b : b + d}`;
-    if (p === w) return [R, { code: sub ? '분모끼리 뺌' : '분모끼리 더함', path: [`분모: ${sub ? `${Math.max(b, d)} - ${Math.min(b, d)}` : `${b} + ${d}`} = ${sub ? Math.abs(b - d) : b + d}`, `분자: ${sub ? `${Math.max(a, c)} - ${Math.min(a, c)}` : `${a} + ${c}`} = ${sub ? Math.abs(a - c) : a + c}`], bad: [0, 1], tip: `분모를 ${jo18(L, '으로', '로')} 같게 만든 뒤 분자끼리만 ${sub ? '빼요' : '더해요'}` }];
+    if (p === w) return [R, { code: sub ? '분모끼리 뺌' : '분모끼리 더함', path: [`분모: ${sub ? `${Math.max(b, d)} - ${Math.min(b, d)}` : `${b} + ${d}`} = ${sub ? Math.abs(b - d) : b + d}`, `분자: ${sub ? `${Math.max(a, c)} - ${Math.min(a, c)}` : `${a} + ${c}`} = ${sub ? Math.abs(a - c) : a + c}`], bad: [0, 1], tip: `분모를 ${ro66(L)} 같게 만든 뒤 분자끼리만 ${sub ? '빼요' : '더해요'}` }];
     return [R, { code: '통분한 뒤 계산 실수', path: [R[0], R[1], `${x}/${L} ${op} ${y}/${L} = ${p}`], bad: [2], tip: `분자끼리 ${sub ? '빼면' : '더하면'} ${x} ${op} ${y} = ${r}` }];
   },
   round([, n, how], p) {
@@ -12804,7 +12805,7 @@ const A66 = {
   dm0([, x, n], p) { return A66.dm(Math.round(x * 10), +n, 1, p); }, dm1([, x, y], p) { return A66.dm(+x, +y, 2, p); }, dm2([, n, y], p) { return A66.dm(+n, Math.round(y * 10), 1, p); },
   bx1([, a], p) { a = +a; return [['정육면체의 모서리는 12개', `${a} × 12 = ${a * 12}`], AR66([[`${a * 6}cm`, '모서리 수', ['정육면체의 모서리는 6개', `${a} × 6 = ${a * 6}`], 0, '면이 6개, 모서리는 12개예요'], [`${a * 8}cm`, '모서리 수', ['정육면체의 모서리는 8개', `${a} × 8 = ${a * 8}`], 0, '꼭짓점이 8개, 모서리는 12개예요'], [`${a * a * 6}cm`, '넓이와 길이 헷갈림', [`한 면의 넓이 ${a} × ${a} = ${a * a}`, `${a * a} × 6 = ${a * a * 6}`], 0, '면의 넓이가 아니라 모서리의 길이를 더해요']], p)]; },
   bx3([, a, b, c], p) { a = +a; b = +b; c = +c; const s = a + b + c; return [[`${a} + ${b} + ${c} = ${s}`, `같은 모서리가 4개씩: ${s} × 4 = ${s * 4}`], AR66([[`${s}cm`, '모서리 수', [`${a} + ${b} + ${c} = ${s}`, `모서리의 합 ${s}`], 1, '길이가 같은 모서리가 4개씩 있어요'], [`${2 * s}cm`, '모서리 수', [`${a} + ${b} + ${c} = ${s}`, `같은 모서리가 2개씩: ${s} × 2 = ${2 * s}`], 1, '길이가 같은 모서리는 2개가 아니라 4개씩이에요'], [`${a * b * c}cm`, '더하지 않고 곱함', [`${a} × ${b} × ${c} = ${a * b * c}`, `모서리의 합 ${a * b * c}`], 0, '모서리의 길이는 곱하지 않고 더해요']], p)]; },
-  avg([, L], p) { L = L.split(',').map(Number); const s = L.reduce((a, b) => a + b, 0), k = L.length, m = s / k, v = n66(p), S = L.join(' + '); return [[`${S} = ${s}`, `${s} ÷ ${k} = ${m}`], v === s ? { code: '나누기 빠뜨림', path: [`${S} = ${s}`, `평균은 ${s}`], bad: [1], tip: `다 더한 뒤 수의 개수 ${jo18(k, '으로', '로')} 나눠요` } : v === m * 2 ? { code: '나누는 수', path: [`${S} = ${s}`, `${s} ÷ 2 = ${v}`], bad: [1], tip: `수가 ${k}개니까 ${jo18(k, '으로', '로')} 나눠요` } : { code: '덧셈 실수', path: [`${S} = ${v * k}`, `${v * k} ÷ ${k} = ${v}`], bad: [0], tip: `다 더하면 ${jo18(s, '이에요', '예요')}` }]; },
+  avg([, L], p) { L = L.split(',').map(Number); const s = L.reduce((a, b) => a + b, 0), k = L.length, m = s / k, v = n66(p), S = L.join(' + '); return [[`${S} = ${s}`, `${s} ÷ ${k} = ${m}`], v === s ? { code: '나누기 빠뜨림', path: [`${S} = ${s}`, `평균은 ${s}`], bad: [1], tip: `다 더한 뒤 수의 개수 ${ro66(k)} 나눠요` } : v === m * 2 ? { code: '나누는 수', path: [`${S} = ${s}`, `${s} ÷ 2 = ${v}`], bad: [1], tip: `수가 ${k}개니까 ${ro66(k)} 나눠요` } : { code: '덧셈 실수', path: [`${S} = ${v * k}`, `${v * k} ÷ ${k} = ${v}`], bad: [0], tip: `다 더하면 ${jo18(s, '이에요', '예요')}` }]; },
   price([, nm, n, u], p) { n = +n; u = n66(u); const a = n * u, v = n66(p); return [[`한 개 ${f66(u)}냥, 모두 ${n}개`, `${f66(u)} × ${n} = ${f66(a)}`], v % u === 0 && v !== a ? { code: '개수를 잘못 셈', path: [`한 개 ${f66(u)}냥, 모두 ${v / u}개`, `${f66(u)} × ${v / u} = ${p}`], bad: [0], tip: `모두 ${n}개를 팔았어요` } : null]; },
   p12([, u], p) { u = n66(u); const a = u * 12 / 10, v = n66(p); return [[`${f66(u)} × 12 = ${f66(u * 12)}`, `소수점 아래 1자리 → ${f66(a)}`], v === u * 12 ? { code: '소수점 자리', path: [`${f66(u)} × 12 = ${f66(u * 12)}`, `소수점을 찍지 않음 → ${p}`], bad: [1], tip: '1.2는 소수 한 자리 수예요' } : v === u + 12 || Math.abs(v - u - 1.2) < 1e-6 ? { code: '곱하지 않고 더함', path: ['1.2배는 1.2를 더한 수', `${f66(u)}에 더하면 ${p}`], bad: [0], tip: '배는 더하는 게 아니라 곱하는 거예요' } : null]; },
   tax([, X, a, b], p) {
@@ -12879,6 +12880,46 @@ function same66(Q) {
   }
   return null;
 }
+// ---------- 풀이: [말, 식] 한 단계씩. 말은 왜 그렇게 하는지, 식은 그 단계의 계산 ----------
+const tb66 = (a, b, x, L, w) => +b === L ? [`${eun66(`${a}/${b}`)} 분모가 이미 ${jo18(L, '이에요', '예요')}`, `${a}/${b} 그대로`] : [w || `분모를 ${ro66(L)} 똑같이 만들어요`, `${a}/${b} = ${x}/${L}`];
+const ST66 = {
+  mixP([, a, b, c]) { const s = +a + +b; return [['( ) 안을 가장 먼저 계산해요', `${a} + ${b} = ${s}`], [`구한 수에 ${jo18(c, '을', '를')} 곱해요`, `${s} × ${c} = ${s * c}`]]; },
+  mix([, a, b, c]) { const s = b * c; return [['곱셈을 덧셈보다 먼저 해요', `${b} × ${c} = ${s}`], [`구한 수를 ${a}에 더해요`, `${a} + ${s} = ${+a + s}`]]; },
+  mixDiv([, a, b, c, d]) { const q = b / c, r = q * d; return [['뺄셈은 맨 나중에, 나눗셈부터 해요', `${b} ÷ ${c} = ${q}`], ['이어서 바로 옆 곱셈을 해요', `${q} × ${d} = ${r}`], [`이제 ${a}에서 빼요`, `${a} - ${r} = ${a - r}`]]; },
+  divCount([, n]) { const D = div66(+n); return [[`곱해서 ${jo18(n, '이', '가')} 되는 두 수를 찾아요`, D.filter(x => x * x <= n).map(x => `${x} × ${n / x}`).join(', ')], ['나온 수를 작은 것부터 써요', D.join(', ')], ['몇 개인지 세요', `${D.length}개`]]; },
+  gcd([, a, b]) { a = +a; b = +b; const A = div66(a), B = div66(b), C = A.filter(x => b % x === 0); return [[`${a}의 약수를 써요`, A.join(', ')], [`${b}의 약수를 써요`, B.join(', ')], ['양쪽에 다 있는 수가 공약수예요', C.join(', ')], ['그중 가장 큰 수예요', String(C[C.length - 1])]]; },
+  lcm([, a, b], ans, w) { a = +a; b = +b; const l = lcm18(a, b); return [[`${a}의 배수를 써요`, mul66(a, l)], [`${b}의 배수를 써요`, mul66(b, l)], [w || '처음으로 똑같은 수가 최소공배수예요', String(l)]]; },
+  common(m) { return [['공통분모는 두 분모의 공배수예요', `${jo18(m[1], '과', '와')} ${m[2]}의 공배수`], ...ST66.lcm(m, 0, '처음으로 똑같은 수를 써요')]; },
+  rule([, f1, f2, f3, x]) { f1 = +f1; f2 = +f2; x = +x; const mul = f2 - f1 !== 1, k = mul ? f1 : f1 - 1, sg = mul ? '×' : '+'; return [['□와 ○를 나란히 놓고 봐요', `1 → ${f1}, 2 → ${f2}, 3 → ${f3}`], [mul ? `○는 언제나 □의 ${k}배예요` : `○는 언제나 □보다 ${k}만큼 커요`, `○ = □ ${sg} ${k}`], [`□ 자리에 ${jo18(x, '을', '를')} 넣어요`, `${x} ${sg} ${k} = ${mul ? x * k : x + k}`]]; },
+  reduce([, N, D]) { const g = gcd18(+N, +D); return [['두 수를 모두 나누는 가장 큰 수를 찾아요', `${jo18(N, '과', '와')} ${D}의 최대공약수 ${g}`], [`분자와 분모를 똑같이 ${ro66(g)} 나눠요`, `${N} ÷ ${g} = ${N / g}, ${D} ÷ ${g} = ${D / g}`], ['더 나눌 수 없으면 기약분수예요', `${N / g}/${D / g}`]]; },
+  compare([, a, b, c, d]) { b = +b; d = +d; const L = lcm18(b, d), x = a * L / b, y = c * L / d; return [tb66(a, b, x, L), tb66(c, d, y, L, +b === L ? '' : `이 분수도 분모를 ${ro66(L)} 만들어요`), ['분모가 같으면 분자가 큰 쪽이 커요', `${Math.max(x, y)}/${L} > ${Math.min(x, y)}/${L}`], ['더 큰 분수를 골라요', x > y ? `${a}/${b}` : `${c}/${d}`]]; },
+  fadd([, a, b, op, c, d]) { b = +b; d = +d; const sub = op === '-', L = lcm18(b, d), x = a * L / b, y = c * L / d, r = sub ? x - y : x + y, s = fr18(r, L), o = [tb66(a, b, x, L), tb66(c, d, y, L, +b === L ? '' : `이 분수도 분모를 ${ro66(L)} 만들어요`), [`분모는 그대로 두고 분자끼리 ${sub ? '빼요' : '더해요'}`, `${x}/${L} ${op} ${y}/${L} = ${r}/${L}`]]; if (s !== `${r}/${L}`) o.push(['간단하게 나타내요', `${r}/${L} = ${s}`]); return o; },
+  round([, n, how]) {
+    const v = n66(n), r = v % 100, t = Math.floor(r / 10), up = Math.ceil(v / 100) * 100, dn = up - 100;
+    if (how === '올림') return [['백의 자리 아래 수를 봐요', r < 10 ? '0' + r : String(r)], ['0이 아니면 백의 자리에 1을 더해요', `${f66(dn)} + 100`], ['아래 자리는 모두 0으로 써요', f66(up)]];
+    if (how === '버림') return [['백의 자리 아래 수를 봐요', r < 10 ? '0' + r : String(r)], ['몇이든 모두 버리고 0으로 써요', f66(dn)]];
+    return [['백의 자리 바로 아래, 십의 자리를 봐요', String(t)], ['0~4는 버리고, 5~9는 올려요', t >= 5 ? `${jo18(t, '이니까', '니까')} 올려요` : `${jo18(t, '이니까', '니까')} 버려요`], ['아래 자리는 모두 0으로 써요', f66(t >= 5 ? up : dn)]];
+  },
+  range([, a, A, b, B], ans) { a = +a; b = +b; const i = A === '이상', j = B === '이하'; return [[i ? '이상은 그 수도 들어가요' : '초과는 그 수가 안 들어가요', i ? `${a}부터` : `${a + 1}부터`], [j ? '이하는 그 수도 들어가요' : '미만은 그 수가 안 들어가요', j ? `${b}까지` : `${b - 1}까지`], ['그 사이에 있는 수를 골라요', String(ans)]]; },
+  fm0([, a, b, n]) { const x = a * n, s = fr18(x, +b), o = [[`${jo18(`${a}/${b}`, '을', '를')} ${n}번 더한 것과 같아요`, `${a}/${b} × ${n}`], ['분자에만 곱하고 분모는 그대로 둬요', `${a} × ${n} = ${x} → ${x}/${b}`]]; if (s !== `${x}/${b}`) o.push(['간단하게 나타내요', `${x}/${b} = ${s}`]); return o; },
+  fm1([, n, a, b]) { const x = a * n, s = fr18(x, +b), o = [['분자에만 곱하고 분모는 그대로 둬요', `${n} × ${a} = ${x} → ${x}/${b}`]]; if (s !== `${x}/${b}`) o.push(['간단하게 나타내요', `${x}/${b} = ${s}`]); return [[`${n}의 ${a}/${b}만큼이라는 뜻이에요`, `${n} × ${a}/${b}`], ...o]; },
+  fm2([, a, b, c, d]) { const x = a * c, y = b * d, s = fr18(x, y), o = [['분자는 분자끼리 곱해요', `${a} × ${c} = ${x}`], ['분모는 분모끼리 곱해요', `${b} × ${d} = ${y}`]]; o.push(s !== `${x}/${y}` ? ['간단하게 나타내요', `${x}/${y} = ${s}`] : ['분수로 써요', s]); return o; },
+  dm(X, Y, pl, t) { const w = X * Y, z = (w / 10 ** pl).toFixed(pl), e = dc18(w, pl); return [['소수점을 빼고 자연수처럼 곱해요', `${X} × ${Y} = ${w}`], ['소수점 아래 숫자가 몇 개인지 세요', t], [`오른쪽에서 ${pl}칸 앞에 소수점을 찍어요`, z === e ? z : `${z} = ${e}`]]; },
+  dm0([, x, n]) { return ST66.dm(Math.round(x * 10), +n, 1, `${x} → 1개`); }, dm1([, x, y]) { return ST66.dm(+x, +y, 2, `0.${x} → 1개, 0.${y} → 1개, 모두 2개`); }, dm2([, n, y]) { return ST66.dm(+n, Math.round(y * 10), 1, `${y} → 1개`); },
+  bx1([, a]) { return [['정육면체의 모서리를 세요', '12개'], ['길이가 모두 같으니 12를 곱해요', `${a} × 12 = ${a * 12}`]]; },
+  bx3([, a, b, c]) { const s = +a + +b + +c; return [['가로, 세로, 높이를 더해요', `${a} + ${b} + ${c} = ${s}`], ['같은 길이가 4개씩 있으니 4를 곱해요', `${s} × 4 = ${s * 4}`]]; },
+  avg([, L]) { L = L.split(',').map(Number); const s = L.reduce((a, b) => a + b, 0), k = L.length; return [['수를 모두 더해요', `${L.join(' + ')} = ${s}`], [`수가 ${k}개니까 ${ro66(k)} 나눠요`, `${s} ÷ ${k} = ${s / k}`]]; },
+  ar0([, a, b]) { return [['직사각형의 넓이 구하는 방법', '가로 × 세로'], ['수를 넣어 계산해요', `${a} × ${b} = ${a * b}`]]; },
+  ar1([, a]) { return [['정사각형은 네 변의 길이가 같아요', '한 변 × 4'], ['수를 넣어 계산해요', `${a} × 4 = ${a * 4}`]]; },
+  ar2([, a, b]) { return [['밑변과 높이를 곱해요', `${a} × ${b} = ${a * b}`], ['삼각형은 그 반이니 2로 나눠요', `${a * b} ÷ 2 = ${a * b / 2}`]]; },
+  ar3([, a, b]) { return [['잘라서 옮기면 직사각형이 돼요', '밑변 × 높이'], ['수를 넣어 계산해요', `${a} × ${b} = ${a * b}`]]; },
+  ar4([, x, y, z]) { const s = +x + +y; return [['윗변과 아랫변을 더해요', `${x} + ${y} = ${s}`], ['높이를 곱해요', `${s} × ${z} = ${s * z}`], ['사다리꼴 두 개의 넓이니 2로 나눠요', `${s * z} ÷ 2 = ${s * z / 2}`]]; },
+  ar5([, a, b]) { return [['두 대각선을 곱해요', `${a} × ${b} = ${a * b}`], ['마름모는 그 반이니 2로 나눠요', `${a * b} ÷ 2 = ${a * b / 2}`]]; },
+  price([, nm, n, u]) { u = n66(u); return [[`${f66(u)}냥짜리가 ${n}개예요`, `${f66(u)} × ${n}`], ['곱해서 모두 얼마인지 구해요', `${f66(u)} × ${n} = ${f66(u * n)}`]]; },
+  p12([, u]) { u = n66(u); return [['1.2에서 소수점을 빼고 곱해요', `${f66(u)} × 12 = ${f66(u * 12)}`], ['오른쪽에서 1칸 앞에 소수점을 찍어요', f66(u * 12 / 10)]]; },
+  tax([, X, a, b]) { X = n66(X); const q = X / b, t = Math.floor(X * a / b); return Number.isInteger(q) ? [[`돈을 똑같이 ${b}묶음으로 나눠요`, `${f66(X)} ÷ ${b} = ${f66(q)}`], [`그중 ${a}묶음이에요`, `${f66(q)} × ${a} = ${f66(t)}`]] : [[`분자 ${jo18(a, '을', '를')} 먼저 곱해요`, `${f66(X)} × ${a} = ${f66(X * a)}`], [`분모 ${ro66(b)} 나눠요`, `${f66(X * a)} ÷ ${b}`], ['소수점 아래는 버려요', f66(t)]]; },
+  gain([, nm, n, C, S]) { C = n66(C); S = n66(S); return [['이익은 산 돈보다 더 받은 만큼이에요', '판 돈 - 산 돈'], ['수를 넣어 계산해요', `${f66(S)} - ${f66(C)} = ${f66(S - C)}`]]; }
+};
 // 되짚기 한 문제 만들기
 function why66(Q, p) {
   const K = Q.s === '수학' ? kind66(Q.q) : null;
@@ -12886,7 +12927,7 @@ function why66(Q, p) {
     const G2 = v => { try { const [right, x] = A66[K.s](K.m, v); if (x) return Object.assign({ right }, x); const i = right.length - 1, l = right[i], v2 = String(v).replace(/(cm²?|개|냥)$/, ''); return { right, code: '계산 실수', path: right.slice(0, i).concat(/→/.test(l) ? l.replace(/→ [^→]*$/, '→ ' + v2) : l.replace(/= [^=]*$/, '= ' + v2)), bad: [i], tip: l }; } catch (e) { return null; } };
     let pick = p, A = p == null ? null : G2(p); if (!A) for (const v of sh18(Q.opts.filter(v => v !== Q.a))) { const B = G2(v); if (B && (!A || A.code === '계산 실수')) { A = B; pick = v; } }
     if (A && !A.right[A.right.length - 1].replace(/,/g, '').includes(Q.a.replace(/,/g, '').replace(/(cm²?|개)$/, '')) || A && K.s === 'compare') A.right.push(`답 ${Q.a}`);
-    if (A) return Object.assign({ t: 'calc', Q, p: pick, known: p != null, step: 'ask', tried: [] }, A);
+    if (A) { if (A.code === '계산 실수') A.tip = '계산을 한 단계씩 다시 해 봐요'; else if (!/요[.!]?$/.test(A.tip)) A.tip += pj18(A.tip, '이에요', '예요'); { const c = A.code.match(/^(덧셈|곱셈|나눗셈) 실수$/); if (c) A.tip = `${c[1]}을 다시 봐요. ${A.tip}`; } let steps = null; try { steps = ST66[K.s](K.m, Q.a); } catch (e) { } return Object.assign({ t: 'calc', Q, p: pick, known: p != null, step: 'why' }, A, { steps: steps || A.right.map(t => ['', t]) }); }
   }
   let pick = p; if (pick == null) pick = pk18(Q.opts.filter(v => v !== Q.a)); return Object.assign({ t: 'hint', Q, p: pick, known: p != null, step: 'hint', out: [pick] }, hint66(Q, pick));
 }
@@ -12923,7 +12964,6 @@ function fixed66(st, Q2) {   // 고쳤다: 연속 정답을 잇고, 처음부터
   const s = stat18(), R = st.rv; s.st = R.prev || 0; G._rv = 1; const ex = tally18(true, Q2 || R.Q); G._rv = 0; if (Q2 || st.o.list) wrOut66(qid18(R.Q)); else { const w = s.wr = Array.isArray(s.wr) ? s.wr : []; if (!w.some(x => x && qid18(x) === qid18(R.Q)) && w.length < 30) { const Q = R.Q; w.push({ s: Q.s, q: Q.q, a: Q.a, opts: Q.opts.slice(), say: Q.say || null, listen: Q.listen ? 1 : 0, sayAfter: Q.sayAfter || null, pk: R.p }); const e = w.find(x => x && qid18(x) === qid18(R.Q)); if (e) e.f = 1; } }   // 영어·개념은 나중에 한 번 더 나옴
   log66(R.code, 1); settle66(); st.ok++; s.lk = 0; let t = null; if (st.o.list) { t = st.o.pay ? st.o.pay() : null; st.got = (st.got || 0) + 1; } else if (st.o.each) t = st.o.each(true, Q2 || R.Q); R.msg = ['고쳤어요!', s.st > 1 && !ex ? `연속 ${s.st}` : null, ex, t].filter(Boolean).join(' · '); R.good = 1; R.step = 'end'; sfx('good'); save(true); refreshPanel(); setTimeout(() => next66(st), Q2 ? 1100 : 1700);
 }
-function pickLine66(i) { const st = G.q18, R = st?.rv; if (!R || R.step !== 'ask' || R.tried.includes(i)) return; if (R.bad.includes(i)) { R.step = 'why'; R.hit = i; sfx('drum'); } else { R.tried.push(i); sfx('tap'); } refreshPanel(); }
 function again66() { const st = G.q18, R = st?.rv; if (!R || R.step !== 'why') return; R.Q2 = same66(R.Q); if (!R.Q2) return next66(st); R.step = 'again'; refreshPanel(); }
 function pickAgain66(v) {
   const st = G.q18, R = st?.rv; if (!R || R.step !== 'again') return; if (v === R.Q2.a) return fixed66(st, R.Q2);
@@ -12938,18 +12978,18 @@ function render66(b) {
   const head = D('q18h', chip(Q.s, Q.s === '수학' ? 'b' : 'g'), chip('되짚기', 'r'), o.list ? chip(`${st.i + 1} / ${o.list.length}`) : o.n > 1 ? chip(`${st.i + 1} / ${o.n}`) : null, !o.list && o.chip ? chip(o.chip()) : null), m = D('mg r66', head);
   const top = () => { const me = R.known ? D('me66', '내 답 ', h('b', {}, R.p)) : null; m.append(D('gwq q18q', Q.q)); if (me) m.append(me); };
   const opts = (O, f, off = []) => D('btns q18o', ...O.map(v => { const e = btn(v, () => f(v), 'gold' + (off.includes(v) ? ' x66' : ''), off.includes(v)); return e; }));
+  const S66 = (S, a) => D('st66', ...S.map(([w, f], i) => D('s66', h('i', {}, String(i + 1)), h('span', { class: 'w' }, w), h('b', {}, f.split(', ').map(x => x.length < 15 ? x.replace(/ /g, '\u00a0') : x).join(', ')))), D('an66', '답 ', h('b', {}, a)));
   if (R.t === 'calc') {
-    if (R.step === 'ask') { top(); if (R.show) m.append(D('sh66', R.show)); m.append(D('as66', R.ask || '어느 줄에서 틀렸을까?'), R.pickOnly ? opts(R.path, v => pickLine66(R.path.indexOf(v)), R.tried.map(i => R.path[i])) : D('btns q18o ln66', ...R.path.map((t, i) => btn(R.tried.includes(i) ? `${t}   ✓` : t, () => pickLine66(i), 'gold' + (R.tried.includes(i) ? ' k66' : ''), R.tried.includes(i))))); }
-    else if (R.step === 'why') { m.append(D('gwq q18q', Q.q), D('tp66', R.tip)); if (R.pickOnly) m.append(D('sh66', R.show), D('pa66 ok', ...R.right.map(t => L(t, 'o')))); else m.append(D('cp66', D('pa66', D('hd66', R.known ? `내 답 ${R.p}` : '틀린 풀이'), ...R.path.map((t, i) => L(t, i === R.hit ? 'x' : ''))), D('pa66', D('hd66 o', '바른 풀이'), ...R.right.map(t => L(t, 'o'))))); m.append(D('btns q18o go66', btn('숫자를 바꿔 다시', again66, 'gold'))); }
+    if (R.step === 'why') { top(); m.append(D('tp66', R.tip), S66(R.steps, Q.a), D('btns q18o go66', btn('숫자를 바꿔 다시', again66, 'gold'))); }
     else if (R.step === 'again') m.append(D('gwq q18q', R.Q2.q), opts(R.Q2.opts, pickAgain66));
-    else if (R.step === 'miss') { m.append(D('gwq q18q', R.Q2.q), D('me66', '내 답 ', h('b', {}, R.W.p)), D('tp66', R.W.tip), D('pa66 ok', ...R.W.right.map(t => L(t, 'o'))), D('btns q18o go66', btn('다음', () => next66(st), 'gold'))); }
+    else if (R.step === 'miss') { m.append(D('gwq q18q', R.Q2.q), D('me66', '내 답 ', h('b', {}, R.W.p)), D('tp66', R.W.tip), S66(R.W.steps, R.Q2.a), D('btns q18o go66', btn('다음', () => next66(st), 'gold'))); }
     else m.append(D('gwq q18q', R.Q2.q), D('pa66 ok', L(`답 ${R.Q2.a}`, 'o')), D('ms66', R.msg));
   } else {
     top(); if (R.fact) m.append(D('tp66', R.fact));
     if (R.step === 'hint') { if (R.hear) m.append(D('btns he66', btn('문제 듣기', () => say18(Q.a), 'sm'), btn(`${R.p} 듣기`, () => say18(R.p), 'sm'))); else if (Q.say) m.append(D('btns he66', btn('듣기', () => say18(Q.say), 'sm'))); m.append(D('as66', '다시 골라 보세요'), opts(Q.opts, pickHint66, R.out)); }
     else { m.append(D('pa66 ok', L(R.after || `답 ${Q.a}`, 'o')), R.step === 'end' ? D('ms66', R.msg) : D('btns q18o go66', btn('다음', () => next66(st), 'gold'))); }
   }
-  if (st.msg66 && R.step === 'ask') m.append(D('mgres', st.msg66)); if ((!o.n || o.list) && !['end', 'why', 'again'].includes(R.step)) m.append(D('btns', btn('그만하기', () => { if (o.list) { const f = o.back; G.q18 = null; f ? f() : closePanel(); } else { st.rv = null; endQ18(); } }, 'sm'))); b.append(m);
+  if (st.msg66 && R.step === 'why') m.append(D('mgres', st.msg66)); if ((!o.n || o.list) && !['end', 'why', 'again', 'miss'].includes(R.step)) m.append(D('btns', btn('그만하기', () => { if (o.list) { const f = o.back; G.q18 = null; f ? f() : closePanel(); } else { st.rv = null; endQ18(); } }, 'sm'))); b.append(m);
 }
 { const r0 = renderQ18; renderQ18 = function (b) { const st = G.q18; if (st && st.rv && !st.done) return render66(b); r0(b); if (st && st.done && st.wl && st.wl.length) { const e = b.querySelector('.btns'); if (e) e.prepend(btn(`틀린 문제 되짚기 ${st.wl.length}`, () => open66(st.wl, st.o.back, HAK66), 'gold')); } }; }
 // 모아서 되짚기: list [{ Q, p }], back 끝난 뒤 갈 곳, R { pay() → 덧붙일 말, sum(n) }
@@ -12987,7 +13027,7 @@ function teach66(P) {
 .r66 .pa66{max-width:560px;margin:6px auto;display:flex;flex-direction:column;gap:6px}.r66 .l66{padding:7px 16px;border-radius:9px;background:rgba(243,234,217,.06);font:500 20px/28px 'Noto Sans KR',sans-serif;color:#f3ead9;text-align:center;word-break:keep-all}.r66 .l66.x{background:rgba(178,66,46,.32);color:#ffc9b8}.r66 .l66.x span{text-decoration:line-through;text-decoration-thickness:2px}.r66 .l66.o{background:rgba(92,154,78,.24);color:#dff0d4}
 .r66 .cp66{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;width:100%;margin-top:4px}.r66 .cp66 .pa66{width:100%;margin:0;max-width:none}.r66 .cp66 .l66{font-size:18px;line-height:26px;padding:7px 10px}.r66 .hd66{text-align:center;font:700 16px/22px 'Noto Sans KR',sans-serif;color:#ff9b7c}.r66 .hd66.o{color:#9fd487}
 #modal .r66 .ln66{display:flex;flex-direction:column;max-width:560px;margin:0 auto;gap:9px}#modal .r66 .ln66 .btn{width:100%}#modal.d62 .r66 .q18o .btn.k66:disabled{color:#bfe0ad!important;box-shadow:inset 0 0 0 1.5px rgba(92,154,78,.6)}#modal.d62 .r66 .q18o .btn.x66:disabled{text-decoration:line-through;color:rgba(255,155,124,.6)!important}
-#modal .r66 .go66{margin-top:12px}body.uiimg #modal.d62 .r66 .go66 .btn,#modal.d62 .r66 .go66 .btn{background:#e2b96b;color:#2a1c0c;box-shadow:none;min-width:260px;flex:0 0 auto}#modal .tv66{margin-bottom:12px}#modal .r66 .go66{justify-content:center;display:flex}
+.r66 .st66{width:100%;max-width:640px;margin:10px auto 0;display:flex;flex-direction:column}.r66 .s66{display:grid;grid-template-columns:28px minmax(0,1.05fr) minmax(0,1fr);gap:12px;align-items:center;padding:9px 4px;border-top:1px solid rgba(243,234,217,.14)}.r66 .s66:first-child{border-top:0}.r66 .s66 i{width:26px;height:26px;border-radius:50%;background:rgba(226,185,107,.2);color:#e2b96b;font:700 15px/26px 'Noto Sans KR',sans-serif;text-align:center}.r66 .s66 .w{font:500 18px/26px 'Noto Sans KR',sans-serif;color:#d8ccb6;word-break:keep-all;text-align:left}.r66 .s66 b{font:700 21px/28px 'Noto Sans KR',sans-serif;color:#fff7e6;word-break:keep-all;overflow-wrap:anywhere;text-align:left}.r66 .an66{text-align:center;font:500 20px/30px 'Noto Sans KR',sans-serif;color:#9fd487;margin-top:8px}.r66 .an66 b{font-weight:700;font-size:24px}#modal .r66 .go66{margin-top:12px}body.uiimg #modal.d62 .r66 .go66 .btn,#modal.d62 .r66 .go66 .btn{background:#e2b96b;color:#2a1c0c;box-shadow:none;min-width:260px;flex:0 0 auto}#modal .tv66{margin-bottom:12px}#modal .r66 .go66{justify-content:center;display:flex}
 .nt66{display:flex;align-items:center;gap:26px;font:500 18px/28px 'Noto Sans KR',sans-serif;color:#cfc2ab;margin-bottom:8px}.nt66 b{color:#e2b96b;font-size:22px}.nt66 .btn{margin-left:auto}.sm66{display:block;font:500 13.5px/19px 'Noto Sans KR',sans-serif;color:#cfc2ab;white-space:normal;word-break:keep-all}`; document.head.append(st); }
 // ---------- 오늘의 할 일: 문제를 풀고 틀린 것까지 고쳐야 끝 (30·40·50개 → 20·25·30개) ----------
 const left66 = () => { const d = misDate(); return (stat18().wr || []).filter(x => x && x.d === d && !x.f).length; };
@@ -12996,7 +13036,7 @@ const qm66 = () => { if (!G.P || G.P.teacher) return null; const m = misToday().
 MIS.quiz.t = n => { const l = G.P && !G.P.teacher ? left66() : 0; return `문제 ${n}개 풀고 고치기${l ? ` · 고칠 것 ${l}` : ''}`; };
 { const a0 = misAdd; misAdd = function (id, amt = 1) { const m = id === 'quiz' ? qm66() : null; if (m && m.n < m.goal && m.n + amt >= m.goal && left66() > 0) { m.w = 1; m.n = m.goal - 1; save(); renderMis(true); return; } a0(id, amt); }; }
 function settle66() { const m = qm66(); if (!m) return; if (m.w && m.n < m.goal && !left66()) { m.w = 0; misAdd('quiz'); } else renderMis(true); }
-const BUILD_ID = '1223094314';
+const BUILD_ID = '1223101132';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -13154,7 +13194,7 @@ function trainBtn43(s) { return trnMax43(s) ? null : btn('훈련', trainPet43, '
 
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
 const NEWS43 = { id: '1223c', date: '12월 23일', l: [
-  ['bk_cj', '되짚기', '틀리면 어디서 틀렸는지 찾고, 고치면 맞힌 것과 똑같이 받음'],
+  ['bk_cj', '되짚기', '틀리면 풀이를 한 단계씩 보고 숫자만 바꿔 다시, 고치면 맞힌 것과 똑같이 받음'],
   ['bk_cj', '오늘의 할 일', '문제를 풀고 틀린 것까지 고쳐야 끝 · 문제 수는 30~50개에서 20~30개로'],
   ['storm47', '새 풍랑', '바다가 출렁이고 물결이 갑판을 덮침'],
   ['jangguIcon', '새 음악', '장터 · 숲 · 포구 · 광산 · 호랑이굴 · 밤 · 잔치마다 다른 곡'],
