@@ -5346,7 +5346,7 @@ function showPlaceBar() {
   let el = $('#placeBar');
   if (!G.place) { if (el) el.remove(); return; }
   if (!el) { el = h('div', { id: 'placeBar' }); document.body.append(el); }
-  el.replaceChildren(iconEl(G.place.id, 30), h('b', {}, ITEMS[G.place.id].name.replace(' 묘목', '') + ' 놓기'), h('span', { class: 'ow' }, '×' + (G.P.inv[G.place.id] || 0)), btn('그만', cancelPlace, 'sm red'));
+  el.replaceChildren(iconEl(G.place.id, 30), h('b', {}, ITEMS[G.place.id].name.replace(' 묘목', '') + (G.place.mv ? ' 옮기기' : ' 놓기')), G.place.mv ? '' : h('span', { class: 'ow' }, '×' + (G.P.inv[G.place.id] || 0)), btn('그만', cancelPlace, 'sm red'));
 }
 function placeWhy(pi, tk, d) {
   const p = PLOTS[pi], pd = plotData(pi);
@@ -5357,22 +5357,22 @@ function placeWhy(pi, tk, d) {
     if (objBlocks(pi, t)) return '이미 있음';
     const cc = tkCenter(t); if (onRoad(cc.x, cc.z, 1.2)) return '길';
   }
-  if (Object.keys(pd.obj || {}).length >= 60) return '60개까지';
+  if (!G.place?.mv && Object.keys(pd.obj || {}).length >= 60) return '60개까지';
   return null;
 }
 function placeTarget() {
   const id = G.place.id, k = id.slice(3), d = OBJ[k];
   if (TRAPK[k]) return trapPlaceTarget(k);
-  if (!d || !(G.P.inv[id] > 0) || G.myPlot < 0) { cancelPlace(); return null; }
+  if (!d || !(G.P.inv[id] > 0 || (G.place.mv && plotData(G.myPlot).obj?.[G.place.mv]?.id === k)) || G.myPlot < 0) { cancelPlace(); return null; }
   const hx = Math.sin(ME.heading), hz = Math.cos(ME.heading), mt = typeof placeMouse18 === 'function' ? placeMouse18(d.big ? 7 : 4.5) : null;   // 마우스로 가리킨 칸, 없으면 바라보는 칸
   const tk = mt || tkOf(ME.x + hx * (d.big ? 3.2 : 1.6), ME.z + hz * (d.big ? 3.2 : 1.6)), c = tkCenter(tk);
   const why = placeWhy(G.myPlot, tk, d);
   const wet = d.sprk && !why ? ` (밭 ${sprTiles(tk, d.sprk).filter(t => plotData(G.myPlot).soil?.[t]).length}칸)` : '';
   const fill = why ? 0 : (d.big ? around(tk) : [tk]).filter(t => plotData(G.myPlot).soil?.[t]).length;
-  return { x: c.x, z: c.z, tile: true, key: 'P' + tk, tk, lab: why ? `${d.name} · ${why}` : `${d.name} 놓기${wet}${fill ? ` (빈 밭 ${fill}칸 메움)` : ''}`, dis: !!why, act: () => placeObj(tk, k) };
+  return { x: c.x, z: c.z, tile: true, key: 'P' + tk, tk, lab: why ? `${d.name} · ${why}` : `${d.name} ${G.place.mv ? '여기로 옮기기' : '놓기'}${wet}${fill ? ` (빈 밭 ${fill}칸 메움)` : ''}`, dis: !!why, act: () => placeObj(tk, k) };
 }
 async function placeObj(tk, k) {
-  const id = 'pl_' + k, d = OBJ[k];
+  const id = 'pl_' + k, d = OBJ[k]; if (G.place?.mv) return putTree69(tk, k);
   if (!(G.P.inv[id] > 0) || placeWhy(G.myPlot, tk, d)) return;
   G.P.inv[id]--; if (G.P.inv[id] <= 0) delete G.P.inv[id]; save(true);
   const no = { id: k, t: Math.floor(G.T) }, nob = d.sprk ? objsWith(G.myPlot, tk, no) : null;
@@ -5406,7 +5406,7 @@ function objTarget(pi, tk, c, mine) {
   if (!mine) return { ...base, lab: `${pd.nick}님의 ${d.name}`, dis: true };
   if (d.fruit) {
     const n = fruitsOf(o); if (n > 0) return { ...base, lab: `${ITEMS[d.fruit].name} 따기 (${n})`, timed: 0.8, act: () => pickFruit(pi, key) };
-    const a = treeAge(o); return { ...base, lab: a < 1 ? `${d.name} ${Math.floor(a * 100)}%` : d.name, dis: true };
+    const a = treeAge(o); return { ...base, soft: true, lab: a < 1 ? `${d.name} ${Math.floor(a * 100)}% · 옮기기` : `${d.name} 옮기기`, act: () => moveTree69(key) };
   }
   if (d.barn) return { ...base, lab: '외양간', act: () => openBarn(key) };
   if (d.jang) {
@@ -6031,10 +6031,11 @@ let PGHOST = null;
 function updatePlaceGhost() {
   const t = G.place && G.target?.key?.[0] === 'P' ? G.target : null, id = G.place?.id, d = id ? OBJ[id.slice(3)] : null;
   if (!t || !d) { if (PGHOST?.m) PGHOST.m.visible = false; return; }
-  if (!PGHOST || PGHOST.id !== id) {
+  const mo = G.place.mv && plotData(G.myPlot).obj?.[G.place.mv], gid = id + (mo ? ':' + G.place.mv : '');
+  if (!PGHOST || PGHOST.id !== gid) {
     if (PGHOST?.m) dropObj3d(PGHOST);
-    const tree = d.tree !== undefined, spr = tree ? [d.sh || 'ftrees', d.tree, 1] : d.spr, m = billCard(spr[0], spr[1], spr[2], tree ? 2.2 : d.size, null, 0, 0);
-    PGHOST = { id, m }; if (!m) return;
+    const tree = d.tree !== undefined, spr = tree ? [d.sh || 'ftrees', d.tree, 1] : d.spr, m = billCard(spr[0], spr[1], spr[2], tree ? (mo ? 1.5 + 2.9 * treeAge(mo) : 2.2) : d.size, null, 0, 0);
+    PGHOST = { id: gid, m }; if (!m) return;
     m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.55; m.material.depthWrite = false;
   }
   if (!PGHOST.m) return;
@@ -10778,7 +10779,7 @@ const deckM47 = (rx, ry, rot) => { const t = ASSETS.tex.deck47; if (!t) return t
 const TW3 = [];
 const TWC = [   // 부딪히는 것 [u, v, 반지름]
   [[-14, 18.6, 6.6], [13, 18.2, 6.2], [22, 9.6, 4.4], [13.6, 0.8, 1.2], [-21, -1.2, 1.2], [10.4, -3.4, 1], [-16, 5.2, 2.1], [-22.6, 7, 2], [-3, 8.6, 2.1], [7.4, -8, 1.4], [-8, -8.4, 1.4], [3.6, -9.6, 0.5], [-4.6, -5.6, 1.8], [-27, 15, 3]],
-  [[-8.8, 19.6, 5.6], [8.8, 19.6, 5.6], [22, 9.4, 4.4], [13.6, 0.8, 1.2], [-21, -1.2, 1.2], [10.4, -3.4, 1], [-16, 8.2, 2.2], [-5.4, 10, 2.1], [6, 10, 2.1], [7.4, -8, 1.4], [3.6, -9.6, 0.5], [-4.6, -5.6, 1.8], [-27, 15.4, 3], [28, 17, 3], [-27, 0.5, 2.4], [28.4, -2, 2.4]],
+  [[-8.8, 19.6, 5.6], [8.8, 19.6, 5.6], [22, 9.4, 4.4], [13.6, 0.8, 1.2], [-21, -1.2, 1.2], [10.4, -3.4, 1], [-16, 8.2, 2.2], [-5.4, 10, 2.1], [6, 10, 2.1], [7.4, -8, 1.4], [3.6, -9.6, 0.5], [-4.6, -5.6, 1.8], [-27, 15.4, 3], [28, 17, 3], [-27, 0.5, 2.4]],
   [[-18, 14.6, 5], [24, 7.6, 4.2], [-21, -1.2, 1.2], [10.4, -3.4, 1], [-8.6, 7.4, 2.1], [4, 9.2, 2.1], [-3.8, -7.4, 0.8], [3.8, -7.4, 0.8], [7.6, -8.6, 1.4], [-6.4, -5, 1.8], [14, 17, 2.8], [28, 17.4, 2.8], [-29, 5, 2.8], [12.5, 2.6, 0.6], [16, 4.4, 0.6], [13.2, 6.8, 0.6], [17.6, 0.6, 0.6]]];
 function build47t(i) {
   if (TW3[i]) return TW3[i]; const T = TWN[i], g = new THREE.Group(); g.position.set(T.x, 0, TZ47); g.rotation.y = Math.PI / 4; scene.add(g); TW3[i] = { g, folk: [] };
@@ -10805,7 +10806,7 @@ function build47t(i) {
     C('land47', 0, 1, 18, -14, 18.6); C('land47', 1, 0, 15.5, 13, 18.2); C('jeju47', 0, 1, 5.2, -16, 5.2); man(1, 1, -13.4, 2.9, '어시장'); C('jeju47', 1, 1, 5, -22.6, 7); C('stall47', 3, 0, 5.4, -3, 8.6); C('jeju47', 2, 1, 3.2, -8, -8.4); C('houses', 1, 0, 6.4, -27, 15);
     const f = new Avatar('foreigner', '왜관 상인', '#f3d48a'), p = uv47(0, 6); f.setPos(T.x + p.x, TZ47 + p.z); f.heading = Math.PI / 4; TW3[i].st = f; [[-32, 24, 0], [-22, 26, 1], [0, 27, 0], [4, 23, 1], [-27, 22, 3], [22, 24, 3], [24, 29, 3], [33, 20, 0], [34, 4, 1], [-34, 2, 3]].forEach(t => tree(...t));
   } else if (i === 1) {
-    C('land47', 0, 0, 25, 0, 20); C('stall47', 0, 0, 5.8, -16, 8.2); man(3, 0, -13, 5.4, '지전'); C('stall47', 1, 0, 5.4, -5.4, 10); man(0, 1, -2.6, 7.4, '유기전'); C('stall47', 2, 0, 5.4, 6, 10); C('houses', 0, 1, 7.6, -27, 15.4); C('houses', 0, 1, 7.6, 28, 17); C('houses', 1, 0, 6.2, -27, 0.5); C('houses', 1, 0, 6.2, 28.4, -2);
+    C('land47', 0, 0, 25, 0, 20); C('stall47', 0, 0, 5.8, -16, 8.2); man(3, 0, -13, 5.4, '지전'); C('stall47', 1, 0, 5.4, -5.4, 10); man(0, 1, -2.6, 7.4, '유기전'); C('stall47', 2, 0, 5.4, 6, 10); C('houses', 0, 1, 7.6, -27, 15.4); C('houses', 0, 1, 7.6, 28, 17); C('houses', 1, 0, 6.2, -27, 0.5);
     const f = new Avatar('herbalist', '인삼전', '#f3d48a'), p = uv47(8.8, 7.2); f.setPos(T.x + p.x, TZ47 + p.z); f.heading = Math.PI / 4; TW3[i].st = f; [[-20, 22, 0], [20, 23, 1], [-14, 25, 1], [14, 26, 0], [-34, 24, 3], [34, 26, 0], [-35, 7, 1], [35, 6, 0]].forEach(t => tree(...t));
   } else {
     C('land47', 1, 1, 46, 4, 52, -2); C('land47', 2, 0, 14, -18, 14.6); C('stall47', 1, 1, 5.4, -8.6, 7.4); man(2, 1, -5.6, 4.2, '해녀 좌판'); C('stall47', 0, 1, 5.4, 4, 9.2); man(3, 1, 7, 6.2, '갓방'); C('jeju47', 0, 0, 3.5, -3.8, -7.4); C('jeju47', 0, 0, 3.5, 3.8, -7.4);
@@ -10946,7 +10947,7 @@ function shOff() { if (SH3) { SH3.g.visible = false; SH3.rain.style.display = 'n
   const dot = (a, b, r, col, l) => { if (Math.hypot(a - K, b - K) > K - 8 * F) return; g.beginPath(); g.arc(a, b, r * F, 0, TAU); g.fillStyle = col; g.fill(); g.lineWidth = 3; g.strokeStyle = '#1b1712'; g.stroke(); if (l) { g.font = `700 ${22 * F}px "Noto Sans KR",sans-serif`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeText(l, a, b - 16 * F); g.fillStyle = '#fff3dc'; g.fillText(l, a, b - 16 * F); } };
   if (G.sh) { const S = G.sh, q = clamp((shNow() - S.t0) / shEnd(S.n), 0, 1), y = K + 14 * F, x0 = K - 112 * F, x1 = K + 112 * F; g.fillStyle = '#2f6f93'; g.fillRect(0, 0, W, W); g.setLineDash && g.setLineDash([10 * F, 8 * F]); g.lineWidth = 4 * F; g.strokeStyle = '#e8f4ff'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.setLineDash && g.setLineDash([]); dot(x0, y, 11, '#c9a15a', TWN[S.from].s); for (let i = 0; i < S.n; i++) dot(x0 + (x1 - x0) * (SH_IN + i * (SH_ST + SH_CALM) + SH_ST / 2) / shEnd(S.n), y, 8, i <= S.done ? '#7f95a6' : '#33424f'); dot(x1, y, 11, '#ffd23f', TWN[S.to].s); dot(x0 + (x1 - x0) * q, y, 12, '#ffffff'); g.restore(); return; }
   const i = G.tw, T = TWN[i], k = K / 27, m = xu47(ME.x - T.x, ME.z - TZ47), P2 = (u, v) => [K + (u - m.u) * k, K - (v - m.v) * k], t = td47(); g.fillStyle = '#6f9a50'; g.fillRect(0, 0, W, W); { const [, y] = P2(0, -12); g.fillStyle = '#dcc89a'; g.fillRect(0, y - 6 * k, W, W); g.fillStyle = '#3f86a8'; g.fillRect(0, y, W, W); } { const [a, b] = P2(-1.6, -12); g.fillStyle = '#8a5f38'; g.fillRect(a, b, 3.2 * k, 11 * k); } { const [a, b] = P2(0, 4); g.fillStyle = '#cdb98c'; g.beginPath(); g.ellipse ? g.ellipse(a, b, 27 * k, 11 * k, 0, 0, TAU) : g.arc(a, b, 12 * k, 0, TAU); g.fill(); }
-  dot(...P2(0, -21), 10, '#9fd3ff', '배'); if (!t.seal['s' + i]) dot(...P2(2.4, -5.2), 10, '#ff8a5a', '도장'); SHOP47[i].forEach(s => dot(...P2(...s.at), 9, '#ffd23f', s.n)); dot(...P2(i === 2 ? 20.4 : 18.4, i === 2 ? 4 : 5.8), 10, '#7fd06a', '객주'); for (const [, r] of G.remote) if (twIn(r.x, r.z) && twI(r.x) === i) { const q = xu47(r.x - T.x, r.z - TZ47); dot(...P2(q.u, q.v), 8, '#ffffff'); } dot(K, K, 10, '#ffffff'); g.restore();
+  dot(...P2(0, -21), 10, '#9fd3ff', '배'); if (!t.seal['s' + i]) dot(...P2(2.4, -5.2), 10, '#ff8a5a', '도장'); SHOP47[i].forEach(s => dot(...P2(...s.at), 9, '#ffd23f', s.n)); dot(...P2(i === 2 ? 20.4 : 18.4, i === 2 ? 4 : 5.8), 10, '#7fd06a', '객주'); dot(...P2(INN69.ju, INN69.jv), 10, '#c9a2ff', '주막'); for (const [, r] of G.remote) if (twIn(r.x, r.z) && twI(r.x) === i) { const q = xu47(r.x - T.x, r.z - TZ47); dot(...P2(q.u, q.v), 8, '#ffffff'); } dot(K, K, 10, '#ffffff'); g.restore();
 }; }
 // 할 수 있는 일
 const near47 = (x, z, r = 3) => Math.hypot(x - ME.x, z - ME.z) < r, BOAT_AT = { x: -7.5, z: 170.4 };
@@ -12398,7 +12399,7 @@ addEventListener('keydown', e => { if (e.key !== 'Escape' || !menuOk() || G.buil
    ========================================================= */
 { const o = iconEl; iconEl = function (id, s) { const e = o(id, s); e.dataset.it = id; return e; }; }
 const TIPUI60 = [
-  ['#vb_he', () => ['건강 ' + Math.round(G.P.he), '0이 되면 쓰러짐 · 의원, 탕약으로 회복']], ['#vb_hu', () => ['허기 ' + Math.round(G.P.hu), '먹으면 참 · 0이면 건강이 줄어듦']], ['#vb_th', () => ['갈증 ' + Math.round(G.P.th), '우물 물, 물 든 호리병 · 0이면 건강이 줄어듦']], ['#vb_fa', () => ['피로 ' + Math.round(G.P.fa), '밤에 집에서 자면 풀림 · 100이면 느려짐']],
+  ['#vb_he', () => ['건강 ' + Math.round(G.P.he), '0이 되면 쓰러짐 · 의원, 탕약으로 회복']], ['#vb_hu', () => ['허기 ' + Math.round(G.P.hu), '먹으면 참 · 0이면 건강이 줄어듦']], ['#vb_th', () => ['갈증 ' + Math.round(G.P.th), '우물 물, 물 든 호리병 · 0이면 건강이 줄어듦']], ['#vb_fa', () => ['피로 ' + Math.round(G.P.fa), '집이나 고을 주막에서 자면 풀림 · 100이면 건강이 줄어듦']],
   ['#cMoney,.mn56', () => ['가진 돈', '작물 팔기 · 공부 · 뱃길 장사로 벎']], ['#cTax', () => ['세금 고지서', '기한 안에 관아 호방에게 내기 · 못 내면 부역']],
   ['#miniBox', () => ['마을 지도', '누르면 크게 · 갈 곳을 누르면 길 안내', 'M']], ['#clock', () => { const e = evNow(); return [`${dayOf(G.T)}일 ${clockStr(G.T)}`, `${e.name} · ${e.desc}`]; }],
   ['#mbBag', () => [`가방 ${invCount()}/${invCap()}칸`, '가진 물건 보기 · 먹기 · 쓰기', 'I']], ['#mbStudy', () => { const q = misToday()?.l.find(m => m.id === 'quiz'); return ['공부', `영어·수학 문제 풀고 냥 받기 · 연달아 맞히면 더 많이${q ? ` · 오늘 ${q.n}/${q.goal}` : ''}`, 'Q']; }],
@@ -13117,7 +13118,57 @@ function openKeys67() {
 }
 TIPM60['조작'] = '키와 화면 단추';
 
-const BUILD_ID = '1223134222';
+/* =========================================================
+   69. 고을 주막 · 나무 옮기기 (12/23)
+   · 부산포·한양·제주에서 밥 먹고 잘 수 있음. 고을에서 쓰러지면 돈을 잃지 않고 그 고을 주막에서 깨어남, 배에서는 허기·갈증·피로가 쌓이지 않음
+   · 심은 과일나무를 자란 만큼 그대로 다른 칸으로 옮김
+   ========================================================= */
+ITEMS.room69 = { name: '방', short: '방', icon: 0, spr: ['houses', 1, 0], kind: 'gear', noInv: true };
+ITEMS.water69 = { name: '물', short: '물', icon: ITEMS.hori_w?.icon ?? 0, kind: 'gear', noInv: true };
+const INN69 = { u: 26, v: -2.2, ju: 22.4, jv: -3.8, fee: 30 };   // 건물 · 주모 자리 · 방값(모자라면 공짜)
+{ for (let i = 0; i < 3; i++) TWC[i].push([INN69.u, INN69.v + 1.2, 3.1], [INN69.ju, INN69.jv + 0.6, 0.5]);
+  const bt = build47t; build47t = function (i) {
+    const had = TW3[i], t = bt(i); if (had) return t; const I = INN69, C = (k, c, r, s, u, v) => billCard(k, c, r, s, t.g, u, -v, 0);
+    if (ARTOK('bld')) C('bld', 0, 0, 7.4, I.u, I.v); else C('houses', 1, 0, 6.6, I.u, I.v);
+    const l = makeLabel('주막', '#f3d48a', 2.8); l.position.set(I.u, 6.9, -I.v); t.g.add(l);
+    const j = new Avatar('jumo', '주모', '#f3d48a'), p = uv47(I.ju, I.jv); j.setPos(TWN[i].x + p.x, TZ47 + p.z); j.heading = Math.PI / 4; t.jm = j; return t;
+  };
+  const sh = twShow; twShow = function (i) { sh(i); TW3.forEach((t, k) => { if (t && t.jm) t.jm.g.visible = k === i; }); };
+  const tk = twTick; twTick = function (dt) { tk(dt); const j = TW3[G.tw]?.jm; if (j) { j.moving = false; j.update(dt, CAM.yaw); } };
+}
+function sleep69() { const P = G.P, f = P.money >= INN69.fee ? INN69.fee : 0; if (G.sleep || G.dead) return; P.money -= f; closePanel(true); goSleep(); }
+function openInn69() {
+  openPanel('tavern', '주막', b => {
+    const P = G.P, full = P.hu >= 98, eff = m => [m.hu ? `허기 +${m.hu}` : '', m.th ? `갈증 +${m.th}` : '', m.note || ''].filter(Boolean).join(' · ');
+    const s = sec('방 · 차림표'); s.append(row(iconEl('room69'), nm('방 — 피로 풀기'), h('span', { class: 'pr' }, P.money >= INN69.fee ? INN69.fee + '냥' : '0냥'), btn('자기', sleep69, 'sm green')));
+    s.append(row(iconEl('water69'), nm('물 — 갈증 가득'), h('span', { class: 'pr' }, '0냥'), btn('마시기', () => { drinkWell(); refreshPanel(); }, 'sm green', P.th >= 99 && !P.inv.hori)));
+    TAV_MENU.forEach(m => s.append(row(iconEl(m.id), nm(`${m.name} — ${eff(m)}`), h('span', { class: 'pr' }, m.price + '냥'), btn(full && onlyHunger(m) ? '배부름' : '먹기', () => eatMenu(m), 'sm green', P.money < m.price || (full && onlyHunger(m))))));
+    const s2 = sec('싸 가기'); TAKEOUT.forEach(t => s2.append(row(iconEl(t.id), nm(t.id === 'hori' ? '빈 호리병 — 물 담는 병' : `${ITEMS[t.id].name} — 허기 +${ITEMS[t.id].eat.hu}`), h('span', { class: 'pr' }, t.price + '냥'), h('span', { class: 'ow' }, '×' + (P.inv[t.id] || 0)), btn('사기', () => buyTakeout(t.id, t.price), 'sm', P.money < t.price))));
+    b.append(s, s2);
+  });
+}
+for (let i = 0; i < 3; i++) twPut(i, INN69.ju, INN69.jv, 3.6, () => nightHours() || G.P.fa >= 60 ? '주막 — 잠자기' : '주막 — 밥 · 잠', openInn69);
+// 배 위에서는 몸이 지치지 않음(내린 뒤부터 다시 셈)
+{ const vt = vitTick; vitTick = function () { if (G.sh && !G.sleep) { VS.t = null; return; } vt(); }; }
+// 고을에서 쓰러지면: 돈을 잃지 않고 그 고을 주막에서 깨어남. 다른 곳에서 잃은 돈은 기록에 남김(P.dth: 언제 · 얼마 · 어디)
+{ const d1 = die; die = function () {
+    const P = G.P, i = G.tw, was = P.money, rb = $('#reviveBtn'), inn = i != null || !!G.sh, z = zoneAt(ME.x, ME.z);
+    if (!inn) { d1(); rb.textContent = '집에서 깨어나기'; }
+    else { const l = VIT.DEATH_LOSS; VIT.DEATH_LOSS = 0; try { d1(); } finally { VIT.DEATH_LOSS = l; } P.fa = 0; rb.textContent = i != null ? '주막에서 깨어나기' : '집에서 깨어나기'; if (i != null) { const p = twAt(i, INN69.ju - 2.2, INN69.jv + 0.4); ME.x = p.x; ME.z = p.z; td47().at = i; } }
+    const lost = was - P.money; if (lost > 0) P.dth = (P.dth || []).slice(-4).concat([[dayOf(G.T) + '일 ' + clockStr(G.T), lost, String(z || '')]]); save(true);
+  }; }
+// ---------- 나무 옮기기 ----------
+function moveTree69(key) { const o = plotData(G.myPlot).obj?.[key]; if (!o || !OBJ[o.id]?.fruit) return; closePanel(true); G.place = { id: 'pl_' + o.id, mv: key }; showPlaceBar(); sfx('tap'); }
+async function putTree69(tk, k) {
+  const pi = G.myPlot, from = G.place?.mv, o = plotData(pi).obj?.[from], d = OBJ[k]; if (!o || o.id !== k) { cancelPlace(); return; } if (tk === from || placeWhy(pi, tk, d)) return;
+  G.place = null; showPlaceBar(); if (plotData(pi).soil?.[tk]) await DB.update('plots/p' + pi + '/soil', { [tk]: null });
+  await DB.update('plots/p' + pi + '/obj', { [from]: null, [tk]: { ...o } }); sfx('chop');
+}
+// ---------- 선생님이 돌려주라고 한 돈(이름 대신 지문, 한 번만) ----------
+const BACK69 = { 1516697522: 30000 };
+{ const eg = enterGame; enterGame = function () { const P = G.P, n = BAN.home && P && !P.bk69 ? BACK69[hashStr(G.key)] : 0; if (n) { P.bk69 = 1; P.money += n; mlog(n, '돌려받은 돈'); } const r = eg(); if (n) { save(true); setTimeout(() => toast(`${fmt(n)}냥을 돌려받았습니다`, 'good'), 2500); } return r; }; }
+
+const BUILD_ID = '1223150026';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -13274,7 +13325,9 @@ function trainPet43() {
 function trainBtn43(s) { return trnMax43(s) ? null : btn('훈련', trainPet43, 'sm green'); }
 
 // ---------- 업데이트 소식: 들어오면 한 번, 그 뒤로는 게시판에서 ----------
-const NEWS43 = { id: '1223d', date: '12월 23일', l: [
+const NEWS43 = { id: '1223e', date: '12월 23일', l: [
+  ['gukbap', '고을 주막', '부산포·한양·제주에서 밥 먹고 잠자기 · 고을에서 쓰러져도 돈을 잃지 않음'],
+  ['sagwa', '나무 옮기기', '심은 과일나무를 자란 그대로 다른 자리로'],
   ['bk_cj', '영어 문제', '교과서 1단원부터 12단원까지 낱말과 표현이 모두 나옴'],
   ['bk_cj', '되짚기', '틀리면 풀이를 한 단계씩 보고 숫자만 바꿔 다시, 고치면 맞힌 것과 똑같이 받음'],
   ['bk_cj', '오늘의 할 일', '문제를 풀고 틀린 것까지 고쳐야 끝 · 문제 수는 30~50개에서 20~30개로'],
