@@ -2129,7 +2129,7 @@ function takeItem(id, n = 1) {
 let saveTimer = null;
 function save(now) {
   clearTimeout(saveTimer);
-  const go = () => { if (G.key && G.P) DB.set('players/' + G.key, G.P); };
+  const go = () => { if (G.key && G.P && gate70()) DB.set('players/' + G.key, G.P); };
   if (now) go(); else saveTimer = setTimeout(go, 700);
 }
 function syncPlotMeta() { if (G.myPlot < 0) return; DB.update('plots/p' + G.myPlot, { owner: G.key, nick: G.nick, houseLv: G.P.houseLv, seized: !!G.P.seized, yangban: !!G.P.yangban, coop: G.P.coop ? 1 : 0, hens: G.P.hens || 0, ani: G.P.ani || null, dog: G.P.dog ? 1 : 0 }); }
@@ -9453,7 +9453,7 @@ async function openTeacher() {
       const p = P[k] || {}, on = !!G.online[k], me = k === G.key, locked = LK[k] && LK[k].until > DB.serverNow();
       const del = btn(armed.has('d' + k) ? '정말 삭제' : '삭제', async () => {
         if (!armed.has('d' + k)) { armed.add('d' + k); refreshPanel(); return; }
-        await DB.remove('players/' + k); await DB.remove('pinLock/' + k);
+        await DB.remove('players/' + k); await DB.remove('pinLock/' + k); await DB.remove('backup/now/' + k);
         for (const [pk, v] of Object.entries(PL)) if (v && v.owner === k) { await DB.remove('plots/' + pk); delete PL[pk]; }
         for (const [sk, v] of Object.entries(G.stalls || {})) if (v && v.owner === k) await DB.remove('stalls/' + sk);
         delete P[k]; toast(`${p.nick || k} 계정 삭제`); G.miniDirty = true; refreshPanel();
@@ -9496,7 +9496,7 @@ async function openTeacher() {
       bsec.append(row(nm(p.nick || k.slice(2)), ...bks.slice(0, 3).map(d => btn(armed.has('r' + k + d) ? '정말?' : d.slice(5).replace('-', '/') + '로', async () => {
         if (!armed.has('r' + k + d)) { armed.add('r' + k + d); refreshPanel(); return; }
         const v = await DB.get('backup/' + d + '/players/' + k); if (!v) { toast('그날 백업에 없는 학생입니다', 'bad'); return; }
-        await DB.set('players/' + k, v); P[k] = v; armed.delete('r' + k + d); toast(`${p.nick || k} → ${d} 기록으로 되돌림`); refreshPanel();
+        await DB.remove('backup/now/' + k); await DB.set('players/' + k, Object.assign({}, v, { bk70: 1 })); P[k] = v; armed.delete('r' + k + d); toast(`${p.nick || k} → ${d} 기록으로 되돌림`); refreshPanel();
       }, 'sm', on))));
     });
     b.append(bsec);
@@ -9749,7 +9749,7 @@ async function join() {
   try {
     G.T = gmNow();
     if (DB.mode === 'online') { const on = await DB.get('online/' + key); if (on && DB.serverNow() / 1000 - (on.t || 0) < 40) { msg('이미 접속 중인 닉네임입니다'); jb.disabled = false; return; } }   // 40초 넘게 신호 없는 기록(꺼진 크롬북·닫힌 창)은 무시
-    let P = await DB.get('players/' + key), plot = -1;
+    let P = await load70(key), plot = -1;
     const now = DB.serverNow ? DB.serverNow() : Date.now(), lk = (await DB.get('pinLock/' + key)) || {};
     if (lk.until && lk.until > now) { msg(`PIN을 여러 번 틀려 잠겼습니다 (${Math.ceil((lk.until - now) / 60000)}분 뒤)`); jb.disabled = false; return; }
     if (!tm && !BAN.home) tk = (await DB.get('world/tch')) || '';
@@ -13168,7 +13168,64 @@ async function putTree69(tk, k) {
 const BACK69 = { 1516697522: 30000 };
 { const eg = enterGame; enterGame = function () { const P = G.P, n = BAN.home && P && !P.bk69 ? BACK69[hashStr(G.key)] : 0; if (n) { P.bk69 = 1; P.money += n; mlog(n, '돌려받은 돈'); } const r = eg(); if (n) { save(true); setTimeout(() => toast(`${fmt(n)}냥을 돌려받았습니다`, 'good'), 2500); } return r; }; }
 
-const BUILD_ID = '1223150026';
+/* =========================================================
+   70. 옛 기록이 새 기록을 덮어쓰지 못하게 (12/23)
+   까닭: 켜 둔 채 덮은 크롬북이 몇 시간 뒤 깨어나면, 그 창에 남아 있던 옛 기록을 저장해서 그 사이 다른 기기에서 한 것이 사라졌음
+   · 들어올 때마다 접속 번호(P.sid = 시각_무작위)를 새로 붙임. 25초 넘게 멈췄다 깨어난 창은 서버의 접속 번호가 자기 것일 때만 저장
+   · 더 나중에 들어온 기기가 있으면 저장하지 않고 나감. 거꾸로 옛 창이 덮어썼으면 지금 하는 쪽이 바로 다시 저장
+   · 2분마다 따로 한 벌(backup/now/이름)을 남기고, 들어올 때 기록의 논 시간(P.ps)이 그보다 적으면 그 한 벌로 되찾음
+   ========================================================= */
+const SV70 = { beat: Date.now(), hold: false, lost: false, cp: 0, heal: false }, GAP70 = 25000, COPY70 = 120000;
+const sidT70 = v => +String(v || '').split('_')[0] || 0;
+function gate70() {   // 저장해도 되나
+  if (SV70.lost || SV70.hold) return false;
+  if (G.phase === 'play' && Date.now() - SV70.beat > GAP70) { hold70(); return false; }
+  if (G.sid) G.P.sid = G.sid; return true;
+}
+async function hold70() {   // 멈췄다 깨어남: 서버에 물어보고 내 접속이 맞으면 이어서
+  if (SV70.hold || SV70.lost || !G.key) return; SV70.hold = true;
+  try {
+    const r = await DB.txn('players/' + G.key + '/sid', cur => cur && cur !== G.sid && sidT70(cur) >= sidT70(G.sid) ? undefined : G.sid);
+    if (!r.committed) { lost70(); return; }
+    SV70.beat = Date.now(); SV70.hold = false; if (!G.reloading) save(true);
+  } catch (e) { SV70.hold = false; SV70.beat = Date.now() - GAP70 - 1; console.warn('접속 확인', e); }
+}
+function lost70() {   // 다른 기기가 나중에 들어옴: 저장하지 않고 나감
+  if (SV70.lost) return; SV70.lost = true; G.reloading = true;
+  try { sessionStorage.removeItem('jf_relog'); sessionStorage.setItem('jf_lost', '1'); } catch (e) { }
+  toast('다른 기기에서 들어왔습니다', 'bad'); setTimeout(() => location.replace(location.pathname), 1500);
+}
+setInterval(() => {
+  const n = Date.now(); if (G.phase !== 'play' || !G.P) { SV70.beat = n; return; }
+  if (SV70.lost || SV70.hold) return; if (n - SV70.beat > GAP70) { hold70(); return; }
+  G.P.ps = (G.P.ps || 0) + Math.min(5, (n - SV70.beat) / 1000); SV70.beat = n; if (n - SV70.cp > COPY70) copy70();
+}, 1000);
+function copy70() { if (!G.key || !G.P || G.P.teacher || G.reloading || !gate70()) return; SV70.cp = Date.now(); DB.set('backup/now/' + G.key, { ps: Math.floor(G.P.ps || 0), t: DB.serverNow(), p: G.P }).catch(() => { }); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.phase === 'play' && SV70.cp && Date.now() - SV70.cp > 15000) copy70(); });
+// 12/23에 덮어써진 두 계정: 12/22 밤 기록을 따로 한 벌로 옮겨 둠(이름 대신 지문, 한 번만)
+const BACK70 = new Set([3968035222, 4221656054]);
+async function keep70() {
+  if (!BAN.home || await DB.get('world/mv70')) return; const all = await DB.get('backup/2026-12-22/players') || {};
+  for (const k of Object.keys(all)) if (BACK70.has(hashStr(k))) await DB.set('backup/now/' + k, { ps: 0, t: DB.serverNow(), p: all[k], f: 1 });
+  await DB.set('world/mv70', 1);
+}
+async function load70(key) {   // 들어올 때 기록 읽기
+  G.sid = Math.floor(DB.serverNow()) + '_' + Math.random().toString(36).slice(2, 8); SV70.heal = false; SV70.beat = Date.now();
+  try { await keep70(); } catch (e) { console.warn('옮겨 두기', e); }
+  const P = await DB.get('players/' + key); if (!P || P.teacher) return P;
+  let c = null; try { c = await DB.get('backup/now/' + key); } catch (e) { }
+  if (!c || !c.p || !(c.f ? !P.bk70 : (c.ps || 0) > (P.ps || 0) + 90)) return P;
+  SV70.heal = true; const o = { ...c.p, nick: P.nick || c.p.nick, plot: P.plot, bk70: 1 }; for (const k of ['pinH', 'pv']) { if (P[k] === undefined) delete o[k]; else o[k] = P[k]; }   // 비밀번호는 지금 것
+  return o;
+}
+{ const eg = enterGame; enterGame = function () {
+    const r = eg(), hl = SV70.heal; SV70.cp = 0; if (hl) { SV70.heal = false; save(true); copy70(); setTimeout(() => toast('지난 기록을 되찾았습니다', 'good'), 2600); } else SV70.cp = Date.now() - COPY70 + 20000;
+    DB.on('players/' + G.key + '/sid', v => { if (SV70.lost || SV70.hold || v === G.sid || G.phase !== 'play') return; if (v && sidT70(v) > sidT70(G.sid)) lost70(); else setTimeout(() => save(true), 300); });
+    return r;
+  }; }
+try { if (sessionStorage.getItem('jf_lost')) { sessionStorage.removeItem('jf_lost'); $('#joinMsg').textContent = '다른 기기에서 들어와서 나갔습니다'; } } catch (e) { }
+
+const BUILD_ID = '1223154400';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
