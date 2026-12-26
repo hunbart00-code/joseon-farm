@@ -498,10 +498,10 @@ const s=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n
 const of=self.fetch;self.fetch=function(u,o){const k=I&&typeof u==='string'?key(u):'';return k&&I[k]?Promise.resolve(new Response(raw(k),{status:200,headers:{'Content-Type':mime(k)}})):of.call(self,u,o)};
 })();</script>
 <script>(()=>{   // 첫 화면을 먼저 보여 주고, 큰 묶음은 그 뒤에 받음
-const S=[8833604, 8629006],U=["imgs.bin?v=dfd3e476", "pack.bin?v=b6de4d93"],G=[0,0],T=S[0]+S[1],bad=()=>document.getElementById('modeBadge'),say=t=>{const e=bad();if(e&&/^(불러오는 중|다시)/.test(e.textContent))e.textContent=t||'불러오는 중 '+Math.min(99,Math.floor((G[0]+G[1])/T*100))+'%'};
+const S=[9013792, 8332838],U=["imgs.bin?v=80ce19c9", "pack.bin?v=be0b6774"],G=[0,0],T=S[0]+S[1],bad=()=>document.getElementById('modeBadge'),say=t=>{const e=bad();if(e&&/^(불러오는 중|다시)/.test(e.textContent))e.textContent=t||'불러오는 중 '+Math.min(99,Math.floor((G[0]+G[1])/T*100))+'%'};
 const get=async(u,i)=>{for(let k=0;;k++)try{const r=await fetch(u);if(!r.ok)throw 0;const R=r.body.getReader(),b=new Uint8Array(S[i]);let n=0;G[i]=0;for(;;){const{done,value}=await R.read();if(done)break;if(n+value.length>S[i])throw 0;b.set(value,n);n+=value.length;G[i]=n;say()}if(n!==S[i])throw 0;return b.buffer}catch(e){G[i]=0;if(k>=5)throw e;say('다시 받는 중');await new Promise(r=>setTimeout(r,800*(k+1)));say('불러오는 중')}};
-const m=document.createElement('link');m.rel='modulepreload';m.href='game.js?v=1227d';document.head.append(m);
-const go=()=>{const m=document.createElement('script');m.type='module';m.src='game.js?v=1227d';document.body.append(m)};
+const m=document.createElement('link');m.rel='modulepreload';m.href='game.js?v=1227e';document.head.append(m);
+const go=()=>{const m=document.createElement('script');m.type='module';m.src='game.js?v=1227e';document.body.append(m)};
 addEventListener('load',()=>setTimeout(()=>Promise.all([get(U[0],0),get(U[1],1)]).then(([a,b])=>{self.__setImgs(a);self.__pk2=1;self.__pack3=b;go()}).catch(()=>{const e=bad();if(e){e.textContent='다시 불러오기';e.style.cursor='pointer';e.style.pointerEvents='auto';e.onclick=()=>location.reload()}}),20));
 })();</script>
 
