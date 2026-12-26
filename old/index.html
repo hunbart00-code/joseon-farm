@@ -2787,7 +2787,7 @@ function tileTarget() {
   const tk = mtk || tkOf(ME.x + hx * 1.5, ME.z + hz * 1.5), c = tkCenter(tk), r = Math.hypot(c.x, c.z);
   if (r < 62 || r > 154) return null;
   const owner = OWN.get(tk);
-  if (owner === undefined) return canBuy(tk) ? { x: c.x, z: c.z, tile: true, key: 'L' + tk, tk, lab: `땅 사기 ${fmt(landPrice(tk))}냥`, act: () => buyLand(tk), timed: 1.6, dis: G.P.money < landPrice(tk) } : null;
+  if (owner === undefined) return canBuy(tk) ? { x: c.x, z: c.z, tile: true, key: 'L' + tk, tk, lab: `땅 사기 ${fmt(landPrice(tk))}냥`, act: () => buyLand(tk), timed: 1.6, dis: G.P.money < landPrice(tk) } : room80(tk) ? { x: c.x, z: c.z, tile: true, key: 'L' + tk, tk, lab: '옆집 땅 자리', dis: true } : null;
   const ft = farmTarget(owner, tk, c); if (ft && mtk) ft.mouse = 1;
   return ft;
 }
@@ -4155,7 +4155,7 @@ function findFreeHome(plots, me) {
   for (const c of COLS) { if (c.t === 'c') mark(c.x - c.r - 0.8, c.x + c.r + 0.8, c.z - c.r - 0.8, c.z + c.r + 0.8); else mark(c.x0 - 0.8, c.x1 + 0.8, c.z0 - 0.8, c.z1 + 0.8); }
   for (const n of NODES) mark(n.x - 1.9, n.x + 1.9, n.z - 1.9, n.z + 1.9);
   const ok = (h, gap) => {
-    const fr = homeFrame(h); if (homes.some(o => Math.hypot(o.cx - fr.cx, o.cz - fr.cz) < gap)) return false;
+    const fr = homeFrame(h); if (homes.some(o => Math.hypot(o.cx - fr.cx, o.cz - fr.cz) < gap)) return false; if (gap === HOUSE_GAP && zoneTiles80(h).some(tk => own.has(tk))) return false;
     const t = homeTiles(h, 1);
     for (const tk of [...t.house, ...t.start]) { const c = tkCenter(tk); if (own.has(tk) || blk.has(tk) || !inRing(c.x, c.z) || onRoad(c.x, c.z, 2.6)) return false; }
     return true;
@@ -9786,7 +9786,7 @@ async function join() {
       if (r.committed && r.value === key) { plot = i; break; }
     }
     if (plot < 0) { msg('빈 집이 없습니다'); jb.disabled = false; return; }
-    if (plot >= 20 && !plots['p' + plot]?.home) {   // 추가 집터: 빈 땅에서 자리 찾기
+    if (!plots['p' + plot]?.home && (plot >= 20 || !plots['p' + plot]?.soil && taken80(plots, plot))) {   // 추가 집터: 빈 땅에서 자리 찾기
       const h = findFreeHome(plots, plot);
       if (!h) { await DB.set('plots/p' + plot, null); msg('빈 집이 없습니다'); jb.disabled = false; return; }
       await DB.update('plots/p' + plot, { home: h }); plots['p' + plot] = Object.assign({}, plots['p' + plot], { owner: key, home: h });
@@ -9814,7 +9814,7 @@ async function fixOldField(plot, plots) {
   for (const tk of new Set([...Object.keys(d.soil || {}), ...Object.keys(d.cells || {})])) {
     if (mine.has(tk) && !p.reserved.has(tk)) continue;
     const c = tkCenter(tk);
-    if (!p.reserved.has(tk) && !other.has(tk) && inRing(c.x, c.z) && !onRoad(c.x, c.z, 2.6) && Math.hypot(c.x - p.cx, c.z - p.cz) < 40) { up['land/' + tk] = 1; continue; }
+    if (!p.reserved.has(tk) && !other.has(tk) && inRing(c.x, c.z) && !onRoad(c.x, c.z, 2.6) && Math.hypot(c.x - p.cx, c.z - p.cz) < 40 && closer80(tk, plot, plots) < 0) { up['land/' + tk] = 1; continue; }
     up['soil/' + tk] = null; up['cells/' + tk] = null;
   }
   for (const pk of Object.keys(d.build || {})) {   // 집터 위에 지은 조각도 정리
@@ -13895,7 +13895,7 @@ teach66 = function (P) {
 body.uiimg #modal .o71 .btn.ok71:disabled,#modal .o71 .btn.ok71:disabled{opacity:1!important;background:rgba(92,154,78,.85)!important;color:#fff!important;box-shadow:none!important}body.uiimg #modal .o71 .btn.no71:disabled,#modal .o71 .btn.no71:disabled{opacity:1!important;background:rgba(178,66,46,.9)!important;color:#fff!important;box-shadow:none!important}#modal .o71 .btn.dm71:disabled{opacity:.45!important}
 #shQ .shx{margin-top:12px;text-align:center;display:flex;flex-direction:column;gap:2px}#shQ .shx b{font:700 19px/26px 'Noto Sans KR',sans-serif;color:#e2b96b}#shQ .shx span{font:500 17px/24px 'Noto Sans KR',sans-serif;color:#f3ead9;word-break:keep-all}`; document.head.append(st); }
 
-const BUILD_ID = '1223182329';
+const BUILD_ID = '1227a';
 /* =========================================================
    43. 문제를 하던 일에 붙이기 (12/22) — 밭 앞당기기 · 무기 강화 · 사냥물 손질 · 한 문제 흥정 · 업데이트 소식
    아이들이 실제로 많이 하는 농사·사냥에만 붙임. 안 풀어도 하던 일은 그대로 됨
@@ -14158,6 +14158,40 @@ async function swap77(url) {
   location.replace(url);
 }
 { const ok = openKeys67; openKeys67 = function () { ok(); const w = $('#panel .s56'); if (!w) return; let f = w.querySelector('.ft57'); if (!f) { f = h('div', { class: 'ft57' }); w.append(f); w.querySelector('.ox57')?.classList.remove('f'); } const e = h('button', { class: 'go56 s' }, '새 화면으로'); e.addEventListener('click', () => { sfx('tap'); swap77('../'); }); f.append(e); }; }
+
+/* =========================================================
+   80. 땅끼리 침범 막기 (12/27)
+   - 어느 칸이든 가장 가까운 집만 살 수 있음(거리가 같으면 아무도 못 삼). 주인 없는 기본 집터도 집으로 침
+   - 이사: 새 집 둘레 10m 안에 남의 땅이 있으면 안 됨
+   - 새 학생 기본 집터에 이미 남의 땅이 들어와 있으면 빈 자리를 찾아 줌
+   ========================================================= */
+const ZONE80 = 5;   // 칸 = 2m
+const homeOf80 = (i, plots) => { const d = plots?.['p' + i]; if (d?.owner) return d.home || defaultHome(i); return i < 20 ? defaultHome(i) : null; };
+function dist80(tk, h) { const [a, b] = tkNum(tk); return Math.hypot(a - h.tx, b - h.tz); }
+// 이 칸이 내 집보다 가깝거나 똑같이 가까운 남의 집
+function closer80(tk, me, plots) {
+  const mh = homeOf80(me, plots); if (!mh) return -1; const m = dist80(tk, mh); let w = -1, wd = m + 1e-6;
+  for (let i = 0; i < PLOTS.length; i++) { if (i === me) continue; const h = homeOf80(i, plots); if (!h) continue; const d = dist80(tk, h); if (d <= wd) { wd = d; w = i; } }
+  return w;
+}
+// 남의 집 둘레 10m 안으로 들어간 칸이면 그 집 번호
+function inZone80(tk, me, plots) { const w = closer80(tk, me, plots); return w >= 0 && plots['p' + w]?.owner && dist80(tk, homeOf80(w, plots)) <= ZONE80 && dist80(tk, homeOf80(w, plots)) < dist80(tk, homeOf80(me, plots)) ? w : -1; }
+const zoneTiles80 = h => { const o = []; for (let a = -ZONE80; a <= ZONE80; a++) for (let b = -ZONE80; b <= ZONE80; b++) if (Math.hypot(a, b) <= ZONE80) o.push((h.tx + a) + '_' + (h.tz + b)); return o; };
+const canBuy0 = canBuy; canBuy = function (tk) { return canBuy0(tk) && closer80(tk, G.myPlot, G.plots) < 0; };
+const room80 = tk => canBuy0(tk) && closer80(tk, G.myPlot, G.plots) >= 0;
+// 남이 산 땅보다 집터가 먼저
+rebuildOwnership = function () {
+  OWN.clear(); const L = PLOTS.filter(p => G.plots['p' + p.i]?.owner);
+  for (const p of L) for (const tk of Object.keys(G.plots['p' + p.i].land || {})) { const o = OWN.get(tk); if (o !== undefined && dist80(tk, PLOTS[o].home) <= dist80(tk, p.home)) continue; OWN.set(tk, p.i); }
+  for (const p of L) p.start.forEach(tk => OWN.set(tk, p.i));
+};
+{ const mc = moveCheck; moveCheck = function (h) { const r = mc(h); if (!r.why) for (const tk of zoneTiles80(h)) { const o = OWN.get(tk); if (o !== undefined && o !== G.myPlot) { r.why = '남의 땅과 너무 가까움'; break; } } return r; }; }
+// 새 학생: 기본 집터(0~19번)에 남의 땅이 들어와 있는지
+function taken80(plots, i) {
+  const h = defaultHome(i), t = homeTiles(h, 1), S = new Set([...t.start, ...t.house]);
+  for (const q of PLOTS) { if (q.i === i) continue; const d = plots['p' + q.i]; if (!d?.owner) continue; if (Object.keys(d.land || {}).some(tk => S.has(tk)) || homeTiles(homeOf80(q.i, plots), 1).start.some(tk => S.has(tk))) return true; }
+  return false;
+}
 
 /* =========================================================
    19. 시작
